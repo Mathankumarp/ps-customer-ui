@@ -1,0 +1,92 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { ChartDataPoint } from "@/types";
+
+interface TacosRoasChartProps {
+  data: ChartDataPoint[];
+}
+
+export function TacosRoasChart({ data }: TacosRoasChartProps) {
+  return (
+    <Card className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border-0 shadow-card hover:shadow-lg transition-all duration-300">
+      
+      <CardContent>
+        <ResponsiveContainer width="100%" height={400}>
+          <LineChart
+            data={data}
+            margin={{
+              top: 60,
+              right: 10,
+              left: 10,
+              bottom: 10,
+            }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+            <XAxis 
+              dataKey={data[0]?.date ? "date" : "week"}
+              stroke="hsl(var(--muted-foreground))"
+              fontSize={12}
+              angle={-45}
+              textAnchor="end"
+              height={80}
+              interval={0}
+            />
+            <YAxis 
+              yAxisId="left"
+              stroke="hsl(var(--muted-foreground))"
+              fontSize={12}
+              domain={[0, 60]}
+              tickFormatter={(value) => `${value}`}
+            />
+            <YAxis 
+              yAxisId="right"
+              orientation="right"
+              stroke="hsl(var(--muted-foreground))"
+              fontSize={12}
+              domain={[0, 8]}
+              tickFormatter={(value) => `${value}`}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '8px',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+              }}
+              formatter={(value: number, name: string) => {
+                if (name === 'tacos') return [`${value.toFixed(1)}%`, 'TACOS'];
+                if (name === 'roas') return [`${value.toFixed(1)}x`, 'ROAS'];
+                return [value, name];
+              }}
+              labelFormatter={(label) => `Date: ${label}`}
+            />
+            <Legend 
+              wrapperStyle={{ paddingTop: '20px' }}
+              iconType="line"
+            />
+            <Line
+              yAxisId="left"
+              type="monotone"
+              dataKey="tacos"
+              stroke="#ef4444"
+              strokeWidth={3}
+              dot={{ fill: '#ef4444', strokeWidth: 2, r: 4 }}
+              activeDot={{ r: 6, stroke: '#ef4444', strokeWidth: 2, fill: '#ffffff' }}
+              name="TACOS (%)"
+            />
+            <Line
+              yAxisId="right"
+              type="monotone"
+              dataKey="roas"
+              stroke="#8b5cf6"
+              strokeWidth={3}
+              dot={{ fill: '#8b5cf6', strokeWidth: 2, r: 4 }}
+              activeDot={{ r: 6, stroke: '#8b5cf6', strokeWidth: 2, fill: '#ffffff' }}
+              name="ROAS (x)"
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  );
+}
