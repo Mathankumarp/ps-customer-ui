@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    /* Base Colors - Inspired by ProfitStory.ai brand */
+    --background: 0 0% 100%;
+    --foreground: 207 45% 15%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 207 45% 15%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 207 45% 15%;
+    
+    /* Brand Colors from Logo */
+    --primary: 207 45% 25%;        /* Dark teal from logo */
+    --primary-foreground: 0 0% 98%;
+    
+    --secondary: 45 93% 58%;       /* Golden yellow from logo stars */
+    --secondary-foreground: 207 45% 15%;
+    
+    --muted: 207 15% 96%;
+    --muted-foreground: 207 10% 45%;
+    
+    --accent: 45 85% 55%;          /* Accent gold */
+    --accent-foreground: 207 45% 15%;
+    
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    
+    --border: 207 20% 90%;
+    --input: 207 20% 95%;
+    --ring: 207 45% 25%;
+
+    --radius: 0.5rem;
+
+    /* ProfitStory Brand Colors - Based on Logo */
+    --profit-blue: 207 45% 25%;    /* Primary dark teal */
+    --profit-blue-foreground: 0 0% 100%;
+    --profit-gold: 45 93% 58%;     /* Golden accent from stars */
+    --profit-gold-foreground: 207 45% 15%;
+    --profit-green: 142 76% 36%;
+    --profit-green-foreground: 0 0% 100%;
+    --profit-red: 0 84% 60%;
+    --profit-red-foreground: 0 0% 100%;
+    --profit-orange: 25 95% 53%;
+    --profit-orange-foreground: 0 0% 100%;
+    --profit-yellow: 48 96% 53%;
+    --profit-yellow-foreground: 222.2 84% 4.9%;
+    --profit-purple: 262 83% 58%;
+    --profit-purple-foreground: 0 0% 100%;
+    
+    /* Additional colors for better coverage */
+    --profit-gray: 207 10% 45%;
+    --profit-gray-foreground: 0 0% 100%;
+
+    /* Status Colors */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 48 96% 53%;
+    --warning-foreground: 222.2 84% 4.9%;
+    --error: 0 84% 60%;
+    --error-foreground: 0 0% 100%;
+
+    /* Chart Colors */
+    --chart-1: 217 91% 60%;
+    --chart-2: 142 76% 36%;
+    --chart-3: 0 84% 60%;
+    --chart-4: 25 95% 53%;
+    --chart-5: 262 83% 58%;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--profit-blue)));
+    --gradient-success: linear-gradient(135deg, hsl(var(--profit-green)), hsl(142 76% 45%));
+    --gradient-card: linear-gradient(180deg, hsl(var(--card)), hsl(0 0% 98%));
+    --gradient-premium: linear-gradient(135deg, hsl(217 91% 60%), hsl(262 83% 58%));
+    --gradient-metric: linear-gradient(135deg, hsl(var(--card)), hsl(220 13% 96%));
+    
+    /* Advanced shadows */
+    --shadow-elegant: 0 10px 30px -10px hsl(var(--primary) / 0.1);
+    --shadow-premium: 0 20px 40px -10px hsl(var(--profit-blue) / 0.15);
+    --shadow-card: 0 4px 6px -1px hsl(0 0% 0% / 0.05), 0 2px 4px -1px hsl(0 0% 0% / 0.03);
+    
+    /* Transitions */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+    /* Sidebar colors */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 207 45% 15%;
+    --sidebar-primary: 207 45% 25%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 207 15% 96%;
+    --sidebar-accent-foreground: 207 45% 15%;
+    --sidebar-border: 207 20% 90%;
+    --sidebar-ring: 207 45% 25%;
+  }
+
+.dark {
+  /* Dark theme - maintaining brand consistency */
+  --background: 207 45% 4%;
+  --foreground: 0 0% 95%;
+  
+  --card: 207 40% 6%;
+  --card-foreground: 0 0% 95%;
+  
+  --popover: 207 40% 6%;
+  --popover-foreground: 0 0% 95%;
+  
+  --primary: 45 93% 58%;         /* Gold as primary in dark mode */
+  --primary-foreground: 207 45% 15%;
+  
+  --secondary: 207 35% 15%;
+  --secondary-foreground: 0 0% 95%;
+  
+  --muted: 207 35% 10%;
+  --muted-foreground: 207 10% 60%;
+  
+  --accent: 45 85% 55%;
+  --accent-foreground: 207 45% 15%;
+  
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 95%;
+  
+  --border: 207 30% 12%;
+  --input: 207 30% 12%;
+  --ring: 45 93% 58%;
+  
+  /* Dark sidebar colors */
+  --sidebar-background: 207 40% 6%;
+  --sidebar-foreground: 0 0% 95%;
+  --sidebar-primary: 45 93% 58%;
+  --sidebar-primary-foreground: 207 45% 15%;
+  --sidebar-accent: 207 30% 12%;
+  --sidebar-accent-foreground: 0 0% 95%;
+  --sidebar-border: 207 30% 12%;
+  --sidebar-ring: 45 93% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
