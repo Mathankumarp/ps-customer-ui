@@ -1,0 +1,510 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { SearchAndFilters } from "@/components/filters/SearchAndFilters";
+import { MetricCard } from "@/components/cards/MetricCard";
+import { PerformanceTable } from "@/components/tables/PerformanceTable";
+import { PaginatedPerformanceTable } from "@/components/tables/PaginatedPerformanceTable";
+import { EnhancedPerformanceTable } from "@/components/tables/EnhancedPerformanceTable";
+import { TacosRoasChart } from "@/components/charts/TacosRoasChart";
+import { AdSpendChart } from "@/components/charts/AdSpendChart";
+import { FilterableIssuesPanel } from "@/components/panels/FilterableIssuesPanel";
+import { FilterableTacosBucketsPanel } from "@/components/panels/FilterableTacosBucketsPanel";
+import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { useDashboardStore } from "@/store/dashboard";
+import { dashboardApi } from "@/lib/api";
+import { generateMockSKUData, generateMockCategoryData, generateMockProductData } from "@/lib/mockData";
+import { 
+  generateEnhancedSKUData, 
+  generateEnhancedCategoryData, 
+  generateEnhancedSubCategoryData, 
+  generateEnhancedClassData, 
+  generateEnhancedSubClassData,
+  EnhancedPerformanceData
+} from "@/lib/enhancedMockData";
+import { DollarSign, TrendingUp, Package, Target, Zap, BarChart3 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ConnectedApps } from "./ConnectedApps";
+
+export function Dashboard() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isApplyingFilter, setIsApplyingFilter] = useState(false);
+  const [activeFilters, setActiveFilters] = useState({
+    categories: [] as string[],
+    subCategories: [] as string[],
+    productTypes: [] as string[],
+    currency: ['inr'] as string[],
+  });
+  const { data, setData, isLoading, setLoading } = useDashboardStore();
+  const { toast } = useToast();
+
+  // Load filter from URL on mount
+  useEffect(() => {
+    const issueFilter = searchParams.get('issueFilter');
+    const tacosFilter = searchParams.get('tacosFilter');
+    
+    if (issueFilter || tacosFilter) {
+      setActiveFilter(issueFilter || tacosFilter);
+    }
+  }, [searchParams]);
+
+  // Initial data load only - no dependencies on filters
+  useEffect(() => {
+    const loadInitialDashboardData = async () => {
+      setLoading(true);
+      try {
+        const dashboardData = await dashboardApi.getDashboardData();
+        setData(dashboardData);
+        
+        // Show notification if using fallback data
+        if (!dashboardData.isLiveData) {
+          console.warn('📊 Dashboard loaded with offline data - Live API unavailable');
+        } else {
+          console.log('📊 Dashboard loaded with live data');
+        }
+      } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadInitialDashboardData();
+  }, [setData, setLoading]);
+
+  const metricIcons = [
+    <DollarSign className="h-4 w-4" />,
+    <TrendingUp className="h-4 w-4" />,
+    <Package className="h-4 w-4" />,
+    <Target className="h-4 w-4" />,
+    <Zap className="h-4 w-4" />,
+    <BarChart3 className="h-4 w-4" />,
+  ];
+
+  const handleFilterChange = async (filter: string | null) => {
+    setActiveFilter(filter);
+    
+    // Update URL parameters
+    const newSearchParams = new URLSearchParams(searchParams);
+    
+    if (filter) {
+      // Determine if it's an issue filter or TACOS bucket filter
+      const isTacosFilter = filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%');
+      
+      if (isTacosFilter) {
+        newSearchParams.set('tacosFilter', filter);
+        newSearchParams.delete('issueFilter');
+      } else {
+        newSearchParams.set('issueFilter', filter);
+        newSearchParams.delete('tacosFilter');
+      }
+    } else {
+      // Clear both filters if no filter is selected
+      newSearchParams.delete('issueFilter');
+      newSearchParams.delete('tacosFilter');
+    }
+    
+    setSearchParams(newSearchParams);
+    
+    // Show applying filter toast
+    setIsApplyingFilter(true);
+    toast({
+      title: "Applying filter...",
+      description: filter ? `Filtering by: ${filter}` : "Clearing filters",
+    });
+    
+    // Make API call with the new filter
+    try {
+      const filterParams = {
+        issueFilter: filter && !filter.includes('TACOS') && !filter.includes('tacos') && !filter.includes('%') ? filter : undefined,
+        tacosFilter: filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? filter : undefined,
+        categories: activeFilters.categories,
+        subCategories: activeFilters.subCategories,
+        productTypes: activeFilters.productTypes,
+        currency: activeFilters.currency,
+        search: searchTerm
+      };
+
+      console.log('Fetching dashboard data with filter:', filterParams);
+
+      const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
+      setData(dashboardData);
+
+      // Show success toast
+      toast({
+        title: "Filter applied successfully",
+        description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
+      });
+    } catch (error) {
+      console.error('Failed to refresh dashboard with filter:', error);
+      toast({
+        title: "Filter failed",
+        description: "Failed to apply filter. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsApplyingFilter(false);
+    }
+  };
+
+  const handleSearchChange = async (search: string) => {
+    setSearchTerm(search);
+    console.log('Search:', search);
+    
+    // Show applying filter toast
+    setIsApplyingFilter(true);
+    toast({
+      title: "Applying search...",
+      description: search ? `Searching for: ${search}` : "Clearing search",
+    });
+    
+    // Trigger API call with current filters and new search term
+    await refreshDashboardWithFilters(activeFilters);
+  };
+
+  // Function to refresh dashboard data with filters
+  const refreshDashboardWithFilters = async (filters: {
+    categories: string[];
+    subCategories: string[];
+    productTypes: string[];
+    currency: string[];
+    dateRange?: { from: Date; to?: Date };
+  }) => {
+    try {
+      // Convert filters to API format
+      const filterParams = {
+        categories: filters.categories,
+        subCategories: filters.subCategories,
+        productTypes: filters.productTypes,
+        currency: filters.currency,
+        dateRange: filters.dateRange ? {
+          startDate: filters.dateRange.from.toISOString(),
+          endDate: filters.dateRange.to?.toISOString() || filters.dateRange.from.toISOString()
+        } : undefined,
+        search: searchTerm
+      };
+
+      console.log('Fetching dashboard data with filters:', filterParams);
+
+      // Get filtered dashboard data from API
+      const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
+      setData(dashboardData);
+
+      // Show success toast
+      toast({
+        title: "Search applied successfully",
+        description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
+      });
+    } catch (error) {
+      console.error('Failed to refresh dashboard with filters:', error);
+      toast({
+        title: "Search failed",
+        description: "Failed to apply search. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsApplyingFilter(false);
+    }
+  };
+
+  const handleFiltersChange = async (filters: {
+    categories: string[];
+    subCategories: string[];
+    productTypes: string[];
+    currency: string[];
+    dateRange?: { from: Date; to?: Date };
+  }) => {
+    setActiveFilters(filters);
+    console.log('Filters applied:', filters);
+    
+    // Show applying filter toast
+    setIsApplyingFilter(true);
+    toast({
+      title: "Applying filters...",
+      description: "Updating dashboard with selected filters",
+    });
+    
+    // Trigger API call with new filters
+    await refreshDashboardWithFilters(filters);
+  };
+
+  // Filter data based on search and filters
+  const getFilteredData = (data: EnhancedPerformanceData[]) => {
+    let filtered = [...data];
+
+    // Apply search filter
+    if (searchTerm) {
+      const searchTerms = searchTerm.toLowerCase().split(',').map(term => term.trim());
+      filtered = filtered.filter(item => 
+        searchTerms.some(term => 
+          item.sku.toLowerCase().includes(term) ||
+          item.category.toLowerCase().includes(term) ||
+          item.subCategory.toLowerCase().includes(term) ||
+          item.class.toLowerCase().includes(term)
+        )
+      );
+    }
+
+    // Apply category filters
+    if (activeFilters.categories.length > 0) {
+      filtered = filtered.filter(item => 
+        activeFilters.categories.some(cat => 
+          item.category.toLowerCase().includes(cat.replace('-', ' '))
+        )
+      );
+    }
+
+    // Apply sub-category filters
+    if (activeFilters.subCategories.length > 0) {
+      filtered = filtered.filter(item => 
+        activeFilters.subCategories.some(subCat => 
+          item.subCategory.toLowerCase().includes(subCat.replace('-', ' '))
+        )
+      );
+    }
+
+    // Apply issues filter from Issues Overview panel
+    if (activeFilter) {
+      switch (activeFilter) {
+        case 'high_tacos':
+          filtered = filtered.filter(item => item.tacos.current > 40);
+          break;
+        case 'zero_sales':
+          filtered = filtered.filter(item => item.unitsSold.current === 0);
+          break;
+        case 'low_roas':
+          filtered = filtered.filter(item => item.roas.current < 2);
+          break;
+        case 'declining_sales':
+          filtered = filtered.filter(item => item.unitsSold.trend < 0);
+          break;
+        case 'spend_without_sales':
+          filtered = filtered.filter(item => item.adSpend.current > 0 && item.unitsSold.current === 0);
+          break;
+      }
+    }
+
+    return filtered;
+  };
+
+  // Debug the data structure
+  console.log('Dashboard data:', data);
+  console.log('Data metrics:', data?.metrics);
+
+  if (isLoading || !data || !data.metrics) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+        <div className="flex items-center justify-center h-[calc(100vh-3.5rem)]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-2 text-muted-foreground">
+              {isLoading ? 'Loading dashboard...' : 'Invalid data structure received'}
+            </p>
+            {!isLoading && data && !data.metrics && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Expected metrics property not found in API response
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background pt-14">{/* Add pt-14 to account for fixed header */}
+      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+      
+        <Sidebar 
+          isOpen={sidebarOpen} 
+          activeTab={activeTab} 
+          onTabChange={setActiveTab}
+          onClose={() => setSidebarOpen(false)}
+          isCollapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        />
+      
+      {/* Overlay for mobile */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 z-30 bg-black/50 md:hidden" 
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <main className={cn(
+        "transition-all duration-300 ease-in-out pt-8 pb-8 px-8",
+        sidebarCollapsed ? "md:ml-16" : "md:ml-64",
+        "bg-gradient-to-br from-background via-background to-muted/20 min-h-[calc(100vh-3.5rem)]"
+      )}>
+        {/* Apps Tab Content */}
+        {activeTab === 'apps' && (
+          <ConnectedApps />
+        )}
+
+        {/* Dashboard Tab Content */}
+        {activeTab === 'dashboard' && (
+          <>
+            {/* Filter Loading Indicator */}
+            {isApplyingFilter && (
+              <div className="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 bg-primary text-primary-foreground px-4 py-2 rounded-md shadow-lg flex items-center gap-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground"></div>
+                <span className="text-sm font-medium">Applying filter...</span>
+              </div>
+            )}
+            
+            {/* Search and Filters */}
+            <div className="mb-8">
+              <SearchAndFilters 
+                onSearchChange={handleSearchChange}
+                onFiltersChange={handleFiltersChange}
+              />
+            </div>
+        {/* 1. Metrics Overview */}
+        <div className="mb-10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-profit-blue to-profit-purple rounded-full" />
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+              Metrics Overview
+            </h2>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            {data.metrics.map((metric, index) => {
+              const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
+                ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
+              
+              return (
+                <MetricCard 
+                  key={metric.title} 
+                  metric={metric} 
+                  icon={metricIcons[index]}
+                  variant={variants[index] || 'revenue'}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 2. Product Type Metrics */}
+        <div className="mb-8">
+          <PerformanceTable 
+            data={data.productPerformance}
+            title="Product Type Metrics"
+          />
+        </div>
+
+        {/* 3. Ad Spend vs Units Sold vs Promotion Cost */}
+        <div className="mb-10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-profit-orange to-profit-red rounded-full" />
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+              Ad Spend vs Units Sold vs Promotion Cost
+            </h2>
+          </div>
+          <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
+            <AdSpendChart data={data.chartData} />
+          </div>
+        </div>
+
+        {/* 4. TACOS & ROAS Performance */}
+        <div className="mb-10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-profit-green to-profit-blue rounded-full" />
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+              TACOS & ROAS Performance
+            </h2>
+          </div>
+          <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
+            <TacosRoasChart data={data.chartData} />
+          </div>
+        </div>
+
+        {/* 5. Issues Overview & 6. TACOS Buckets */}
+        <div className="grid gap-8 lg:grid-cols-2 mb-10">
+          <FilterableIssuesPanel 
+            issues={data.issues} 
+            onFilterChange={handleFilterChange}
+          />
+          <FilterableTacosBucketsPanel 
+            buckets={data.tacosBuckets}
+            onFilterChange={handleFilterChange}
+          />
+        </div>
+
+        {/* 7. SKU Level Performance */}
+        <div className="mb-10">
+          <EnhancedPerformanceTable 
+            data={data.skuPerformance || []}
+            type="sku"
+            title="SKU Level Performance"
+            showDateFilter={true}
+          />
+        </div>
+
+        {/* 8. By Category Performance */}
+        <div className="mb-10">
+          <EnhancedPerformanceTable 
+            data={data.categoryPerformanceData || []}
+            type="category"
+            title="By Category Performance"
+            showDateFilter={true}
+          />
+        </div>
+
+        {/* 9. By Sub Category Performance */}
+        <div className="mb-10">
+          <EnhancedPerformanceTable 
+            data={data.subCategoryPerformanceData || []}
+            type="subcategory"
+            title="By Sub Category Performance"
+            showDateFilter={true}
+          />
+        </div>
+
+        {/* 10. Class Performance */}
+        <div className="mb-10">
+          <EnhancedPerformanceTable 
+            data={data.classPerformanceData || []}
+            type="class"
+            title="Class Performance"
+            showDateFilter={true}
+          />
+        </div>
+
+        {/* 11. By Sub Class Performance */}
+        <div className="mb-10">
+          <EnhancedPerformanceTable 
+            data={data.subClassPerformanceData || []}
+            type="subclass"
+            title="By Sub Class Performance"
+            showDateFilter={true}
+          />
+        </div>
+          </>
+        )}
+
+        {/* Other tabs content can be added here */}
+        {activeTab === 'analytics' && (
+          <div className="text-center py-12">
+            <h2 className="text-2xl font-bold mb-4">Analytics</h2>
+            <p className="text-muted-foreground">Analytics content coming soon</p>
+          </div>
+        )}
+
+        {activeTab === 'products' && (
+          <div className="text-center py-12">
+            <h2 className="text-2xl font-bold mb-4">Products</h2>
+            <p className="text-muted-foreground">Products content coming soon</p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
