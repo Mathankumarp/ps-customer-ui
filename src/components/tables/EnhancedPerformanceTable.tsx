@@ -171,16 +171,37 @@ export function EnhancedPerformanceTable({
     }
   };
 
-  const formatCurrency = (value: number) => {
-    if (value === 0) return "₹0";
-    return `₹${value.toFixed(2)}`;
+  const formatCurrency = (
+    value: number | { value: number; currency: string }
+  ): string => {
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "value" in value &&
+      "currency" in value
+    ) {
+      const num = value.value;
+      const symbol = value.currency;
+      if (num === 0) return `${symbol}0.00`;
+      return `${symbol}${num.toFixed(2)}`;
+    }
+
+    if (typeof value === "number") {
+      if (value === 0) return "₹0.00";
+      return `₹${value.toFixed(2)}`;
+    }
+
+    return "-";
   };
 
   const formatPercentage = (value: number) => {
     return `${value.toFixed(2)}%`;
   };
 
-  const renderTrendCell = (data: { current: number; last: number; projected: number; trend: number }, formatter: (val: number) => string) => (
+  const renderTrendCell = (
+    data: { current: number; last: number; projected?: number; trend?: number },
+    formatter: (val: number) => string
+  ) => (
     <div className="space-y-1 text-xs">
       <div className="grid grid-cols-3 gap-1">
         <span className="text-muted-foreground">C:</span>
@@ -190,25 +211,35 @@ export function EnhancedPerformanceTable({
         <span className="text-muted-foreground">L:</span>
         <span className="col-span-2">{formatter(data.last)}</span>
       </div>
-      <div className="grid grid-cols-3 gap-1">
-        <span className="text-muted-foreground">P:</span>
-        <span className="col-span-2">{formatter(data.projected)}</span>
-      </div>
-      <div className="flex items-center gap-1">
-        {data.trend > 0 ? (
-          <TrendingUp className="h-3 w-3 text-green-500" />
-        ) : (
-          <TrendingDown className="h-3 w-3 text-red-500" />
-        )}
-        <span className={cn(
-          "text-xs font-medium",
-          data.trend > 0 ? "text-green-500" : "text-red-500"
-        )}>
-          {data.trend > 0 ? "+" : ""}{data.trend.toFixed(1)}%
-        </span>
-      </div>
+
+      {(data.projected !== undefined && data.projected !== null) && (
+        <div className="grid grid-cols-3 gap-1">
+          <span className="text-muted-foreground">P:</span>
+          <span className="col-span-2">{formatter(data.projected)}</span>
+        </div>
+      )}
+
+      {data.trend !== undefined && (
+        <div className="flex items-center gap-1">
+          {data.trend > 0 ? (
+            <TrendingUp className="h-3 w-3 text-green-500" />
+          ) : (
+            <TrendingDown className="h-3 w-3 text-red-500" />
+          )}
+          <span
+            className={cn(
+              "text-xs font-medium",
+              data.trend > 0 ? "text-green-500" : "text-red-500"
+            )}
+          >
+            {data.trend > 0 ? "+" : ""}
+            {data.trend.toFixed(1)}%
+          </span>
+        </div>
+      )}
     </div>
   );
+
 
   // Render sortable column header
   const renderSortableHeader = (label: string, field: string, className?: string) => (

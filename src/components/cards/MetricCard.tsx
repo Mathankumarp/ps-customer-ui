@@ -81,6 +81,9 @@ export function MetricCard({ metric, icon, variant = 'revenue' }: MetricCardProp
         <div className="flex justify-between text-xs">
           {/* Left Column: Last Month & Target */}
           <div className="space-y-1 text-muted-foreground/70">
+            {metric.projected && (
+              <div>Projected: <span className="font-medium text-foreground/80">{metric.projected}</span></div>
+            )}
             {metric.lastMonth && (
               <div>Last Month: <span className="font-medium text-foreground/80">{metric.lastMonth}</span></div>
             )}
