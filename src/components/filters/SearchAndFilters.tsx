@@ -258,6 +258,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
               <Button
                 size="sm"
                 onClick={applyTempFilters}
+                disabled
               >
                 Apply
               </Button>
