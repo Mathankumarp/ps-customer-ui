@@ -31,6 +31,8 @@ export interface MetricCard {
   lastMonth?: string;
   twoMonthsAgo?: string;
   threeMonthsAgo?: string;
+  projected?: string;
+
 }
 
 export interface ProductPerformance {
