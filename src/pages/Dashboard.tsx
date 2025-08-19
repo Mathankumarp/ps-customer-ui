@@ -26,6 +26,7 @@ import {
 import { DollarSign, TrendingUp, Package, Target, Zap, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConnectedApps } from "./ConnectedApps";
+import { format } from 'date-fns';
 
 export function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -183,20 +184,22 @@ export function Dashboard() {
         subCategories: filters.subCategories,
         productTypes: filters.productTypes,
         currency: filters.currency,
-        dateRange: filters.dateRange ? {
-          startDate: filters.dateRange.from.toISOString(),
-          endDate: filters.dateRange.to?.toISOString() || filters.dateRange.from.toISOString()
-        } : undefined,
+        dateRange: filters.dateRange?.from
+          ? {
+              startDate: format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
+              endDate: filters.dateRange.to
+                ? format(new Date(filters.dateRange.to), "yyyy-MM-dd")
+                : format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
+            }
+          : undefined,
         search: searchTerm
       };
 
       console.log('Fetching dashboard data with filters:', filterParams);
 
-      // Get filtered dashboard data from API
       const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
       setData(dashboardData);
 
-      // Show success toast
       toast({
         title: "Search applied successfully",
         description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",

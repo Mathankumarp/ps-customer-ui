@@ -104,12 +104,17 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
   };
 
   const handleApplyFilters = () => {
+    const safeDateRange =
+      dateRange?.from
+        ? { from: dateRange.from, to: dateRange?.to }
+        : undefined;
+
     onFiltersChange?.({
       categories: selectedCategories,
       subCategories: selectedSubCategories,
       productTypes: selectedProductTypes,
       currency: selectedCurrency,
-      dateRange: dateRange,
+      dateRange: safeDateRange,
     });
   };
 
@@ -258,7 +263,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
               <Button
                 size="sm"
                 onClick={applyTempFilters}
-                disabled
               >
                 Apply
               </Button>
@@ -354,13 +358,11 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
                 variant="outline"
                 size="sm"
                 onClick={() => setDateRange(undefined)}
-                disabled
               >
                 Clear
               </Button>
               <Button
                 size="sm"
-                disabled
                 onClick={() => {
                   setOpenFilter(null);
                   handleApplyFilters();
@@ -389,7 +391,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
             value={searchValue}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10 h-9"
-            disabled
           />
         </div>
 
@@ -432,7 +433,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
             onClick={handleApplyFilters}
             size="sm"
             className="h-9"
-            disabled
           >
             <Filter className="h-4 w-4 mr-1" />
             Apply
@@ -443,13 +443,12 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
             onClick={handleClearAll}
             size="sm"
             className="h-9"
-            disabled
           >
             <X className="h-4 w-4 mr-1" />
             Clear All
           </Button>
           
-          <Button variant="outline" size="sm" className="h-9" disabled>
+          <Button variant="outline" size="sm" className="h-9">
             <Download className="h-4 w-4" />
           </Button>
         </div>
