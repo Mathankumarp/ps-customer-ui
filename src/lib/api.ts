@@ -452,6 +452,33 @@ export const dashboardApi = {
     }
   },
 
+  // Get dashboard currency options API endpoint
+  getDashboardCurrency: async () => {
+    try {
+      const response = await retryRequest(() => api.get('/api/dashboard_currency'));
+      console.log('Dashboard currency response:', response.data);
+      
+      // Extract currencies from response.data array and filter out null values
+      const currencies = response.data.data
+        ?.filter((item: any) => item.currency !== null)
+        ?.map((item: any) => item.currency)
+        ?.filter(Boolean) || ['INR', 'USD', 'EUR'];
+      
+      return {
+        currencies,
+        defaultCurrency: currencies[0] || 'INR'
+      };
+    } catch (error) {
+      console.warn('Failed to fetch dashboard currencies from API, using fallback currencies:', error);
+      
+      // Return fallback currencies as fallback
+      return {
+        currencies: ['INR', 'USD', 'EUR'],
+        defaultCurrency: 'INR'
+      };
+    }
+  },
+
   // Ad Analytics APIs
   getAdAnalyticsData: async (params?: AdAnalyticsParams) => {
     try {
@@ -473,10 +500,10 @@ export const dashboardApi = {
       }
 
       const response = await retryRequest(() => 
-        api.get(`/api/ad-analytics?${queryParams}`)
+        api.get(`/api/customer_adanalytics?${queryParams}`)
       );
       
-      return { ...response.data, isLiveData: true };
+      return { ...response.data.data, isLiveData: true };
     } catch (error) {
       console.error('Error fetching ad analytics data:', error);
       
@@ -618,15 +645,20 @@ export const dashboardApi = {
     }
   },
 
-  getCampaignDetails: async (sku: string) => {
+  getCampaignDetails: async (sku: string, currency?: string) => {
     try {
-      console.log('Fetching campaign details for SKU:', sku);
+      console.log('Fetching campaign details for SKU:', sku, 'with currency:', currency);
+      
+      const queryParams = new URLSearchParams();
+      if (currency) {
+        queryParams.append('currency_code', currency);
+      }
       
       const response = await retryRequest(() => 
-        api.get(`/api/campaigns/${encodeURIComponent(sku)}`)
+        api.get(`/api/campaigns/${encodeURIComponent(sku)}?${queryParams}`)
       );
       
-      return { ...response.data, isLiveData: true };
+      return { ...response.data.data, isLiveData: true };
     } catch (error) {
       console.error('Error fetching campaign details:', error);
       
@@ -647,7 +679,7 @@ export const dashboardApi = {
                   spend: "₹371.88",
                   revenue: "₹450",
                   tacos: "82.6%",
-                  tacosColor: "red" as const,
+                  tacosColor: "red" as const, 
                   roas: "1.21x",
                   roasColor: "red" as const
                 },
@@ -692,7 +724,7 @@ export const dashboardApi = {
                   tacos: "53.4%",
                   tacosColor: "red" as const,
                   roas: "1.87x",
-                  roasColor: "red" as const
+                  roasColor: "green" as const
                 },
                 {
                   timeframe: "Last 7 Days",

@@ -51,9 +51,9 @@ export interface AdAnalyticsResponse {
   data: AdAnalyticsData[];
   metrics: AdAnalyticsMetric[];
   total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
   isLiveData?: boolean;
 }
 

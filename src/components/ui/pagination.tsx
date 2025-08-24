@@ -115,3 +115,71 @@ export {
   PaginationNext,
   PaginationPrevious,
 }
+
+// Custom Pagination Component for AdAnalytics
+interface CustomPaginationProps {
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  itemsPerPage: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}
+
+export function CustomPagination({
+  currentPage,
+  totalPages,
+  totalItems,
+  itemsPerPage,
+  onPageChange,
+  className
+}: CustomPaginationProps) {
+  if (totalPages <= 1) return null;
+
+  return (
+    <div className={cn(
+      "flex items-center justify-between px-6 py-6 border-t border-border/50 bg-gradient-to-r from-background/60 via-background/80 to-background/60",
+      className
+    )}>
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="w-4 h-4" />
+        Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalItems)} of {totalItems} results
+      </div>
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
+          disabled={currentPage === 1}
+          className="px-3 py-2 text-sm border rounded-md bg-background/60 hover:bg-primary/5 border-primary/20 hover:border-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Previous
+        </button>
+        <div className="flex items-center gap-1">
+          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+            const page = Math.max(1, Math.min(totalPages - 4, currentPage - 2)) + i;
+            return (
+              <button
+                key={page}
+                onClick={() => onPageChange(page)}
+                className={cn(
+                  "w-10 h-10 text-sm border rounded-md",
+                  currentPage === page 
+                    ? "bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-md" 
+                    : "bg-background/60 hover:bg-primary/5 border-primary/20 hover:border-primary/40"
+                )}
+              >
+                {page}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          onClick={() => onPageChange(Math.min(currentPage + 1, totalPages))}
+          disabled={currentPage === totalPages}
+          className="px-3 py-2 text-sm border rounded-md bg-background/60 hover:bg-primary/5 border-primary/20 hover:border-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}

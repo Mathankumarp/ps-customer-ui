@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CampaignDetailsModal } from "@/components/modals/CampaignDetailsModal";
-import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3 } from "lucide-react";
+import { Pagination, CustomPagination } from "@/components/ui/pagination";
+import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { dashboardApi } from "@/lib/api";
@@ -24,7 +25,9 @@ export function AdAnalytics() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState('ad-analytics');
+  const [availableCurrencies, setAvailableCurrencies] = useState<string[]>(['INR', 'USD', 'EUR']);
   const [currency, setCurrency] = useState("INR");
+  const [currencySelected, setCurrencySelected] = useState(false);
   const [productType, setProductType] = useState("All Types");
   const [category, setCategory] = useState("All Categories");
   const [subCategory, setSubCategory] = useState("All Sub-Categories");
@@ -32,6 +35,7 @@ export function AdAnalytics() {
   const [subClass, setSubClass] = useState("All Sub-Classes");
   const [sku, setSku] = useState("All SKUs");
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchInput, setSearchInput] = useState(""); // New state for input field
   const [currentPage, setCurrentPage] = useState(1);
   const [campaignModalOpen, setCampaignModalOpen] = useState(false);
   const [selectedSku, setSelectedSku] = useState("");
@@ -41,20 +45,66 @@ export function AdAnalytics() {
   const [loading, setLoading] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  
+  // Frontend pagination state
+  const [allData, setAllData] = useState<AdAnalyticsData[]>([]);
+  const [currentPageData, setCurrentPageData] = useState<AdAnalyticsData[]>([]);
+  
+  // Dynamic filter options from backend data
+  const [filterOptions, setFilterOptions] = useState({
+    productTypes: ['All Types'],
+    categories: ['All Categories'],
+    subCategories: ['All Sub-Categories'],
+    classes: ['All Classes'],
+    subClasses: ['All Sub-Classes'],
+    skus: ['All SKUs']
+  });
+  
   const { toast } = useToast();
 
   const lastUpdated = format(new Date(), "M/d/yyyy h:mm:ss a");
-  const itemsPerPage = 10;
+  const itemsPerPage = 20;
 
-  // Load ad analytics data
-  const loadAdAnalyticsData = async () => {
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // Update current page data when allData or currentPage changes
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const pageData = allData.slice(startIndex, endIndex);
+    setCurrentPageData(pageData);
+  }, [allData, currentPage, itemsPerPage]);
+
+  // Load dashboard currencies on component mount
+  const loadDashboardCurrencies = async () => {
+    try {
+      const response = await dashboardApi.getDashboardCurrency();
+      console.log('Dashboard currency response:', response);
+      setAvailableCurrencies(response.currencies || ['INR', 'USD', 'EUR']);
+      if (response.defaultCurrency && !response.currencies.includes(currency)) {
+        setCurrency(response.defaultCurrency);
+      }
+      // Set currency as selected since we have a default currency
+      setCurrencySelected(true);
+    } catch (error) {
+      console.error('Failed to load dashboard currencies:', error);
+      // Keep existing currencies as fallback
+      setCurrencySelected(true); // Set as selected even with fallback
+    }
+  };
+
+  // Load ad analytics data with specific currency
+  const loadAdAnalyticsDataWithCurrency = async (currencyCode: string) => {
     setLoading(true);
     try {
       const response = await dashboardApi.getAdAnalyticsData({
-        page: currentPage,
-        limit: itemsPerPage,
+        page: 1, // Always get page 1 to get all data
+        limit: 1000, // Get a large number to fetch all data
         search: searchTerm,
-        currency_code: currency.toLowerCase(),
+        currency_code: currencyCode.toLowerCase(),
         filters: {
           productType: productType !== "All Types" ? productType : undefined,
           category: category !== "All Categories" ? category : undefined,
@@ -65,10 +115,33 @@ export function AdAnalytics() {
         }
       });
 
-      setAdAnalyticsData(response.data);
-      setAdAnalyticsMetrics(response.metrics);
-      setTotalItems(response.total);
-      setTotalPages(response.totalPages);
+      // Store all data locally
+      setAllData(response.data || []);
+      setAdAnalyticsMetrics(response.metrics || []);
+      setTotalItems(response.data?.length || 0);
+      
+      // Calculate total pages based on local data
+      const calculatedTotalPages = Math.ceil((response.data?.length || 0) / itemsPerPage);
+      setTotalPages(calculatedTotalPages);
+      
+      // Extract filter options from the data
+      if (response.data && response.data.length > 0) {
+        const uniqueProductTypes = [...new Set(response.data.map(item => item.productType).filter(Boolean))] as string[];
+        const uniqueCategories = [...new Set(response.data.map(item => item.category).filter(Boolean))] as string[];
+        const uniqueSubCategories = [...new Set(response.data.map(item => item.subCategory).filter(Boolean))] as string[];
+        const uniqueClasses = [...new Set(response.data.map(item => item.class).filter(Boolean))] as string[];
+        const uniqueSubClasses = [...new Set(response.data.map(item => item.subClass).filter(Boolean))] as string[];
+        const uniqueSkus = [...new Set(response.data.map(item => item.sku).filter(Boolean))] as string[];
+
+        setFilterOptions({
+          productTypes: ['All Types', ...uniqueProductTypes],
+          categories: ['All Categories', ...uniqueCategories],
+          subCategories: ['All Sub-Categories', ...uniqueSubCategories],
+          classes: ['All Classes', ...uniqueClasses],
+          subClasses: ['All Sub-Classes', ...uniqueSubClasses],
+          skus: ['All SKUs', ...uniqueSkus]
+        });
+      }
 
       if (!response.isLiveData) {
         toast({
@@ -89,11 +162,17 @@ export function AdAnalytics() {
     }
   };
 
+  // Load ad analytics data
+  const loadAdAnalyticsData = async () => {
+    loadAdAnalyticsDataWithCurrency(currency);
+  };
+
   // Load campaign details
   const loadCampaignDetails = async (skuName: string) => {
     try {
-      const response = await dashboardApi.getCampaignDetails(skuName);
-      setCampaignDetails(response.campaigns);
+      const response = await dashboardApi.getCampaignDetails(skuName, currency.toLowerCase());
+      console.log('Campaign details response:', response);
+      setCampaignDetails(response.data.campaigns);
     } catch (error) {
       console.error('Failed to load campaign details:', error);
       toast({
@@ -104,10 +183,227 @@ export function AdAnalytics() {
     }
   };
 
-  // Load data on component mount and when filters change
+  // Load currencies on component mount
   useEffect(() => {
+    loadDashboardCurrencies();
+  }, []);
+
+  // Load data only after currency selection and when filters change
+  useEffect(() => {
+    if (currencySelected) {
     loadAdAnalyticsData();
-  }, [currentPage, searchTerm, productType, category, subCategory, classFilter, subClass, sku]);
+    }
+  }, [currencySelected, searchTerm, productType, category, subCategory, classFilter, subClass, sku]);
+
+  // Handle currency change
+  const handleCurrencyChange = (newCurrency: string) => {
+    setCurrency(newCurrency);
+    setCurrencySelected(true);
+    // Directly call API with new currency instead of relying on useEffect
+    setTimeout(() => {
+      loadAdAnalyticsDataWithCurrency(newCurrency);
+    }, 0);
+  };
+
+  // Helper function to format data in Month/Week structure
+  const formatDataDisplay = (data: string) => {
+    const lines = data.split('\n');
+    const monthLines = lines.filter(line => line.includes('Month'));
+    const weekLines = lines.filter(line => line.includes('Week'));
+    
+    if (monthLines.length === 0 && weekLines.length === 0) return data; // Fallback to original format
+    
+    const parseLine = (line: string) => {
+      const cleanLine = line.replace(/^(Month|Week)\s*/, '');
+      if (cleanLine.includes('C') && cleanLine.includes('L')) {
+        // Find the position of 'L' and split properly
+        const lIndex = cleanLine.indexOf('L');
+        if (lIndex !== -1) {
+          const currentPart = cleanLine.substring(0, lIndex).trim();
+          const lastPart = cleanLine.substring(lIndex + 1).trim();
+          
+          return (
+            <div className="space-y-1">
+              <div className="text-xs text-foreground font-semibold">
+                {currentPart}
+              </div>
+              {lastPart && (
+                <div className="text-xs text-muted-foreground">
+                  L {lastPart}
+                </div>
+              )}
+            </div>
+          );
+        }
+      }
+      return <div className="text-xs">{cleanLine}</div>;
+    };
+    
+    return (
+      <div className="space-y-3 text-sm">
+        {monthLines.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-xs font-semibold">Month</div>
+            {monthLines.map((line, index) => (
+              <div key={index}>
+                {parseLine(line)}
+              </div>
+            ))}
+          </div>
+        )}
+        {weekLines.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-xs font-medium">Week</div>
+            {weekLines.map((line, index) => (
+              <div key={index}>
+                {parseLine(line)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Helper function specifically for Sales Velocity with Month/Week/Day format
+  const formatSalesVelocity = (data: string) => {
+    const lines = data.split('\n');
+    const monthLines = lines.filter(line => line.includes('Month'));
+    const weekLines = lines.filter(line => line.includes('Week'));
+    const dayLines = lines.filter(line => line.includes('Day'));
+    
+    if (monthLines.length === 0 && weekLines.length === 0 && dayLines.length === 0) return data; // Fallback to original format
+    
+    const parseLine = (line: string) => {
+      const cleanLine = line.replace(/^(Month|Week|Day)\s*/, '');
+      if (cleanLine.includes('C') && cleanLine.includes('L')) {
+        // Find the position of 'L' and split properly
+        const lIndex = cleanLine.indexOf('L');
+        if (lIndex !== -1) {
+          const currentPart = cleanLine.substring(0, lIndex).trim();
+          const lastPart = cleanLine.substring(lIndex + 1).trim();
+          
+          return (
+            <div className="space-y-1">
+              <div className="text-xs text-foreground font-semibold">
+                {currentPart}
+              </div>
+              {lastPart && (
+                <div className="text-xs text-muted-foreground">
+                  L {lastPart}
+                </div>
+              )}
+            </div>
+          );
+        }
+      } else if (cleanLine.includes('Y') && cleanLine.includes('L')) {
+        // Handle Day format with Y (Yesterday) and L (Last)
+        const yIndex = cleanLine.indexOf('Y');
+        const lIndex = cleanLine.indexOf('L');
+        if (yIndex !== -1 && lIndex !== -1) {
+          const yesterdayPart = cleanLine.substring(yIndex + 1, lIndex).trim();
+          const lastPart = cleanLine.substring(lIndex + 1).trim();
+          
+          return (
+            <div className="space-y-1">
+              <div className="text-xs text-foreground font-semibold">
+                Y {yesterdayPart}
+              </div>
+              {lastPart && (
+                <div className="text-xs text-muted-foreground">
+                  L {lastPart}
+                </div>
+              )}
+            </div>
+          );
+        }
+      }
+      return <div className="text-xs">{cleanLine}</div>;
+    };
+    
+    return (
+      <div className="space-y-3 text-sm">
+        {monthLines.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-xs font-semibold">Month</div>
+            {monthLines.map((line, index) => (
+              <div key={index}>
+                {parseLine(line)}
+              </div>
+            ))}
+          </div>
+        )}
+        {weekLines.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-xs font-medium">Week</div>
+            {weekLines.map((line, index) => (
+              <div key={index}>
+                {parseLine(line)}
+              </div>
+            ))}
+          </div>
+        )}
+        {dayLines.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-xs font-medium">Day</div>
+            {dayLines.map((line, index) => (
+              <div key={index}>
+                {parseLine(line)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Sorting state and functions
+  const [sortConfig, setSortConfig] = useState<{
+    key: string;
+    direction: 'asc' | 'desc';
+  } | null>(null);
+
+  const handleSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const getSortedData = () => {
+    if (!sortConfig) return allData;
+
+    return [...allData].sort((a, b) => {
+      let aValue: any = a[sortConfig.key as keyof AdAnalyticsData];
+      let bValue: any = b[sortConfig.key as keyof AdAnalyticsData];
+
+      // Handle numeric values
+      if (typeof aValue === 'string' && aValue.includes('₹')) {
+        aValue = parseFloat(aValue.replace(/[₹,]/g, ''));
+        bValue = parseFloat(bValue.replace(/[₹,]/g, ''));
+      } else if (typeof aValue === 'string' && aValue.includes('%')) {
+        aValue = parseFloat(aValue.replace('%', ''));
+        bValue = parseFloat(bValue.replace('%', ''));
+      } else if (typeof aValue === 'string' && aValue.includes('x')) {
+        aValue = parseFloat(aValue.replace('x', ''));
+        bValue = parseFloat(bValue.replace('x', ''));
+      }
+
+      if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
+      if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+  };
+
+  const SortIcon = ({ columnKey }: { columnKey: string }) => {
+    if (sortConfig?.key !== columnKey) {
+      return <span className="ml-1 text-muted-foreground">↕</span>;
+    }
+    return sortConfig.direction === 'asc' ? 
+      <span className="ml-1 text-primary">↑</span> : 
+      <span className="ml-1 text-primary">↓</span>;
+  };
 
   // Create metrics with icons for display
   const adAnalyticsMetricsWithIcons: AdAnalyticsMetricWithIcon[] = adAnalyticsMetrics.map((metric, index) => {
@@ -135,20 +431,185 @@ export function AdAnalytics() {
   };
 
   const handleExportCSV = () => {
+    // Helper function to extract Current and Last values from Month/Week data
+    const extractCurrentLastValues = (data: string) => {
+      const lines = data.split('\n');
+      const monthLine = lines.find(line => line.includes('Month'));
+      const weekLine = lines.find(line => line.includes('Week'));
+      
+      const extractValues = (line: string) => {
+        if (!line) return { current: '', last: '' };
+        
+        // Remove Month/Week prefix and extract C and L values
+        const cleanLine = line.replace(/^(Month|Week)\s*/, '');
+        if (cleanLine.includes('C') && cleanLine.includes('L')) {
+          const lIndex = cleanLine.indexOf('L');
+          if (lIndex !== -1) {
+            const currentPart = cleanLine.substring(0, lIndex).trim();
+            const lastPart = cleanLine.substring(lIndex + 1).trim();
+            
+            // Remove currency symbols and clean up
+            const current = currentPart.replace(/[₹$€,]/g, '').trim();
+            const last = lastPart.replace(/[₹$€,]/g, '').trim();
+            
+            return { current, last };
+          }
+        }
+        return { current: '', last: '' };
+      };
+      
+      const monthValues = extractValues(monthLine);
+      const weekValues = extractValues(weekLine);
+      
+      return { 
+        month: monthValues, 
+        week: weekValues 
+      };
+    };
+
+    // Helper function to extract Sales Velocity values (Current/Last for Month/Week, Yesterday/Last for Day)
+    const extractSalesVelocityValues = (data: string) => {
+      const lines = data.split('\n');
+      const monthLine = lines.find(line => line.includes('Month'));
+      const weekLine = lines.find(line => line.includes('Week'));
+      const dayLine = lines.find(line => line.includes('Day'));
+      
+      const extractValues = (line: string) => {
+        if (!line) return { current: '', last: '' };
+        
+        const cleanLine = line.replace(/^(Month|Week|Day)\s*/, '');
+        if (cleanLine.includes('C') && cleanLine.includes('L')) {
+          const lIndex = cleanLine.indexOf('L');
+          if (lIndex !== -1) {
+            const currentPart = cleanLine.substring(0, lIndex).trim();
+            const lastPart = cleanLine.substring(lIndex + 1).trim();
+            
+            // Remove units/day and clean up
+            const current = currentPart.replace(/\s*units\/day/g, '').trim();
+            const last = lastPart.replace(/\s*units\/day/g, '').trim();
+            
+            return { current, last };
+          }
+        } else if (cleanLine.includes('Y') && cleanLine.includes('L')) {
+          // Handle Day format with Y (Yesterday) and L (Last)
+          const yIndex = cleanLine.indexOf('Y');
+          const lIndex = cleanLine.indexOf('L');
+          if (yIndex !== -1 && lIndex !== -1) {
+            const yesterdayPart = cleanLine.substring(yIndex + 1, lIndex).trim();
+            const lastPart = cleanLine.substring(lIndex + 1).trim();
+            
+            const yesterday = yesterdayPart.replace(/\s*units\/day/g, '').trim();
+            const last = lastPart.replace(/\s*units\/day/g, '').trim();
+            
+            return { current: yesterday, last }; // Yesterday becomes current for Day
+          }
+        }
+        return { current: '', last: '' };
+      };
+      
+      const monthValues = extractValues(monthLine);
+      const weekValues = extractValues(weekLine);
+      const dayValues = extractValues(dayLine);
+      
+      return { 
+        month: monthValues, 
+        week: weekValues, 
+        day: dayValues 
+      };
+    };
+
     const csvContent = [
-      ["SKU Name", "Sales Velocity", "Revenue", "Ad Spend", "ACOS", "ROAS", "TACOS", "Conv Rate", "Impressions", "Campaigns"],
-      ...adAnalyticsData.map(item => [
-        item.sku,
-        item.salesVelocity.replace(/\n/g, " | "),
-        item.revenue.replace(/\n/g, " | "),
-        item.adSpend.replace(/\n/g, " | "),
-        item.acos.replace(/\n/g, " | "),
-        item.roas.replace(/\n/g, " | "),
-        item.tacos.replace(/\n/g, " | "),
-        item.convRate.replace(/\n/g, " | "),
-        item.impressions.replace(/\n/g, " | "),
-        item.campaigns
-      ])
+      [
+        "SKU Name", 
+        "Category", 
+        "Product Type",
+        "Sales Velocity - Month Current", 
+        "Sales Velocity - Month Last", 
+        "Sales Velocity - Week Current", 
+        "Sales Velocity - Week Last", 
+        "Sales Velocity - Day Current", 
+        "Sales Velocity - Day Last",
+        "Revenue - Month Current", 
+        "Revenue - Month Last", 
+        "Revenue - Week Current", 
+        "Revenue - Week Last", 
+        "Ad Spend - Month Current", 
+        "Ad Spend - Month Last", 
+        "Ad Spend - Week Current", 
+        "Ad Spend - Week Last", 
+        "ACOS - Month Current", 
+        "ACOS - Month Last", 
+        "ACOS - Week Current", 
+        "ACOS - Week Last", 
+        "ROAS - Month Current", 
+        "ROAS - Month Last", 
+        "ROAS - Week Current", 
+        "ROAS - Week Last", 
+        "TACOS - Month Current", 
+        "TACOS - Month Last", 
+        "TACOS - Week Current", 
+        "TACOS - Week Last", 
+        "Conv Rate - Month Current", 
+        "Conv Rate - Month Last", 
+        "Conv Rate - Week Current", 
+        "Conv Rate - Week Last", 
+        "Impressions - Month Current", 
+        "Impressions - Month Last", 
+        "Impressions - Week Current", 
+        "Impressions - Week Last", 
+        "Campaigns"
+      ],
+      ...allData.map(item => {
+        const salesVelocity = extractSalesVelocityValues(item.salesVelocity);
+        const revenue = extractCurrentLastValues(item.revenue);
+        const adSpend = extractCurrentLastValues(item.adSpend);
+        const acos = extractCurrentLastValues(item.acos);
+        const roas = extractCurrentLastValues(item.roas);
+        const tacos = extractCurrentLastValues(item.tacos);
+        const convRate = extractCurrentLastValues(item.convRate);
+        const impressions = extractCurrentLastValues(item.impressions);
+        
+        return [
+          item.sku,
+          item.category || 'N/A',
+          item.productType || 'N/A',
+          salesVelocity.month.current,
+          salesVelocity.month.last,
+          salesVelocity.week.current,
+          salesVelocity.week.last,
+          salesVelocity.day.current,
+          salesVelocity.day.last,
+          revenue.month.current,
+          revenue.month.last,
+          revenue.week.current,
+          revenue.week.last,
+          adSpend.month.current,
+          adSpend.month.last,
+          adSpend.week.current,
+          adSpend.week.last,
+          acos.month.current,
+          acos.month.last,
+          acos.week.current,
+          acos.week.last,
+          roas.month.current,
+          roas.month.last,
+          roas.week.current,
+          roas.week.last,
+          tacos.month.current,
+          tacos.month.last,
+          tacos.week.current,
+          tacos.week.last,
+          convRate.month.current,
+          convRate.month.last,
+          convRate.week.current,
+          convRate.week.last,
+          impressions.month.current,
+          impressions.month.last,
+          impressions.week.current,
+          impressions.week.last,
+          item.campaigns
+        ];
+      })
     ].map(row => row.join(",")).join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv" });
@@ -161,7 +622,7 @@ export function AdAnalytics() {
 
     toast({
       title: "Export successful",
-      description: "Ad Analytics data exported to CSV",
+      description: "Ad Analytics data exported to CSV with Current/Last values separated",
     });
   };
 
@@ -227,14 +688,14 @@ export function AdAnalytics() {
             </div>
             
             <div className="flex items-center gap-3 mt-6 md:mt-0">
-              <Select value={currency} onValueChange={setCurrency}>
+              <Select value={currency} onValueChange={handleCurrencyChange}>
                 <SelectTrigger className="w-24 h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-colors duration-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="INR">INR</SelectItem>
-                  <SelectItem value="USD">USD</SelectItem>
-                  <SelectItem value="EUR">EUR</SelectItem>
+                  {availableCurrencies.map(curr => (
+                    <SelectItem key={curr} value={curr}>{curr}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               
@@ -283,10 +744,9 @@ export function AdAnalytics() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="All Types">All Types</SelectItem>
-                      <SelectItem value="Hero">Hero</SelectItem>
-                      <SelectItem value="Potential">Potential</SelectItem>
-                      <SelectItem value="Others">Others</SelectItem>
+                      {filterOptions.productTypes.map(type => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -301,10 +761,9 @@ export function AdAnalytics() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="All Categories">All Categories</SelectItem>
-                      <SelectItem value="Electronics">Electronics</SelectItem>
-                      <SelectItem value="Clothing">Clothing</SelectItem>
-                      <SelectItem value="Home & Garden">Home & Garden</SelectItem>
+                      {filterOptions.categories.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -319,10 +778,9 @@ export function AdAnalytics() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="All Sub-Categories">All Sub-Categories</SelectItem>
-                      <SelectItem value="Mobile Phones">Mobile Phones</SelectItem>
-                      <SelectItem value="Laptops">Laptops</SelectItem>
-                      <SelectItem value="Accessories">Accessories</SelectItem>
+                      {filterOptions.subCategories.map(subCat => (
+                        <SelectItem key={subCat} value={subCat}>{subCat}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -337,10 +795,9 @@ export function AdAnalytics() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="All Classes">All Classes</SelectItem>
-                      <SelectItem value="Premium">Premium</SelectItem>
-                      <SelectItem value="Standard">Standard</SelectItem>
-                      <SelectItem value="Budget">Budget</SelectItem>
+                      {filterOptions.classes.map(cls => (
+                        <SelectItem key={cls} value={cls}>{cls}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -355,10 +812,9 @@ export function AdAnalytics() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="All Sub-Classes">All Sub-Classes</SelectItem>
-                      <SelectItem value="High-End">High-End</SelectItem>
-                      <SelectItem value="Mid-Range">Mid-Range</SelectItem>
-                      <SelectItem value="Entry-Level">Entry-Level</SelectItem>
+                      {filterOptions.subClasses.map(subCls => (
+                        <SelectItem key={subCls} value={subCls}>{subCls}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -373,9 +829,9 @@ export function AdAnalytics() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="All SKUs">All SKUs</SelectItem>
-                      <SelectItem value="48-25EG">48-25EG-...</SelectItem>
-                      <SelectItem value="49-30XL">49-30XL-...</SelectItem>
+                      {filterOptions.skus.map(skuItem => (
+                        <SelectItem key={skuItem} value={skuItem}>{skuItem}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -483,34 +939,138 @@ export function AdAnalytics() {
             </CardHeader>
             <CardContent className="relative">
               {/* Search */}
-              <div className="mb-8">
-                <div className="relative max-w-md">
-                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                    <Package className="h-4 w-4 text-muted-foreground" />
+              {/* <div className="mb-8">
+                <div className="flex gap-3 max-w-md">
+                  <div className="relative flex-1">
+                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                      <Package className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <Input
+                      placeholder="Search SKUs..."
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          setSearchTerm(searchInput);
+                          setCurrentPage(1); // Reset to first page when searching
+                        }
+                      }}
+                      className="pl-10 h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 focus:border-primary transition-all duration-200"
+                    />
                   </div>
-                  <Input
-                    placeholder="Search SKUs..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 focus:border-primary transition-all duration-200"
-                  />
+                  <Button
+                    onClick={() => {
+                      setSearchTerm(searchInput);
+                      setCurrentPage(1); // Reset to first page when searching
+                    }}
+                    size="sm"
+                    className="h-12 w-12 p-0 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all duration-200"
+                  >
+                    <Search className="h-4 w-4" />
+                  </Button>
+                  {searchInput && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearchInput("");
+                        setSearchTerm("");
+                        setCurrentPage(1);
+                      }}
+                      className="h-12 w-12 p-0 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
-              </div>
+              </div> */}
 
               {/* Enhanced Table */}
               <div className="rounded-xl border border-border/50 overflow-hidden bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-sm">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/80 border-b border-border/50 hover:bg-muted/90 transition-colors duration-200">
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90 py-4">SKU Name</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">Sales Velocity</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">Revenue</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">Ad Spend</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">ACOS</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">ROAS</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">TACOS</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">Conv Rate</TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">Impressions</TableHead>
+                    <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/80 border-b border-border/50">
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 py-4 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('sku')}
+                      >
+                        <div className="flex items-center">
+                          SKU Name
+                          <SortIcon columnKey="sku" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('salesVelocity')}
+                      >
+                        <div className="flex items-center">
+                          Sales Velocity
+                          <SortIcon columnKey="salesVelocity" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('revenue')}
+                      >
+                        <div className="flex items-center">
+                          Revenue
+                          <SortIcon columnKey="revenue" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('adSpend')}
+                      >
+                        <div className="flex items-center">
+                          Ad Spend
+                          <SortIcon columnKey="adSpend" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('acos')}
+                      >
+                        <div className="flex items-center">
+                          ACOS
+                          <SortIcon columnKey="acos" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('roas')}
+                      >
+                        <div className="flex items-center">
+                          ROAS
+                          <SortIcon columnKey="roas" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('tacos')}
+                      >
+                        <div className="flex items-center">
+                          TACOS
+                          <SortIcon columnKey="tacos" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('convRate')}
+                      >
+                        <div className="flex items-center">
+                          Conv Rate
+                          <SortIcon columnKey="convRate" />
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
+                        onClick={() => handleSort('impressions')}
+                      >
+                        <div className="flex items-center">
+                          Impressions
+                          <SortIcon columnKey="impressions" />
+                        </div>
+                      </TableHead>
                       <TableHead className="whitespace-nowrap font-bold text-foreground/90">Campaigns</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -526,7 +1086,7 @@ export function AdAnalytics() {
                           </div>
                         </TableCell>
                       </TableRow>
-                    ) : adAnalyticsData.length === 0 ? (
+                    ) : allData.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={10} className="text-center py-12">
                           <div className="flex flex-col items-center gap-3">
@@ -538,117 +1098,39 @@ export function AdAnalytics() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      adAnalyticsData.map((item, index) => (
-                        <TableRow key={index} className="hover:bg-gradient-to-r hover:from-muted/20 hover:via-muted/10 hover:to-muted/20 transition-all duration-200 border-b border-border/30">
+                      getSortedData().slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, index) => (
+                        <TableRow key={index} className="border-b border-border/30">
                           <TableCell className="font-bold py-4">
                             <div className="flex items-center gap-2">
                               <span className="text-primary">{item.sku}</span>
                               <Badge variant="secondary" className="text-xs bg-secondary/20 text-secondary border-secondary/30">
-                                Beauty
+                                {item.category || 'N/A'}
                               </Badge>
                             </div>
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.salesVelocity.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-green" : 
-                                  line.includes('-') ? "text-profit-red" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatSalesVelocity(item.salesVelocity)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.revenue.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs"
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.revenue)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.adSpend.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-red" : 
-                                  line.includes('-') ? "text-profit-green" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.adSpend)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.acos.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-red" : 
-                                  line.includes('-') ? "text-profit-green" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.acos)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.roas.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-green" : 
-                                  line.includes('-') ? "text-profit-red" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.roas)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.tacos.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-red" : 
-                                  line.includes('-') ? "text-profit-green" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.tacos)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.convRate.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-green" : 
-                                  line.includes('-') ? "text-profit-red" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.convRate)}
                           </TableCell>
                           <TableCell className="py-4">
-                            <div className="space-y-1 text-sm">
-                              {item.impressions.split('\n').map((line, i) => (
-                                <div key={i} className={cn(
-                                  i === 0 ? "font-semibold" : "text-muted-foreground text-xs",
-                                  line.includes('+') ? "text-profit-green" : 
-                                  line.includes('-') ? "text-profit-red" : ""
-                                )}>
-                                  {line}
-                                </div>
-                              ))}
-                            </div>
+                            {formatDataDisplay(item.impressions)}
                           </TableCell>
                           <TableCell className="py-4">
                             <Button
@@ -672,53 +1154,13 @@ export function AdAnalytics() {
 
                 {/* Enhanced Pagination */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between px-6 py-6 border-t border-border/50 bg-gradient-to-r from-background/60 via-background/80 to-background/60">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Package className="h-4 w-4" />
-                      Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalItems)} of {totalItems} results
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                        disabled={currentPage === 1}
-                        className="bg-background/60 hover:bg-primary/5 border-primary/20 hover:border-primary/40"
-                      >
-                        Previous
-                      </Button>
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                          const page = Math.max(1, Math.min(totalPages - 4, currentPage - 2)) + i;
-                          return (
-                            <Button
-                              key={page}
-                              variant={currentPage === page ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setCurrentPage(page)}
-                              className={cn(
-                                "w-10 h-10",
-                                currentPage === page 
-                                  ? "bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-md" 
-                                  : "bg-background/60 hover:bg-primary/5 border-primary/20 hover:border-primary/40"
-                              )}
-                            >
-                              {page}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                        disabled={currentPage === totalPages}
-                        className="bg-background/60 hover:bg-primary/5 border-primary/20 hover:border-primary/40"
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  </div>
+                  <CustomPagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                    itemsPerPage={itemsPerPage}
+                    totalItems={totalItems}
+                  />
                 )}
               </div>
             </CardContent>

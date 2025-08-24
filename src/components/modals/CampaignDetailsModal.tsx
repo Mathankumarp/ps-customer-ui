@@ -122,7 +122,7 @@ export function CampaignDetailsModal({ isOpen, onClose, skuTitle, campaigns }: C
                   </div>
 
                   {/* Ad Groups & Keywords Section */}
-                  <div className="border-t pt-4">
+                  {/* <div className="border-t pt-4">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="text-sm font-medium text-center text-muted-foreground">
                         Ad Groups & Keywords
@@ -170,7 +170,7 @@ export function CampaignDetailsModal({ isOpen, onClose, skuTitle, campaigns }: C
                         </table>
                       </div>
                     )}
-                  </div>
+                  </div> */}
                 </div>
               )}
             </div>
