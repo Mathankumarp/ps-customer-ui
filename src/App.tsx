@@ -6,22 +6,30 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import { Login } from "./pages/Login";
+import { Home } from "./pages/Home";
 import { Dashboard } from "./pages/Dashboard";
 import SKUDemo from "./pages/SKUDemo";
+import { AdAnalytics } from "./pages/AdAnalytics";
+import { ConnectedApps } from "./pages/ConnectedApps";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuthStore } from "./store/auth";
 import { checkAuthToken } from "./lib/api";
 import NotFound from "./pages/NotFound";
+import { useTokenValidation } from "./hooks/useTokenValidation";
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, initializeFromCookies } = useAuthStore();
 
-  // Check token on app initialization
+  // Initialize auth state from cookies on app start
   useEffect(() => {
+    initializeFromCookies();
     checkAuthToken();
-  }, []);
+  }, [initializeFromCookies]);
+
+  // Initialize token validation
+  useTokenValidation();
   
   return (
     <QueryClientProvider client={queryClient}>
@@ -40,17 +48,25 @@ const App = () => {
               path="/" 
               element={
                 isAuthenticated ? (
-                  <Navigate to="/dashboard" replace />
+                  <Navigate to="/home" replace />
                 ) : (
                   <Navigate to="/login" replace />
                 )
               } 
             />
             <Route 
+              path="/home" 
+              element={
+                <ProtectedRoute>
+                  <Home />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
               path="/login" 
               element={
                 isAuthenticated ? (
-                  <Navigate to="/dashboard" replace />
+                  <Navigate to="/home" replace />
                 ) : (
                   <Login />
                 )
@@ -69,6 +85,22 @@ const App = () => {
               element={
                 <ProtectedRoute>
                   <SKUDemo />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/ad-analytics" 
+              element={
+                <ProtectedRoute>
+                  <AdAnalytics />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/connected-apps" 
+              element={
+                <ProtectedRoute>
+                  <ConnectedApps />
                 </ProtectedRoute>
               } 
             />

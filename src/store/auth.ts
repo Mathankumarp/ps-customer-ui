@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { AuthUser } from '@/types';
 import Cookies from 'js-cookie';
+import { isTokenExpired } from '@/lib/tokenUtils';
 
 interface AuthState {
   user: AuthUser | null;
@@ -10,11 +11,13 @@ interface AuthState {
   login: (user: AuthUser, token: string) => void;
   logout: () => void;
   setLoading: (loading: boolean) => void;
+  initializeFromCookies: () => void;
 }
 
-// Helper functions to manage cookies
+// Safe helper functions to manage cookies - only access when browser is available
 const getTokenFromCookie = (): string | null => {
   try {
+    if (typeof window === 'undefined') return null;
     const token = Cookies.get('auth_token');
     console.log('Getting token from cookie:', token);
     return token || null;
@@ -26,6 +29,7 @@ const getTokenFromCookie = (): string | null => {
 
 const getUserFromCookie = (): AuthUser | null => {
   try {
+    if (typeof window === 'undefined') return null;
     const userStr = Cookies.get('auth_user');
     console.log('Getting user from cookie:', userStr);
     if (!userStr) return null;
@@ -37,19 +41,31 @@ const getUserFromCookie = (): AuthUser | null => {
 };
 
 const isAuthenticatedFromCookie = (): boolean => {
-  const token = getTokenFromCookie();
-  const isAuth = !!token;
-  console.log('Checking authentication from cookie:', isAuth);
-  return isAuth;
+  try {
+    if (typeof window === 'undefined') return false;
+    const token = getTokenFromCookie();
+    const isAuth = !!token;
+    console.log('Checking authentication from cookie:', isAuth);
+    return isAuth;
+  } catch (error) {
+    console.error('Error checking authentication from cookie:', error);
+    return false;
+  }
 };
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
-  user: getUserFromCookie(),
-  token: getTokenFromCookie(),
-  isAuthenticated: isAuthenticatedFromCookie(),
+  user: null,
+  token: null,
+  isAuthenticated: false,
   isLoading: false,
   login: (user, token) => {
     console.log('Login called with:', { user, token });
+    
+    // Validate token before storing
+    if (isTokenExpired(token)) {
+      console.error('Cannot login with expired token');
+      throw new Error('Token is expired');
+    }
     
     try {
       // Store in cookies with 7 days expiration (remove secure for localhost)
@@ -91,4 +107,27 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
   },
   setLoading: (isLoading) => set({ isLoading }),
+  // Initialize auth state from cookies when safe to do so
+  initializeFromCookies: () => {
+    try {
+      const user = getUserFromCookie();
+      const token = getTokenFromCookie();
+      const isAuthenticated = isAuthenticatedFromCookie();
+      
+      set({
+        user,
+        token,
+        isAuthenticated,
+        isLoading: false,
+      });
+    } catch (error) {
+      console.error('Error initializing auth from cookies:', error);
+      set({
+        user: null,
+        token: null,
+        isAuthenticated: false,
+        isLoading: false,
+      });
+    }
+  },
 }));
