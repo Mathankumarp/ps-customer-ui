@@ -25,7 +25,8 @@ import {
 } from "@/lib/enhancedMockData";
 import { DollarSign, TrendingUp, Package, Target, Zap, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ConnectedApps } from "./ConnectedApps";
+
+import { format } from 'date-fns';
 
 export function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -155,17 +156,9 @@ export function Dashboard() {
 
   const handleSearchChange = async (search: string) => {
     setSearchTerm(search);
-    console.log('Search:', search);
+    console.log('Search term updated:', search);
     
-    // Show applying filter toast
-    setIsApplyingFilter(true);
-    toast({
-      title: "Applying search...",
-      description: search ? `Searching for: ${search}` : "Clearing search",
-    });
-    
-    // Trigger API call with current filters and new search term
-    await refreshDashboardWithFilters(activeFilters);
+    // Don't make API call here - it will be handled by handleFiltersChange
   };
 
   // Function to refresh dashboard data with filters
@@ -183,20 +176,25 @@ export function Dashboard() {
         subCategories: filters.subCategories,
         productTypes: filters.productTypes,
         currency: filters.currency,
-        dateRange: filters.dateRange ? {
-          startDate: filters.dateRange.from.toISOString(),
-          endDate: filters.dateRange.to?.toISOString() || filters.dateRange.from.toISOString()
-        } : undefined,
-        search: searchTerm
+        dateRange: filters.dateRange?.from
+          ? {
+              startDate: format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
+              endDate: filters.dateRange.to
+                ? format(new Date(filters.dateRange.to), "yyyy-MM-dd")
+                : format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
+            }
+          : undefined,
+        search: searchTerm,
+        // Include active Issues Overview and TACOS Buckets filters
+        issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
+        tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined
       };
 
-      console.log('Fetching dashboard data with filters:', filterParams);
+      console.log('Sending API request with params:', filterParams);
 
-      // Get filtered dashboard data from API
       const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
       setData(dashboardData);
 
-      // Show success toast
       toast({
         title: "Search applied successfully",
         description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
@@ -222,6 +220,7 @@ export function Dashboard() {
   }) => {
     setActiveFilters(filters);
     console.log('Filters applied:', filters);
+    console.log('Current search term:', searchTerm);
     
     // Show applying filter toast
     setIsApplyingFilter(true);
@@ -230,7 +229,7 @@ export function Dashboard() {
       description: "Updating dashboard with selected filters",
     });
     
-    // Trigger API call with new filters
+    // Trigger API call with new filters and current search term
     await refreshDashboardWithFilters(filters);
   };
 
@@ -299,21 +298,45 @@ export function Dashboard() {
 
   if (isLoading || !data || !data.metrics) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background pt-14">
         <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <div className="flex items-center justify-center h-[calc(100vh-3.5rem)]">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-2 text-muted-foreground">
-              {isLoading ? 'Loading dashboard...' : 'Invalid data structure received'}
-            </p>
-            {!isLoading && data && !data.metrics && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Expected metrics property not found in API response
+        
+        <Sidebar 
+          isOpen={sidebarOpen} 
+          activeTab={activeTab} 
+          onTabChange={setActiveTab}
+          onClose={() => setSidebarOpen(false)}
+          isCollapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        />
+        
+        {/* Overlay for mobile */}
+        {sidebarOpen && (
+          <div 
+            className="fixed inset-0 z-30 bg-black/50 md:hidden" 
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        <main className={cn(
+          "transition-all duration-300 ease-in-out pt-8 pb-8 px-8",
+          sidebarCollapsed ? "md:ml-16" : "md:ml-64",
+          "bg-gradient-to-br from-background via-background to-muted/20 min-h-[calc(100vh-3.5rem)]"
+        )}>
+          <div className="flex items-center justify-center h-[calc(100vh-8rem)]">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+              <p className="mt-2 text-muted-foreground">
+                {isLoading ? 'Loading dashboard...' : 'Invalid data structure received'}
               </p>
-            )}
+              {!isLoading && data && !data.metrics && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Expected metrics property not found in API response
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -344,12 +367,7 @@ export function Dashboard() {
         sidebarCollapsed ? "md:ml-16" : "md:ml-64",
         "bg-gradient-to-br from-background via-background to-muted/20 min-h-[calc(100vh-3.5rem)]"
       )}>
-        {/* Apps Tab Content */}
-        {activeTab === 'apps' && (
-          <ConnectedApps />
-        )}
-
-        {/* Dashboard Tab Content */}
+        {/* Dashboard Content */}
         {activeTab === 'dashboard' && (
           <>
             {/* Filter Loading Indicator */}
@@ -365,6 +383,7 @@ export function Dashboard() {
               <SearchAndFilters 
                 onSearchChange={handleSearchChange}
                 onFiltersChange={handleFiltersChange}
+                dashboardData={data}
               />
             </div>
         {/* 1. Metrics Overview */}

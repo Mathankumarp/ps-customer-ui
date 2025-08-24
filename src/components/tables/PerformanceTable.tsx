@@ -72,45 +72,45 @@ export function PerformanceTable({ data, title }: PerformanceTableProps) {
                 {/* Units Sold */}
                 <div className="grid grid-cols-5 gap-2 text-xs">
                   <div className="font-medium text-muted-foreground">Units Sold</div>
-                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded">
+                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right">
                     {product.currentUnits || product.unitsSold}
                   </div>
-                  <div>{product.lastUnits || Math.floor(product.unitsSold * 0.85)}</div>
-                  <div>{product.twoMonthsAgoUnits || Math.floor(product.unitsSold * 0.70)}</div>
-                  <div>{product.threeMonthsAgoUnits || Math.floor(product.unitsSold * 0.60)}</div>
+                  <div className="text-right">{product.lastUnits || Math.floor(product.unitsSold * 0.85)}</div>
+                  <div className="text-right">{product.twoMonthsAgoUnits || Math.floor(product.unitsSold * 0.70)}</div>
+                  <div className="text-right">{product.threeMonthsAgoUnits || Math.floor(product.unitsSold * 0.60)}</div>
                 </div>
                 
                 {/* Ad Spend */}
                 <div className="grid grid-cols-5 gap-2 text-xs">
                   <div className="font-medium text-muted-foreground">Ad Spend</div>
-                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded">
+                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right">
                     {product.currentAdSpend || `₹${(product.adCostPerUnit * product.unitsSold).toLocaleString()}`}
                   </div>
-                  <div>{product.lastAdSpend || `₹${(product.adCostPerUnit * product.unitsSold * 0.85).toLocaleString()}`}</div>
-                  <div>{product.twoMonthsAgoAdSpend || `₹${(product.adCostPerUnit * product.unitsSold * 0.70).toLocaleString()}`}</div>
-                  <div>{product.threeMonthsAgoAdSpend || `₹${(product.adCostPerUnit * product.unitsSold * 0.60).toLocaleString()}`}</div>
+                  <div className="text-right">{product.lastAdSpend || `₹${(product.adCostPerUnit * product.unitsSold * 0.85).toLocaleString()}`}</div>
+                  <div className="text-right">{product.twoMonthsAgoAdSpend || `₹${(product.adCostPerUnit * product.unitsSold * 0.70).toLocaleString()}`}</div>
+                  <div className="text-right">{product.threeMonthsAgoAdSpend || `₹${(product.adCostPerUnit * product.unitsSold * 0.60).toLocaleString()}`}</div>
                 </div>
                 
                 {/* TACOS */}
                 <div className="grid grid-cols-5 gap-2 text-xs">
                   <div className="font-medium text-muted-foreground">TACOS</div>
-                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded">
+                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right">
                     {product.currentTacos || `${product.tacos.toFixed(2)}%`}
                   </div>
-                  <div>{product.lastTacos || `${(product.tacos * 1.15).toFixed(2)}%`}</div>
-                  <div>{product.twoMonthsAgoTacos || `${(product.tacos * 1.30).toFixed(2)}%`}</div>
-                  <div>{product.threeMonthsAgoTacos || `${(product.tacos * 1.45).toFixed(2)}%`}</div>
+                  <div className="text-right">{product.lastTacos || `${(product.tacos * 1.15).toFixed(2)}%`}</div>
+                  <div className="text-right">{product.twoMonthsAgoTacos || `${(product.tacos * 1.30).toFixed(2)}%`}</div>
+                  <div className="text-right">{product.threeMonthsAgoTacos || `${(product.tacos * 1.45).toFixed(2)}%`}</div>
                 </div>
                 
                 {/* ROAS */}
                 <div className="grid grid-cols-5 gap-2 text-xs">
                   <div className="font-medium text-muted-foreground">ROAS</div>
-                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded">
+                  <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right">
                     {product.currentRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold)).toFixed(2)}x`}
                   </div>
-                  <div>{product.lastRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold) * 0.85).toFixed(2)}x`}</div>
-                  <div>{product.twoMonthsAgoRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold) * 0.70).toFixed(2)}x`}</div>
-                  <div>{product.threeMonthsAgoRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold) * 0.60).toFixed(2)}x`}</div>
+                  <div className="text-right">{product.lastRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold) * 0.85).toFixed(2)}x`}</div>
+                  <div className="text-right">{product.twoMonthsAgoRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold) * 0.70).toFixed(2)}x`}</div>
+                  <div className="text-right">{product.threeMonthsAgoRoas || `${(product.revenue / (product.adCostPerUnit * product.unitsSold) * 0.60).toFixed(2)}x`}</div>
                 </div>
               </div>
               

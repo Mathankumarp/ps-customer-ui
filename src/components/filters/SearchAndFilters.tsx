@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, X, Download, Filter, ChevronDown, CalendarIcon } from 'lucide-react';
+import { Search, X, Download, Filter, ChevronDown, CalendarIcon, FileText, FileSpreadsheet } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,9 +11,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { dashboardApi } from '@/lib/api';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface SearchAndFiltersProps {
   onSearchChange?: (search: string) => void;
@@ -25,9 +33,10 @@ interface SearchAndFiltersProps {
     dateRange?: { from: Date; to?: Date };
   }) => void;
   className?: string;
+  dashboardData?: any; // Add dashboard data for PDF generation
 }
 
-export function SearchAndFilters({ onSearchChange, onFiltersChange, className }: SearchAndFiltersProps) {
+export function SearchAndFilters({ onSearchChange, onFiltersChange, className, dashboardData }: SearchAndFiltersProps) {
   const [searchValue, setSearchValue] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>([]);
@@ -65,7 +74,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
-    onSearchChange?.(value);
+    // Don't trigger API call on change, only on apply
   };
 
   const handleFilterChange = (
@@ -104,13 +113,24 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
   };
 
   const handleApplyFilters = () => {
-    onFiltersChange?.({
-      categories: selectedCategories,
-      subCategories: selectedSubCategories,
-      productTypes: selectedProductTypes,
-      currency: selectedCurrency,
-      dateRange: dateRange,
-    });
+    const safeDateRange =
+      dateRange?.from
+        ? { from: dateRange.from, to: dateRange?.to }
+        : undefined;
+
+    // First update search term, then apply filters
+    onSearchChange?.(searchValue);
+    
+    // Small delay to ensure search term is updated before filters are applied
+    setTimeout(() => {
+      onFiltersChange?.({
+        categories: selectedCategories,
+        subCategories: selectedSubCategories,
+        productTypes: selectedProductTypes,
+        currency: selectedCurrency,
+        dateRange: safeDateRange,
+      });
+    }, 10);
   };
 
   const handleClearAll = () => {
@@ -121,6 +141,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
     setSelectedCurrency(['INR']);
     setDateRange(undefined);
     
+    // Clear search and apply filters immediately
     onSearchChange?.('');
     onFiltersChange?.({
       categories: [],
@@ -258,7 +279,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
               <Button
                 size="sm"
                 onClick={applyTempFilters}
-                disabled
               >
                 Apply
               </Button>
@@ -354,13 +374,11 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
                 variant="outline"
                 size="sm"
                 onClick={() => setDateRange(undefined)}
-                disabled
               >
                 Clear
               </Button>
               <Button
                 size="sm"
-                disabled
                 onClick={() => {
                   setOpenFilter(null);
                   handleApplyFilters();
@@ -373,6 +391,190 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
         </PopoverContent>
       </Popover>
     );
+  };
+
+  const downloadPDF = async () => {
+    try {
+      // Capture the dashboard visually
+      const dashboardElement = document.querySelector('main') as HTMLElement;
+      if (!dashboardElement) {
+        console.error('Dashboard element not found');
+        return;
+      }
+
+      // Create canvas from dashboard
+      const canvas = await html2canvas(dashboardElement, {
+        scale: 1,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        width: dashboardElement.scrollWidth,
+        height: dashboardElement.scrollHeight,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      
+      // Calculate image dimensions to fit page
+      const imgWidth = pageWidth - 20; // 10mm margin on each side
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      // Add title page
+      pdf.setFontSize(24);
+      pdf.setTextColor(59, 130, 246); // Blue color
+      pdf.text('Dashboard Report', pageWidth / 2, 40, { align: 'center' });
+      
+      pdf.setFontSize(12);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`Generated on: ${format(new Date(), 'PPP')}`, pageWidth / 2, 55, { align: 'center' });
+      
+      // Add metrics summary
+      let yPos = 80;
+      if (dashboardData?.metrics) {
+        pdf.setFontSize(16);
+        pdf.setTextColor(34, 197, 94); // Green color
+        pdf.text('Key Performance Metrics', 15, yPos);
+        yPos += 15;
+        
+        dashboardData.metrics.forEach((metric: any) => {
+          pdf.setFontSize(11);
+          pdf.setTextColor(0, 0, 0);
+          pdf.text(`• ${metric.title}: ${metric.value}`, 20, yPos);
+          pdf.setTextColor(metric.trend > 0 ? 34 : 239, metric.trend > 0 ? 197 : 68, metric.trend > 0 ? 94 : 68);
+          pdf.text(`(${metric.trend > 0 ? '+' : ''}${metric.trend}%)`, 120, yPos);
+          yPos += 8;
+        });
+      }
+      
+      // Add new page for dashboard screenshot
+      pdf.addPage();
+      
+      // Add dashboard screenshot
+      if (imgHeight > pageHeight - 20) {
+        // If image is too tall, split across multiple pages
+        let remainingHeight = imgHeight;
+        let sourceY = 0;
+        
+        while (remainingHeight > 0) {
+          const currentPageHeight = Math.min(remainingHeight, pageHeight - 20);
+          const sourceHeight = (currentPageHeight * canvas.height) / imgHeight;
+          
+          // Create a temporary canvas for this page section
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = canvas.width;
+          tempCanvas.height = sourceHeight;
+          const tempCtx = tempCanvas.getContext('2d');
+          
+          if (tempCtx) {
+            tempCtx.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, canvas.width, sourceHeight);
+            const tempImgData = tempCanvas.toDataURL('image/png');
+            pdf.addImage(tempImgData, 'PNG', 10, 10, imgWidth, currentPageHeight);
+          }
+          
+          remainingHeight -= currentPageHeight;
+          sourceY += sourceHeight;
+          
+          if (remainingHeight > 0) {
+            pdf.addPage();
+          }
+        }
+      } else {
+        pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+      }
+      
+      pdf.save(`dashboard-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    } catch (error) {
+      console.error('Failed to generate PDF:', error);
+    }
+  };
+
+  const downloadCSV = async () => {
+    try {
+      if (!dashboardData?.skuPerformance) {
+        console.error('No SKU performance data available');
+        return;
+      }
+      
+      const headers = [
+        'SKU',
+        'Category', 
+        'Sub Category',
+        'Class',
+        'Sub Class',
+        'Revenue (C)',
+        'Revenue (L)', 
+        'Revenue (P)',
+        'Units Sold (C)',
+        'Units Sold (L)',
+        'Units Sold (P)',
+        'Ad Spend (C)',
+        'Ad Spend (L)',
+        'Ad Spend (P)',
+        'ROAS (C)',
+        'ROAS (L)',
+        'ROAS (P)',
+        'TACOS (C)',
+        'TACOS (L)',
+        'TACOS (P)',
+        'Profit (C)',
+        'Profit (L)',
+        'Profit (P)'
+      ];
+      
+      const csvContent = [
+        headers.join(','),
+        ...dashboardData.skuPerformance.map((row: any) => {
+          // Helper function to safely extract numeric values
+          const getValue = (obj: any, fallback = 0) => {
+            if (typeof obj === 'number') return obj;
+            if (typeof obj === 'object' && obj !== null) {
+              return obj.current || obj.value || fallback;
+            }
+            return parseFloat(obj) || fallback;
+          };
+
+          return [
+            `"${row.sku || ''}"`,
+            `"${row.category || ''}"`,
+            `"${row.subCategory || ''}"`,
+            `"${row.class || ''}"`,
+            `"${row.subClass || ''}"`,
+            getValue(row.revenue?.current),
+            getValue(row.revenue?.last),
+            getValue(row.revenue?.projected),
+            getValue(row.unitsSold?.current),
+            getValue(row.unitsSold?.last),
+            getValue(row.unitsSold?.projected),
+            getValue(row.adSpend?.current),
+            getValue(row.adSpend?.last),
+            getValue(row.adSpend?.projected),
+            getValue(row.roas?.current),
+            getValue(row.roas?.last),
+            getValue(row.roas?.projected),
+            getValue(row.tacos?.current),
+            getValue(row.tacos?.last),
+            getValue(row.tacos?.projected),
+            getValue(row.profit?.current),
+            getValue(row.profit?.last),
+            getValue(row.profit?.projected)
+          ].join(',');
+        })
+      ].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `sku-performance-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Failed to generate CSV:', error);
+    }
   };
 
   return (
@@ -389,7 +591,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
             value={searchValue}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10 h-9"
-            disabled
           />
         </div>
 
@@ -432,7 +633,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
             onClick={handleApplyFilters}
             size="sm"
             className="h-9"
-            disabled
           >
             <Filter className="h-4 w-4 mr-1" />
             Apply
@@ -443,15 +643,29 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className }:
             onClick={handleClearAll}
             size="sm"
             className="h-9"
-            disabled
           >
             <X className="h-4 w-4 mr-1" />
             Clear All
           </Button>
           
-          <Button variant="outline" size="sm" className="h-9" disabled>
-            <Download className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-9">
+                <Download className="h-4 w-4 mr-1" />
+                Download
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={downloadPDF}>
+                <FileText className="h-4 w-4 mr-2" />
+                Download PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={downloadCSV}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" />
+                Download CSV
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </div>
