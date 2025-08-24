@@ -1,6 +1,7 @@
-import { Home, BarChart3, Package, Settings, Users, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
+import { Home, BarChart3, Package, Settings, Users, ChevronLeft, ChevronRight, Smartphone, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -13,30 +14,49 @@ interface SidebarProps {
 
 const sidebarItems = [
   {
+    id: 'home',
+    label: 'Home',
+    icon: Home,
+    route: '/home'
+  },
+  {
     id: 'dashboard',
     label: 'Momentum Dashboard',
-    icon: Home,
-  },
-  {
-    id: 'analytics',
-    label: 'Analytics',
     icon: BarChart3,
+    route: '/dashboard'
   },
   {
-    id: 'products',
+    id: 'ad-analytics',
+    label: 'Ad Analytics',
+    icon: TrendingUp,
+    route: '/ad-analytics'
+  },
+  {
+    id: 'sku-demo',
     label: 'Products',
     icon: Package,
+    route: '/sku-demo'
   },
   {
     id: 'apps',
-    label: 'Apps',
+    label: 'Connected Apps',
     icon: Smartphone,
+    route: '/connected-apps'
   },
 ];
 
 export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed = false, onToggleCollapse }: SidebarProps) {
+  const navigate = useNavigate();
+  
   const handleTabClick = (tabId: string) => {
-    onTabChange(tabId);
+    const item = sidebarItems.find(item => item.id === tabId);
+    if (item?.route) {
+      // Navigate using React Router
+      navigate(item.route);
+      onTabChange(tabId);
+    } else {
+      onTabChange(tabId);
+    }
     if (onClose && window.innerWidth < 768) {
       onClose();
     }
@@ -49,24 +69,33 @@ export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed =
       "md:translate-x-0"
     )}>
       <div className="flex h-full flex-col">
-        {/* Header with collapse button */}
-        <div className={cn(
-          "flex items-center p-3 border-b border-border/50",
-          isCollapsed ? "justify-center" : "justify-end"
-        )}>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggleCollapse}
-            className="hidden md:flex h-8 w-8 hover:bg-muted transition-colors"
-          >
-            {isCollapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
+        {/* Header with collapse button - only show on desktop */}
+        {!isCollapsed && (
+          <div className="hidden md:flex items-center justify-end p-3 border-b border-border/50">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              className="h-8 w-8 hover:bg-muted transition-colors"
+            >
               <ChevronLeft className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
+            </Button>
+          </div>
+        )}
+        
+        {/* Collapsed state toggle */}
+        {isCollapsed && (
+          <div className="hidden md:flex items-center justify-center p-3 border-b border-border/50">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              className="h-8 w-8 hover:bg-muted transition-colors"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
         
         {/* Navigation */}
         <nav className="flex-1 p-3 space-y-2">
