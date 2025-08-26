@@ -5,7 +5,10 @@ export interface AdAnalyticsMetric {
   current: string;
   last: string;
   change: string;
-  changeType: 'increase' | 'decrease';
+  changeType: {
+    arrow: "up" | "down";
+    arrowColor: string;
+  };
 }
 
 export interface AdAnalyticsData {

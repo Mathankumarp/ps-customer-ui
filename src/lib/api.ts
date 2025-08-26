@@ -462,20 +462,15 @@ export const dashboardApi = {
       const currencies = response.data.data
         ?.filter((item: any) => item.currency !== null)
         ?.map((item: any) => item.currency)
-        ?.filter(Boolean) || ['INR', 'USD', 'EUR'];
+        ?.filter(Boolean);
       
       return {
         currencies,
-        defaultCurrency: currencies[0] || 'INR'
+        defaultCurrency: currencies[0]
       };
     } catch (error) {
-      console.warn('Failed to fetch dashboard currencies from API, using fallback currencies:', error);
-      
-      // Return fallback currencies as fallback
-      return {
-        currencies: ['INR', 'USD', 'EUR'],
-        defaultCurrency: 'INR'
-      };
+      console.error('Failed to fetch dashboard currencies from API:', error);
+      throw error;
     }
   },
 
@@ -493,7 +488,7 @@ export const dashboardApi = {
       if (params?.sortDirection) queryParams.append('sortDirection', params.sortDirection);
       if (params?.filters) {
         Object.entries(params.filters).forEach(([key, value]) => {
-          if (value && value !== 'All Types' && value !== 'All Categories' && value !== 'All Sub-Categories' && value !== 'All Classes' && value !== 'All Sub-Classes' && value !== 'All SKUs') {
+          if (value && value !== 'All Types' && value !== 'All Categories' && value !== 'All Sub Categories' && value !== 'All Classes' && value !== 'All Sub Classes' && value !== 'All SKUs') {
             queryParams.append(key, value);
           }
         });
@@ -506,141 +501,6 @@ export const dashboardApi = {
       return { ...response.data.data, isLiveData: true };
     } catch (error) {
       console.error('Error fetching ad analytics data:', error);
-      
-      if (shouldUseMockData(error as any)) {
-        console.log('Using mock data for ad analytics');
-        
-        // Generate mock ad analytics data
-        const mockAdAnalyticsData = [
-          {
-            sku: "48-25EG-...",
-            salesVelocity: "C 2.4 units/day\nL 1.6 units/day",
-            revenue: "Month ₹22,050\nWeek ₹6,300\nDay ₹9,450",
-            adSpend: "Month ₹1,023.92\nWeek ₹129.35\nDay ₹482.75",
-            acos: "Month 11.7%\nWeek 6.6%\nDay 11.7%",
-            roas: "Month 8.54x\nWeek 15.05x\nDay 8.52x",
-            tacos: "Month 4.6%\nWeek 2.1%\nDay 5.1%",
-            convRate: "Month 59.3%\nWeek 76.5%\nDay 60.0%",
-            impressions: "Month 19,712\nWeek 4,751\nDay 12,441",
-            campaigns: "2 (0)",
-            category: "Baby Care",
-            subCategory: "Scalp Care",
-            class: "Premium",
-            subClass: "Organic",
-            productType: "Hero"
-          },
-          {
-            sku: "49-30XL-...",
-            salesVelocity: "C 1.8 units/day\nL 2.2 units/day",
-            revenue: "Month ₹18,450\nWeek ₹5,200\nDay ₹7,800",
-            adSpend: "Month ₹892.15\nWeek ₹115.20\nDay ₹420.50",
-            acos: "Month 10.5%\nWeek 5.8%\nDay 10.2%",
-            roas: "Month 9.12x\nWeek 17.25x\nDay 9.05x",
-            tacos: "Month 4.1%\nWeek 1.9%\nDay 4.8%",
-            convRate: "Month 62.1%\nWeek 78.2%\nDay 63.5%",
-            impressions: "Month 21,845\nWeek 5,120\nDay 13,650",
-            campaigns: "3 (1)",
-            category: "Electronics",
-            subCategory: "Mobile Phones",
-            class: "Standard",
-            subClass: "Mid-Range",
-            productType: "Potential"
-          }
-        ];
-        
-        // Apply filters
-        let filteredData = mockAdAnalyticsData;
-        
-        if (params?.filters) {
-          const { productType, category, subCategory, class: classFilter, subClass, sku } = params.filters;
-          
-          filteredData = mockAdAnalyticsData.filter(item => {
-            if (productType && productType !== 'All Types' && !item.productType.includes(productType)) return false;
-            if (category && category !== 'All Categories' && !item.category.includes(category)) return false;
-            if (subCategory && subCategory !== 'All Sub-Categories' && !item.subCategory.includes(subCategory)) return false;
-            if (classFilter && classFilter !== 'All Classes' && !item.class.includes(classFilter)) return false;
-            if (subClass && subClass !== 'All Sub-Classes' && !item.subClass.includes(subClass)) return false;
-            if (sku && sku !== 'All SKUs' && !item.sku.includes(sku)) return false;
-            return true;
-          });
-        }
-        
-        // Apply search filter
-        if (params?.search) {
-          const searchTerm = params.search.toLowerCase();
-          filteredData = filteredData.filter(item => 
-            item.sku.toLowerCase().includes(searchTerm) ||
-            item.category.toLowerCase().includes(searchTerm) ||
-            item.subCategory.toLowerCase().includes(searchTerm)
-          );
-        }
-        
-        // Apply pagination
-        const page = params?.page || 1;
-        const limit = params?.limit || 10;
-        const startIndex = (page - 1) * limit;
-        const paginatedData = filteredData.slice(startIndex, startIndex + limit);
-        
-        return {
-          data: paginatedData,
-          metrics: [
-            {
-              title: "Total Revenue",
-              value: "₹35,563.54",
-              current: "₹35,563.54",
-              last: "₹45,446.65",
-              change: "+21.7%",
-              changeType: "increase"
-            },
-            {
-              title: "Units Sold",
-              value: "105",
-              current: "105",
-              last: "151",
-              change: "-30.5%",
-              changeType: "decrease"
-            },
-            {
-              title: "Avg ACOS",
-              value: "19.92%",
-              current: "19.92%",
-              last: "47.18%",
-              change: "-57.8%",
-              changeType: "decrease"
-            },
-            {
-              title: "Avg ROAS",
-              value: "5.02x",
-              current: "5.02x",
-              last: "2.12x",
-              change: "+2.90",
-              changeType: "increase"
-            },
-            {
-              title: "Avg TACOS",
-              value: "7.20%",
-              current: "7.20%",
-              last: "15.06%",
-              change: "-52.3%",
-              changeType: "decrease"
-            },
-            {
-              title: "Underperformers",
-              value: "4",
-              current: "4",
-              last: "-",
-              change: "",
-              changeType: "increase"
-            }
-          ],
-          total: filteredData.length,
-          page,
-          limit,
-          totalPages: Math.ceil(filteredData.length / limit),
-          isLiveData: false
-        };
-      }
-      
       throw error;
     }
   },
@@ -661,108 +521,6 @@ export const dashboardApi = {
       return { ...response.data.data, isLiveData: true };
     } catch (error) {
       console.error('Error fetching campaign details:', error);
-      
-      if (shouldUseMockData(error as any)) {
-        console.log('Using mock campaign details data');
-        
-        // Mock campaign details data
-        const mockCampaignDetails = {
-          [sku]: [
-            {
-              name: "Ps_KT_scalpcare 100ml",
-              status: "ENABLED" as const,
-              statusLabel: "SPONSORED_PRODUCTS" as const,
-              timeframes: [
-                {
-                  timeframe: "Last 30 Days",
-                  unitsSold: 2,
-                  spend: "₹371.88",
-                  revenue: "₹450",
-                  tacos: "82.6%",
-                  tacosColor: "red" as const, 
-                  roas: "1.21x",
-                  roasColor: "red" as const
-                },
-                {
-                  timeframe: "Last 7 Days",
-                  unitsSold: 0,
-                  spend: "₹43.27",
-                  revenue: "₹0",
-                  tacos: "0.0%",
-                  tacosColor: "green" as const,
-                  roas: "0.00x",
-                  roasColor: "red" as const
-                },
-                {
-                  timeframe: "Yesterday",
-                  unitsSold: 0,
-                  spend: "₹43.27",
-                  revenue: "₹0",
-                  tacos: "0.0%",
-                  tacosColor: "green" as const,
-                  roas: "0.00x",
-                  roasColor: "red" as const
-                }
-              ],
-              adGroups: [
-                {
-                  name: "Ad Group - 18/4/2025 11:03:14.699",
-                  keywords: ["close-match", "complements", "substitutes"]
-                }
-              ]
-            },
-            {
-              name: "Ps_AT_Scalpcare200ml",
-              status: "ENABLED" as const,
-              statusLabel: "SPONSORED_PRODUCTS" as const,
-              timeframes: [
-                {
-                  timeframe: "Last 30 Days",
-                  unitsSold: 2,
-                  spend: "₹240.26",
-                  revenue: "₹450",
-                  tacos: "53.4%",
-                  tacosColor: "red" as const,
-                  roas: "1.87x",
-                  roasColor: "green" as const
-                },
-                {
-                  timeframe: "Last 7 Days",
-                  unitsSold: 1,
-                  spend: "₹8.16",
-                  revenue: "₹225",
-                  tacos: "3.6%",
-                  tacosColor: "green" as const,
-                  roas: "27.57x",
-                  roasColor: "green" as const
-                },
-                {
-                  timeframe: "Yesterday",
-                  unitsSold: 0,
-                  spend: "₹6.11",
-                  revenue: "₹0",
-                  tacos: "0.0%",
-                  tacosColor: "green" as const,
-                  roas: "0.00x",
-                  roasColor: "red" as const
-                }
-              ],
-              adGroups: [
-                {
-                  name: "Ad Group - Premium Keywords",
-                  keywords: ["premium", "scalp-care", "hair-growth"]
-                }
-              ]
-            }
-          ]
-        };
-        
-        return {
-          campaigns: mockCampaignDetails[sku] || [],
-          isLiveData: false
-        };
-      }
-      
       throw error;
     }
   },
