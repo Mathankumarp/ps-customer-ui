@@ -3,18 +3,19 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CampaignDetailsModal } from "@/components/modals/CampaignDetailsModal";
 import { Pagination, CustomPagination } from "@/components/ui/pagination";
-import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3, Search, X } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3, Search, X, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { dashboardApi } from "@/lib/api";
-import { AdAnalyticsData, AdAnalyticsMetric, AdAnalyticsResponse, CampaignDetails } from "@/types/adAnalytics";
+import { AdAnalyticsData, AdAnalyticsMetric, CampaignDetails } from "@/types/adAnalytics";
 
 // Extended AdAnalyticsMetric with icon
 interface AdAnalyticsMetricWithIcon extends AdAnalyticsMetric {
@@ -22,6 +23,40 @@ interface AdAnalyticsMetricWithIcon extends AdAnalyticsMetric {
 }
 
 export function AdAnalytics() {
+  // Color mapping for metric change types
+  const colorMap: Record<string, string> = {
+    green: "bg-profit-green/20 text-profit-green border-profit-green/30",
+    red: "bg-profit-red/20 text-profit-red border-profit-red/30",
+    blue: "bg-profit-blue/20 text-profit-blue border-profit-blue/30",
+    orange: "bg-profit-orange/20 text-profit-orange border-profit-orange/30",
+    purple: "bg-profit-purple/20 text-profit-purple border-profit-purple/30",
+  };
+
+  // Custom scrollbar styles for filter dropdowns
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      .filter-dropdown::-webkit-scrollbar {
+        width: 6px;
+      }
+      .filter-dropdown::-webkit-scrollbar-track {
+        background: hsl(var(--muted));
+        border-radius: 3px;
+      }
+      .filter-dropdown::-webkit-scrollbar-thumb {
+        background: hsl(var(--muted-foreground));
+        border-radius: 3px;
+      }
+      .filter-dropdown::-webkit-scrollbar-thumb:hover {
+        background: hsl(var(--foreground));
+      }
+    `;
+    document.head.appendChild(style);
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState('ad-analytics');
@@ -30,19 +65,26 @@ export function AdAnalytics() {
   const [currencySelected, setCurrencySelected] = useState(false);
   const [productType, setProductType] = useState("All Types");
   const [category, setCategory] = useState("All Categories");
-  const [subCategory, setSubCategory] = useState("All Sub-Categories");
+  const [subCategory, setSubCategory] = useState("All Sub Categories");
   const [classFilter, setClassFilter] = useState("All Classes");
-  const [subClass, setSubClass] = useState("All Sub-Classes");
+  const [subClass, setSubClass] = useState("All Sub Classes");
   const [sku, setSku] = useState("All SKUs");
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchInput, setSearchInput] = useState(""); // New state for input field
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Popover open states for searchable filters
+  const [productTypeOpen, setProductTypeOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [subCategoryOpen, setSubCategoryOpen] = useState(false);
+  const [classOpen, setClassOpen] = useState(false);
+  const [subClassOpen, setSubClassOpen] = useState(false);
+  const [skuOpen, setSkuOpen] = useState(false);
   const [campaignModalOpen, setCampaignModalOpen] = useState(false);
   const [selectedSku, setSelectedSku] = useState("");
-  const [adAnalyticsData, setAdAnalyticsData] = useState<AdAnalyticsData[]>([]);
   const [adAnalyticsMetrics, setAdAnalyticsMetrics] = useState<AdAnalyticsMetric[]>([]);
   const [campaignDetails, setCampaignDetails] = useState<CampaignDetails[]>([]);
   const [loading, setLoading] = useState(false);
+  const [campaignLoading, setCampaignLoading] = useState<string | null>(null); // Track which SKU is loading
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   
@@ -54,9 +96,9 @@ export function AdAnalytics() {
   const [filterOptions, setFilterOptions] = useState({
     productTypes: ['All Types'],
     categories: ['All Categories'],
-    subCategories: ['All Sub-Categories'],
+    subCategories: ['All Sub Categories'],
     classes: ['All Classes'],
-    subClasses: ['All Sub-Classes'],
+    subClasses: ['All Sub Classes'],
     skus: ['All SKUs']
   });
   
@@ -83,16 +125,13 @@ export function AdAnalytics() {
     try {
       const response = await dashboardApi.getDashboardCurrency();
       console.log('Dashboard currency response:', response);
-      setAvailableCurrencies(response.currencies || ['INR', 'USD', 'EUR']);
-      if (response.defaultCurrency && !response.currencies.includes(currency)) {
+      setAvailableCurrencies(response.currencies || []);
+      if (response.defaultCurrency) {
         setCurrency(response.defaultCurrency);
-      }
-      // Set currency as selected since we have a default currency
       setCurrencySelected(true);
+      }
     } catch (error) {
       console.error('Failed to load dashboard currencies:', error);
-      // Keep existing currencies as fallback
-      setCurrencySelected(true); // Set as selected even with fallback
     }
   };
 
@@ -108,9 +147,9 @@ export function AdAnalytics() {
         filters: {
           productType: productType !== "All Types" ? productType : undefined,
           category: category !== "All Categories" ? category : undefined,
-          subCategory: subCategory !== "All Sub-Categories" ? subCategory : undefined,
+          subCategory: subCategory !== "All Sub Categories" ? subCategory : undefined,
           class: classFilter !== "All Classes" ? classFilter : undefined,
-          subClass: subClass !== "All Sub-Classes" ? subClass : undefined,
+          subClass: subClass !== "All Sub Classes" ? subClass : undefined,
           sku: sku !== "All SKUs" ? sku : undefined,
         }
       });
@@ -136,9 +175,9 @@ export function AdAnalytics() {
         setFilterOptions({
           productTypes: ['All Types', ...uniqueProductTypes],
           categories: ['All Categories', ...uniqueCategories],
-          subCategories: ['All Sub-Categories', ...uniqueSubCategories],
+          subCategories: ['All Sub Categories', ...uniqueSubCategories],
           classes: ['All Classes', ...uniqueClasses],
-          subClasses: ['All Sub-Classes', ...uniqueSubClasses],
+          subClasses: ['All Sub Classes', ...uniqueSubClasses],
           skus: ['All SKUs', ...uniqueSkus]
         });
       }
@@ -150,6 +189,12 @@ export function AdAnalytics() {
           variant: "default",
         });
       }
+       
+      // Show refresh success toast
+      toast({
+        title: "Dashboard refreshed",
+        description: "Ad Analytics data has been updated",
+      });
     } catch (error) {
       console.error('Failed to load ad analytics data:', error);
       toast({
@@ -169,6 +214,7 @@ export function AdAnalytics() {
 
   // Load campaign details
   const loadCampaignDetails = async (skuName: string) => {
+    setCampaignLoading(skuName);  
     try {
       const response = await dashboardApi.getCampaignDetails(skuName, currency.toLowerCase());
       console.log('Campaign details response:', response);
@@ -180,6 +226,8 @@ export function AdAnalytics() {
         description: "Failed to load campaign details",
         variant: "destructive",
       });
+    } finally {
+      setCampaignLoading(null);
     }
   };
 
@@ -190,10 +238,10 @@ export function AdAnalytics() {
 
   // Load data only after currency selection and when filters change
   useEffect(() => {
-    if (currencySelected) {
+    if (currencySelected && currency) {
     loadAdAnalyticsData();
     }
-  }, [currencySelected, searchTerm, productType, category, subCategory, classFilter, subClass, sku]);
+  }, [currencySelected, currency, searchTerm, productType, category, subCategory, classFilter, subClass, sku]);
 
   // Handle currency change
   const handleCurrencyChange = (newCurrency: string) => {
@@ -424,10 +472,6 @@ export function AdAnalytics() {
 
   const handleRefresh = () => {
     loadAdAnalyticsData();
-    toast({
-      title: "Dashboard refreshed",
-      description: "Ad Analytics data has been updated",
-    });
   };
 
   const handleExportCSV = () => {
@@ -448,8 +492,8 @@ export function AdAnalytics() {
             const currentPart = cleanLine.substring(0, lIndex).trim();
             const lastPart = cleanLine.substring(lIndex + 1).trim();
             
-            // Remove currency symbols and clean up
-            const current = currentPart.replace(/[₹$€,]/g, '').trim();
+            // Remove C prefix and currency symbols, then clean up
+            const current = currentPart.replace(/^C\s*/, '').replace(/[₹$€,]/g, '').trim();
             const last = lastPart.replace(/[₹$€,]/g, '').trim();
             
             return { current, last };
@@ -498,7 +542,7 @@ export function AdAnalytics() {
             const yesterdayPart = cleanLine.substring(yIndex + 1, lIndex).trim();
             const lastPart = cleanLine.substring(lIndex + 1).trim();
             
-            const yesterday = yesterdayPart.replace(/\s*units\/day/g, '').trim();
+            const yesterday = yesterdayPart.replace(/^Y\s*/, '').replace(/\s*units\/day/g, '').trim();
             const last = lastPart.replace(/\s*units\/day/g, '').trim();
             
             return { current: yesterday, last }; // Yesterday becomes current for Day
@@ -658,7 +702,7 @@ export function AdAnalytics() {
       )}
 
       <main className={cn(
-        "transition-all duration-300 ease-in-out pt-8 pb-8 px-8",
+        "transition-all duration-300 ease-in-out pt-4 sm:pt-6 md:pt-8 pb-4 sm:pb-6 md:pb-8 px-4 sm:px-6 md:px-8",
         sidebarCollapsed ? "md:ml-16" : "md:ml-64",
         "bg-gradient-to-br from-background via-background to-muted/30 min-h-[calc(100vh-3.5rem)] relative overflow-hidden"
       )}>
@@ -669,17 +713,17 @@ export function AdAnalytics() {
         
         <div className="relative z-10">
           {/* Header Section */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-12">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="p-3 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 backdrop-blur-sm border border-primary/20">
-                  <BarChart3 className="h-8 w-8 text-primary" />
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 sm:mb-10 lg:mb-12">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="p-2 sm:p-3 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 backdrop-blur-sm border border-primary/20">
+                  <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
                 </div>
                 <div>
-                  <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-foreground to-primary/70 bg-clip-text text-transparent">
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-primary via-foreground to-primary/70 bg-clip-text text-transparent">
                     Ad Analytics Dashboard
                   </h1>
-                  <p className="text-muted-foreground mt-1 flex items-center gap-2">
+                  <p className="text-sm sm:text-base text-muted-foreground mt-1 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-profit-green animate-pulse" />
                     Last updated: {lastUpdated}
                   </p>
@@ -687,9 +731,10 @@ export function AdAnalytics() {
               </div>
             </div>
             
-            <div className="flex items-center gap-3 mt-6 md:mt-0">
+            <div className="flex items-center gap-2 sm:gap-3 mt-4 lg:mt-0">
+            {availableCurrencies.length > 0 && (
               <Select value={currency} onValueChange={handleCurrencyChange}>
-                <SelectTrigger className="w-24 h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-colors duration-200">
+                <SelectTrigger className="w-20 sm:w-24 h-10 sm:h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-colors duration-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -698,34 +743,35 @@ export function AdAnalytics() {
                   ))}
                 </SelectContent>
               </Select>
+              )}
               
               <Button 
                 variant="outline" 
                 onClick={handleExportCSV} 
-                className="h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                className="h-10 sm:h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200 text-sm sm:text-base"
               >
-                <Download className="h-4 w-4 mr-2" />
-                Export CSV
+                <Download className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Export CSV</span>
               </Button>
               
               <Button 
                 variant="default" 
                 onClick={handleRefresh} 
-                className="h-11 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all duration-200"
+                className="h-10 sm:h-11 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all duration-200 text-sm sm:text-base"
               >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh
+                <RefreshCw className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Refresh</span>
               </Button>
              </div>
            </div>
 
            {/* Hierarchical Filters */}
-          <Card className="mb-10 bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+          <Card className="mb-8 sm:mb-10 bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 rounded-lg" />
-            <CardHeader className="pb-6 relative">
-              <CardTitle className="text-xl font-bold flex items-center gap-3">
+            <CardHeader className="pb-4 sm:pb-6 relative">
+              <CardTitle className="text-lg sm:text-xl font-bold flex items-center gap-2 sm:gap-3">
                 <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20">
-                  <Target className="h-5 w-5 text-primary" />
+                  <Target className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                 </div>
                 <span className="bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
                   Smart Filters
@@ -733,114 +779,300 @@ export function AdAnalytics() {
               </CardTitle>
             </CardHeader>
             <CardContent className="relative">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                 <div className="group">
-                  <label className="text-sm font-semibold text-muted-foreground mb-3 block flex items-center gap-2">
-                    <div className="w-1 h-4 bg-primary rounded-full" />
+                  <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                    <div className="w-1 h-3 sm:h-4 bg-primary rounded-full" />
                     Product Type
                   </label>
-                  <Select value={productType} onValueChange={setProductType}>
-                    <SelectTrigger className="h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.productTypes.map(type => (
-                        <SelectItem key={type} value={type}>{type}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={productTypeOpen} onOpenChange={setProductTypeOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={productTypeOpen}
+                        className="h-10 sm:h-12 w-full justify-between bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm"
+                      >
+                        {productType}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" side="bottom" align="start">
+                      <Command className="max-h-60">
+                        <CommandInput placeholder="Search product types..." />
+                        <CommandList className="max-h-48 overflow-y-auto filter-dropdown">
+                          <CommandEmpty>No product type found.</CommandEmpty>
+                          <CommandGroup>
+                            {filterOptions.productTypes.map((type) => (
+                              <CommandItem
+                                key={type}
+                                value={type}
+                                onSelect={(currentValue) => {
+                                  setProductType(currentValue === productType ? "All Types" : currentValue);
+                                  setProductTypeOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    productType === type ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {type}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="group">
-                  <label className="text-sm font-semibold text-muted-foreground mb-3 block flex items-center gap-2">
-                    <div className="w-1 h-4 bg-chart-2 rounded-full" />
+                  <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                    <div className="w-1 h-3 sm:h-4 bg-chart-2 rounded-full" />
                     Category
                   </label>
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger className="h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.categories.map(cat => (
-                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={categoryOpen}
+                        className="h-10 sm:h-12 w-full justify-between bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm"
+                      >
+                        {category}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" side="bottom" align="start">
+                      <Command className="max-h-60">
+                        <CommandInput placeholder="Search categories..." />
+                        <CommandList className="max-h-48 overflow-y-auto filter-dropdown">
+                          <CommandEmpty>No category found.</CommandEmpty>
+                          <CommandGroup>
+                            {filterOptions.categories.map((cat) => (
+                              <CommandItem
+                                key={cat}
+                                value={cat}
+                                onSelect={(currentValue) => {
+                                  setCategory(currentValue === category ? "All Categories" : currentValue);
+                                  setCategoryOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    category === cat ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {cat}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="group">
-                  <label className="text-sm font-semibold text-muted-foreground mb-3 block flex items-center gap-2">
-                    <div className="w-1 h-4 bg-chart-3 rounded-full" />
+                  <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                    <div className="w-1 h-3 sm:h-4 bg-chart-3 rounded-full" />
                     Sub-Category
                   </label>
-                  <Select value={subCategory} onValueChange={setSubCategory}>
-                    <SelectTrigger className="h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.subCategories.map(subCat => (
-                        <SelectItem key={subCat} value={subCat}>{subCat}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={subCategoryOpen} onOpenChange={setSubCategoryOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={subCategoryOpen}
+                        className="h-10 sm:h-12 w-full justify-between bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm"
+                      >
+                        {subCategory}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" side="bottom" align="start">
+                      <Command className="max-h-60">
+                        <CommandInput placeholder="Search sub-categories..." />
+                        <CommandList className="max-h-48 overflow-y-auto filter-dropdown">
+                          <CommandEmpty>No sub-category found.</CommandEmpty>
+                          <CommandGroup>
+                            {filterOptions.subCategories.map((subCat) => (
+                              <CommandItem
+                                key={subCat}
+                                value={subCat}
+                                onSelect={(currentValue) => {
+                                  setSubCategory(currentValue === subCategory ? "All Sub Categories" : currentValue);
+                                  setSubCategoryOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    subCategory === subCat ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {subCat}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="group">
-                  <label className="text-sm font-semibold text-muted-foreground mb-3 block flex items-center gap-2">
-                    <div className="w-1 h-4 bg-chart-4 rounded-full" />
+                  <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                    <div className="w-1 h-3 sm:h-4 bg-chart-4 rounded-full" />
                     Class
                   </label>
-                  <Select value={classFilter} onValueChange={setClassFilter}>
-                    <SelectTrigger className="h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.classes.map(cls => (
-                        <SelectItem key={cls} value={cls}>{cls}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={classOpen} onOpenChange={setClassOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={classOpen}
+                        className="h-10 sm:h-12 w-full justify-between bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm"
+                      >
+                        {classFilter}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" side="bottom" align="start">
+                      <Command className="max-h-60">
+                        <CommandInput placeholder="Search classes..." />
+                        <CommandList className="max-h-48 overflow-y-auto filter-dropdown">
+                          <CommandEmpty>No class found.</CommandEmpty>
+                          <CommandGroup>
+                            {filterOptions.classes.map((cls) => (
+                              <CommandItem
+                                key={cls}
+                                value={cls}
+                                onSelect={(currentValue) => {
+                                  setClassFilter(currentValue === classFilter ? "All Classes" : currentValue);
+                                  setClassOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    classFilter === cls ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {cls}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="group">
-                  <label className="text-sm font-semibold text-muted-foreground mb-3 block flex items-center gap-2">
-                    <div className="w-1 h-4 bg-chart-5 rounded-full" />
+                  <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                    <div className="w-1 h-3 sm:h-4 bg-chart-5 rounded-full" />
                     Sub-Class
                   </label>
-                  <Select value={subClass} onValueChange={setSubClass}>
-                    <SelectTrigger className="h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.subClasses.map(subCls => (
-                        <SelectItem key={subCls} value={subCls}>{subCls}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={subClassOpen} onOpenChange={setSubClassOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={subClassOpen}
+                        className="h-10 sm:h-12 w-full justify-between bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm"
+                      >
+                        {subClass}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" side="bottom" align="start">
+                      <Command className="max-h-60">
+                        <CommandInput placeholder="Search sub-classes..." />
+                        <CommandList className="max-h-48 overflow-y-auto filter-dropdown">
+                          <CommandEmpty>No sub-class found.</CommandEmpty>
+                          <CommandGroup>
+                            {filterOptions.subClasses.map((subCls) => (
+                              <CommandItem
+                                key={subCls}
+                                value={subCls}
+                                onSelect={(currentValue) => {
+                                  setSubClass(currentValue === subClass ? "All Sub Classes" : currentValue);
+                                  setSubClassOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    subClass === subCls ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {subCls}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="group">
-                  <label className="text-sm font-semibold text-muted-foreground mb-3 block flex items-center gap-2">
-                    <div className="w-1 h-4 bg-secondary rounded-full" />
+                  <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                    <div className="w-1 h-3 sm:h-4 bg-secondary rounded-full" />
                     SKU
                   </label>
-                  <Select value={sku} onValueChange={setSku}>
-                    <SelectTrigger className="h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.skus.map(skuItem => (
-                        <SelectItem key={skuItem} value={skuItem}>{skuItem}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={skuOpen} onOpenChange={setSkuOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={skuOpen}
+                        className="h-10 sm:h-12 w-full justify-between bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm"
+                      >
+                        {sku}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" side="bottom" align="start">
+                      <Command className="max-h-60">
+                        <CommandInput placeholder="Search SKUs..." />
+                        <CommandList className="max-h-48 overflow-y-auto filter-dropdown">
+                          <CommandEmpty>No SKU found.</CommandEmpty>
+                          <CommandGroup>
+                            {filterOptions.skus.map((skuItem) => (
+                              <CommandItem
+                                key={skuItem}
+                                value={skuItem}
+                                onSelect={(currentValue) => {
+                                  setSku(currentValue === sku ? "All SKUs" : currentValue);
+                                  setSkuOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    sku === skuItem ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {skuItem}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Metrics Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-6 mb-8 sm:mb-10 lg:mb-12">
             {adAnalyticsMetricsWithIcons.map((metric, index) => {
               const gradients = [
                 'from-primary/20 via-primary/10 to-primary/5',
@@ -857,47 +1089,45 @@ export function AdAnalytics() {
                   <div className={cn("absolute inset-0 bg-gradient-to-br opacity-50 group-hover:opacity-70 transition-opacity duration-300", gradients[index % gradients.length])} />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/10 via-transparent to-transparent" />
                   
-                  <CardContent className="p-6 relative z-10">
-                    <div className="flex items-start justify-between mb-6">
-                      <div className={cn("p-3 rounded-xl bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-sm border border-border/50 group-hover:scale-110 transition-transform duration-300", iconColors[index % iconColors.length])}>
+                  <CardContent className="p-2 sm:p-3 relative z-10">
+                    <div className="flex items-start justify-between mb-2 sm:mb-3">
+                      <div className={cn("p-1.5 sm:p-2 rounded-lg bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-sm border border-border/50 group-hover:scale-110 transition-transform duration-300", iconColors[index % iconColors.length])}>
                         {metric.icon}
                       </div>
                       {metric.change && (
                         <div className={cn(
-                          "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold backdrop-blur-sm border",
-                          metric.changeType === 'increase' 
-                            ? "bg-profit-green/20 text-profit-green border-profit-green/30" 
-                            : "bg-profit-red/20 text-profit-red border-profit-red/30"
+                          "flex items-center gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] font-bold backdrop-blur-sm border",
+                          colorMap[metric.changeType.arrowColor] || "bg-muted/20 text-muted-foreground border-muted/30"
                         )}>
-                          {metric.changeType === 'increase' ? (
-                            <TrendingUp className="h-3 w-3" />
+                          {metric.changeType.arrow === 'up' ? (
+                            <TrendingUp className="h-2.5 w-2.5" />
                           ) : (
-                            <TrendingDown className="h-3 w-3" />
+                            <TrendingDown className="h-2.5 w-2.5" />
                           )}
                           {metric.change}
                         </div>
                       )}
                     </div>
                     
-                    <div className="space-y-4">
-                      <h3 className="text-sm font-semibold text-muted-foreground tracking-wide">
+                    <div className="space-y-2 sm:space-y-3">
+                      <h3 className="text-xs font-semibold text-muted-foreground tracking-wide">
                         {metric.title}
                       </h3>
-                      <div className="space-y-3">
+                      <div className="space-y-1.5 sm:space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-muted-foreground bg-background/60 px-2 py-1 rounded-md">
+                          <span className="text-xs font-medium text-muted-foreground bg-background/60 px-1 py-0.5 rounded-md">
                             Current
                           </span>
-                          <span className="text-2xl font-black bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                          <span className="text-sm sm:text-base font-black bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
                             {metric.current}
                           </span>
                         </div>
                         {metric.last !== "-" && (
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-muted-foreground bg-background/40 px-2 py-1 rounded-md">
+                            <span className="text-xs font-medium text-muted-foreground bg-background/40 px-1 py-0.5 rounded-md">
                               Previous
                             </span>
-                            <span className="text-sm font-semibold text-muted-foreground">
+                            <span className="text-xs font-semibold text-muted-foreground">
                               {metric.last}
                             </span>
                           </div>
@@ -913,16 +1143,16 @@ export function AdAnalytics() {
           {/* Products Matrix View */}
           <Card className="bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm border-0 shadow-xl">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 rounded-lg" />
-            <CardHeader className="flex flex-row items-center justify-between pb-6 relative">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-gradient-to-br from-profit-green/20 to-profit-green/5 border border-profit-green/20">
-                  <TrendingUp className="h-6 w-6 text-profit-green" />
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 sm:pb-6 relative gap-4 sm:gap-0">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="p-2 sm:p-3 rounded-xl bg-gradient-to-br from-profit-green/20 to-profit-green/5 border border-profit-green/20">
+                  <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-profit-green" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
+                  <CardTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
                     Products Matrix View
                   </CardTitle>
-                  <p className="text-muted-foreground mt-1 flex items-center gap-2">
+                  <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
                     <Package className="h-4 w-4" />
                     {totalItems} SKUs analyzed
                   </p>
@@ -931,218 +1161,187 @@ export function AdAnalytics() {
               <Button 
                 variant="outline" 
                 onClick={handleExportMatrix} 
-                className="h-11 bg-background/60 backdrop-blur-sm border-primary/20 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                className="h-10 sm:h-11 bg-background/60 backdrop-blur-sm border-primary/20 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200 text-sm sm:text-base w-full sm:w-auto"
               >
-                <Download className="h-4 w-4 mr-2" />
-                Export Matrix
+                <Download className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Export Matrix</span>
+                <span className="sm:hidden">Export</span>
               </Button>
             </CardHeader>
             <CardContent className="relative">
-              {/* Search */}
-              {/* <div className="mb-8">
-                <div className="flex gap-3 max-w-md">
-                  <div className="relative flex-1">
-                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                      <Package className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <Input
-                      placeholder="Search SKUs..."
-                      value={searchInput}
-                      onChange={(e) => setSearchInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          setSearchTerm(searchInput);
-                          setCurrentPage(1); // Reset to first page when searching
-                        }
-                      }}
-                      className="pl-10 h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 focus:border-primary transition-all duration-200"
-                    />
-                  </div>
-                  <Button
-                    onClick={() => {
-                      setSearchTerm(searchInput);
-                      setCurrentPage(1); // Reset to first page when searching
-                    }}
-                    size="sm"
-                    className="h-12 w-12 p-0 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all duration-200"
-                  >
-                    <Search className="h-4 w-4" />
-                  </Button>
-                  {searchInput && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSearchInput("");
-                        setSearchTerm("");
-                        setCurrentPage(1);
-                      }}
-                      className="h-12 w-12 p-0 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              </div> */}
-
               {/* Enhanced Table */}
               <div className="rounded-xl border border-border/50 overflow-hidden bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-sm">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/80 border-b border-border/50">
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 py-4 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('sku')}
-                      >
-                        <div className="flex items-center">
-                          SKU Name
-                          <SortIcon columnKey="sku" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('salesVelocity')}
-                      >
-                        <div className="flex items-center">
-                          Sales Velocity
-                          <SortIcon columnKey="salesVelocity" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('revenue')}
-                      >
-                        <div className="flex items-center">
-                          Revenue
-                          <SortIcon columnKey="revenue" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('adSpend')}
-                      >
-                        <div className="flex items-center">
-                          Ad Spend
-                          <SortIcon columnKey="adSpend" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('acos')}
-                      >
-                        <div className="flex items-center">
-                          ACOS
-                          <SortIcon columnKey="acos" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('roas')}
-                      >
-                        <div className="flex items-center">
-                          ROAS
-                          <SortIcon columnKey="roas" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('tacos')}
-                      >
-                        <div className="flex items-center">
-                          TACOS
-                          <SortIcon columnKey="tacos" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('convRate')}
-                      >
-                        <div className="flex items-center">
-                          Conv Rate
-                          <SortIcon columnKey="convRate" />
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors"
-                        onClick={() => handleSort('impressions')}
-                      >
-                        <div className="flex items-center">
-                          Impressions
-                          <SortIcon columnKey="impressions" />
-                        </div>
-                      </TableHead>
-                      <TableHead className="whitespace-nowrap font-bold text-foreground/90">Campaigns</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/80 border-b border-border/50">
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 py-3 sm:py-4 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('sku')}
+                        >
+                          <div className="flex items-center">
+                            SKU Name
+                            <SortIcon columnKey="sku" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('salesVelocity')}
+                        >
+                          <div className="flex items-center">
+                            Sales Velocity
+                            <SortIcon columnKey="salesVelocity" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('revenue')}
+                        >
+                          <div className="flex items-center">
+                            Revenue
+                            <SortIcon columnKey="revenue" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('adSpend')}
+                        >
+                          <div className="flex items-center">
+                            Ad Spend
+                            <SortIcon columnKey="adSpend" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('acos')}
+                        >
+                          <div className="flex items-center">
+                            ACOS
+                            <SortIcon columnKey="acos" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('roas')}
+                        >
+                          <div className="flex items-center">
+                            ROAS
+                            <SortIcon columnKey="roas" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('tacos')}
+                        >
+                          <div className="flex items-center">
+                            TACOS
+                            <SortIcon columnKey="tacos" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('convRate')}
+                        >
+                          <div className="flex items-center">
+                            Conv Rate
+                            <SortIcon columnKey="convRate" />
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onClick={() => handleSort('impressions')}
+                        >
+                          <div className="flex items-center">
+                            Impressions
+                            <SortIcon columnKey="impressions" />
+                          </div>
+                        </TableHead>
+                        <TableHead className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm">Campaigns</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={10} className="text-center py-12">
-                          <div className="flex flex-col items-center gap-3">
-                            <div className="p-4 rounded-full bg-primary/10">
-                              <RefreshCw className="h-6 w-6 animate-spin text-primary" />
+                        <TableCell colSpan={10} className="text-center py-8 sm:py-12">
+                          <div className="flex flex-col items-center gap-2 sm:gap-3">
+                            <div className="p-3 sm:p-4 rounded-full bg-primary/10">
+                              <RefreshCw className="h-5 w-5 sm:h-6 sm:w-6 animate-spin text-primary" />
                             </div>
-                            <span className="text-muted-foreground font-medium">Loading analytics data...</span>
+                            <span className="text-sm sm:text-base text-muted-foreground font-medium">Loading analytics data...</span>
                           </div>
                         </TableCell>
                       </TableRow>
                     ) : allData.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={10} className="text-center py-12">
-                          <div className="flex flex-col items-center gap-3">
-                            <div className="p-4 rounded-full bg-muted/20">
-                              <Package className="h-6 w-6 text-muted-foreground" />
+                        <TableCell colSpan={10} className="text-center py-8 sm:py-12">
+                          <div className="flex flex-col items-center gap-2 sm:gap-3">
+                            <div className="p-3 sm:p-4 rounded-full bg-muted/20">
+                              <Package className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
                             </div>
-                            <span className="text-muted-foreground font-medium">No data found matching your filters</span>
+                            <span className="text-sm sm:text-base text-muted-foreground font-medium">No data found matching your filters</span>
                           </div>
                         </TableCell>
                       </TableRow>
                     ) : (
                       getSortedData().slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, index) => (
                         <TableRow key={index} className="border-b border-border/30">
-                          <TableCell className="font-bold py-4">
-                            <div className="flex items-center gap-2">
-                              <span className="text-primary">{item.sku}</span>
-                              <Badge variant="secondary" className="text-xs bg-secondary/20 text-secondary border-secondary/30">
+                          <TableCell className="font-bold py-3 sm:py-4">
+                          <div className="flex flex-col gap-1">
+                              <span className="text-primary text-sm sm:text-base">{item.sku}</span>
+                              <Badge variant="secondary" className="text-xs w-fit bg-blue-100/20 text-blue-300 border-blue-300/30 hover:bg-blue-100/20 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-200/30">
                                 {item.category || 'N/A'}
                               </Badge>
                             </div>
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatSalesVelocity(item.salesVelocity)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.revenue)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.adSpend)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.acos)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.roas)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.tacos)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.convRate)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.impressions)}
                           </TableCell>
-                          <TableCell className="py-4">
+                          <TableCell className="py-3 sm:py-4">
                             <Button
                               variant="ghost"
                               className="h-auto p-0 hover:bg-transparent group"
                               onClick={() => handleCampaignClick(item.sku)}
+                              disabled={campaignLoading === item.sku}
                             >
                               <Badge 
                                 variant="outline" 
-                                className="text-xs bg-gradient-to-r from-primary/10 to-primary/5 hover:from-primary/20 hover:to-primary/10 border-primary/30 text-primary transition-all duration-200 cursor-pointer group-hover:scale-105"
+                                className={cn(
+                                  "text-xs transition-all duration-200 cursor-pointer group-hover:scale-105",
+                                  campaignLoading === item.sku
+                                    ? "bg-primary/20 text-primary border-primary/40"
+                                    : "bg-gradient-to-r from-primary/10 to-primary/5 hover:from-primary/20 hover:to-primary/10 border-primary/30 text-primary"
+                                )}
                               >
-                                {item.campaigns}
+                                {campaignLoading === item.sku ? (
+                                  <div className="flex items-center gap-1">
+                                    <RefreshCw className="h-3 w-3 animate-spin" />
+                                    <span className="hidden sm:inline text-xs sm:text-sm">Loading...</span>
+                                    <span className="sm:hidden text-xs">...</span>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs sm:text-sm">{item.campaigns}</span>
+                                )}
                               </Badge>
                             </Button>
                           </TableCell>
@@ -1154,14 +1353,17 @@ export function AdAnalytics() {
 
                 {/* Enhanced Pagination */}
                 {totalPages > 1 && (
-                  <CustomPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={handlePageChange}
-                    itemsPerPage={itemsPerPage}
-                    totalItems={totalItems}
-                  />
+                  <div className="p-2 sm:p-4 lg:p-6">
+                    <CustomPagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={handlePageChange}
+                      itemsPerPage={itemsPerPage}
+                      totalItems={totalItems}
+                    />
+                  </div>
                 )}
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -1174,6 +1376,7 @@ export function AdAnalytics() {
         onClose={() => setCampaignModalOpen(false)}
         campaigns={campaignDetails}
         skuTitle={selectedSku}
+        isLoading={campaignLoading === selectedSku}
       />
     </div>
   );
