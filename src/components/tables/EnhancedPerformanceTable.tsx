@@ -114,6 +114,10 @@ export function EnhancedPerformanceTable({
         aValue = a.class || '';
         bValue = b.class || '';
         return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+      case "subClass":
+        aValue = (a as any).subClass || a.class || '';
+        bValue = (b as any).subClass || b.class || '';
+        return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
       case "unitsSold":
         aValue = a.unitsSold.current;
         bValue = b.unitsSold.current;
@@ -332,15 +336,15 @@ export function EnhancedPerformanceTable({
                    {type === 'subcategory' && <TableCell className="font-medium">{item.subCategory}</TableCell>}
                    {type === 'class' && <TableCell className="font-medium">{item.class}</TableCell>}
                    {type === 'subclass' && <TableCell>{item.subClass || item.class}</TableCell>}
-                  <TableCell>{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
-                  <TableCell className="text-sm">{item.salesVelocity || "0 units/day"}</TableCell>
-                  <TableCell>{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
-                  <TableCell>{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
-                  <TableCell>{renderTrendCell(item.roas, (val) => `${val.toFixed(2)}x`)}</TableCell>
-                  <TableCell>{item.acos ? renderTrendCell(item.acos, formatPercentage) : <span className="text-muted-foreground">-</span>}</TableCell>
-                  <TableCell>{renderTrendCell(item.tacos, formatPercentage)}</TableCell>
-                  <TableCell className="text-sm">{item.issues || "-"}</TableCell>
-                  <TableCell className="text-sm">{item.stock || "-"}</TableCell>
+                   <TableCell className="text-right">{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
+                   <TableCell className="text-sm text-right">{item.salesVelocity || "0 units/day"}</TableCell>
+                   <TableCell className="text-right">{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
+                   <TableCell className="text-right">{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
+                   <TableCell className="text-right">{renderTrendCell(item.roas, (val) => `${val.toFixed(2)}x`)}</TableCell>
+                   <TableCell className="text-right">{item.acos ? renderTrendCell(item.acos, formatPercentage) : <span className="text-muted-foreground">-</span>}</TableCell>
+                   <TableCell className="text-right">{renderTrendCell(item.tacos, formatPercentage)}</TableCell>
+                   <TableCell className="text-sm">{item.issues || "-"}</TableCell>
+                   <TableCell className="text-sm text-right">{item.stock || "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

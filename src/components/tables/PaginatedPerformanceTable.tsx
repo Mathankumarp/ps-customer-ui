@@ -96,27 +96,27 @@ export function PaginatedPerformanceTable({
             <TableHeader>
               <TableRow>
                 {type === 'product' ? (
-                  <>
-                    <TableHead>Product Type</TableHead>
-                    <TableHead>Units Sold</TableHead>
-                    <TableHead>Units Target</TableHead>
-                    <TableHead>Revenue</TableHead>
-                    <TableHead>Revenue Target</TableHead>
-                    <TableHead>TACOS</TableHead>
-                    <TableHead>TACOS Target</TableHead>
-                    <TableHead>Avg Unit Price</TableHead>
-                    <TableHead>Ad Cost/Unit</TableHead>
-                  </>
+                    <>
+                      <TableHead>Product Type</TableHead>
+                      <TableHead className="text-right">Units Sold</TableHead>
+                      <TableHead className="text-right">Units Target</TableHead>
+                      <TableHead className="text-right">Revenue</TableHead>
+                      <TableHead className="text-right">Revenue Target</TableHead>
+                      <TableHead className="text-right">TACOS</TableHead>
+                      <TableHead className="text-right">TACOS Target</TableHead>
+                      <TableHead className="text-right">Avg Unit Price</TableHead>
+                      <TableHead className="text-right">Ad Cost/Unit</TableHead>
+                    </>
                 ) : (
                   <>
                     <TableHead>{type === 'category' ? 'Category' : type === 'subcategory' ? 'Sub Category' : type === 'class' ? 'Class' : type === 'subclass' ? 'Sub Class' : 'SKU'}</TableHead>
-                    <TableHead>Items Sold</TableHead>
-                    <TableHead>Revenue</TableHead>
-                    <TableHead>Avg Price</TableHead>
-                    <TableHead>Ad Spend</TableHead>
-                    <TableHead>Ad Cost/Unit</TableHead>
-                    <TableHead>ROAS</TableHead>
-                    <TableHead>TACOS</TableHead>
+                    <TableHead className="text-right">Items Sold</TableHead>
+                    <TableHead className="text-right">Revenue</TableHead>
+                    <TableHead className="text-right">Avg Price</TableHead>
+                    <TableHead className="text-right">Ad Spend</TableHead>
+                    <TableHead className="text-right">Ad Cost/Unit</TableHead>
+                    <TableHead className="text-right">ROAS</TableHead>
+                    <TableHead className="text-right">TACOS</TableHead>
                   </>
                 )}
               </TableRow>
@@ -128,12 +128,12 @@ export function PaginatedPerformanceTable({
                     // Product Performance
                     <>
                       <TableCell className="font-medium">{item.productType}</TableCell>
-                      <TableCell>{formatNumber(item.unitsSold)}</TableCell>
-                      <TableCell>{formatNumber(item.unitsTarget)}</TableCell>
-                      <TableCell>{formatCurrency(item.revenue)}</TableCell>
-                      <TableCell>{formatCurrency(item.revenueTarget)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="text-right">{formatNumber(item.unitsSold)}</TableCell>
+                      <TableCell className="text-right">{formatNumber(item.unitsTarget)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.revenue)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.revenueTarget)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
                           {formatPercentage(item.tacos)}
                           {item.badge && (
                             <Badge className={getBadgeVariant(item.badgeColor || 'gray')}>
@@ -142,9 +142,9 @@ export function PaginatedPerformanceTable({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>{formatPercentage(item.tacosTarget)}</TableCell>
-                      <TableCell>{formatCurrency(item.avgUnitPrice)}</TableCell>
-                      <TableCell>{formatCurrency(item.adCostPerUnit)}</TableCell>
+                      <TableCell className="text-right">{formatPercentage(item.tacosTarget)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.avgUnitPrice)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.adCostPerUnit)}</TableCell>
                     </>
                   ) : (
                     // Category Performance
@@ -153,14 +153,14 @@ export function PaginatedPerformanceTable({
                         {item.category}
                         {item.subCategory && <div className="text-sm text-muted-foreground">{item.subCategory}</div>}
                       </TableCell>
-                      <TableCell>{formatNumber(item.totalItemsSold)}</TableCell>
-                      <TableCell>{formatCurrency(item.revenue)}</TableCell>
-                      <TableCell>{formatCurrency(item.avgUnitPrice)}</TableCell>
-                      <TableCell>{formatCurrency(item.adSpend)}</TableCell>
-                      <TableCell>{formatCurrency(item.adCostPerUnit)}</TableCell>
-                      <TableCell>{item.roas.toFixed(2)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="text-right">{formatNumber(item.totalItemsSold)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.revenue)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.avgUnitPrice)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.adSpend)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.adCostPerUnit)}</TableCell>
+                      <TableCell className="text-right">{item.roas.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
                           {formatPercentage(item.tacos)}
                           {item.badge && (
                             <Badge className={getBadgeVariant(item.badgeColor || 'gray')}>

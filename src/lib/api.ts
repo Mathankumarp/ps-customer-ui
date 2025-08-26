@@ -2,7 +2,9 @@ import axios from 'axios';
 import { useAuthStore } from '@/store/auth';
 import { LoginCredentials, DashboardData } from '@/types';
 import { SKUPerformanceResponse, CategoryPerformanceData, PerformanceParams, SKUPerformanceData } from '@/types/skuPerformance';
+import { AdAnalyticsParams } from '@/types/adAnalytics';
 import Cookies from 'js-cookie';
+import { isTokenExpired } from '@/lib/tokenUtils';
 
 // API Configuration - easily changeable for different environments
 const API_CONFIG = {
@@ -31,6 +33,16 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      console.log('Received 401 response, token may be expired');
+      
+      // Check if we have a token and if it's expired
+      const token = Cookies.get('auth_token');
+      if (token && isTokenExpired(token)) {
+        console.log('Token is expired, logging out');
+      } else {
+        console.log('Token validation failed on server');
+      }
+      
       // Clear auth state and redirect to login
       useAuthStore.getState().logout();
       if (typeof window !== 'undefined') {
@@ -41,13 +53,21 @@ api.interceptors.response.use(
   }
 );
 
-// Check token on app load and logout if no token exists
+// Check token on app load and logout if no token exists or is expired
 export const checkAuthToken = () => {
   const token = Cookies.get('auth_token');
   if (!token) {
     useAuthStore.getState().logout();
     return false;
   }
+  
+  // Check if token is expired
+  if (isTokenExpired(token)) {
+    console.log('Stored token is expired, logging out');
+    useAuthStore.getState().logout();
+    return false;
+  }
+  
   return true;
 };
 
@@ -428,6 +448,79 @@ export const dashboardApi = {
         };
       }
       
+      throw error;
+    }
+  },
+
+  // Get dashboard currency options API endpoint
+  getDashboardCurrency: async () => {
+    try {
+      const response = await retryRequest(() => api.get('/api/dashboard_currency'));
+      console.log('Dashboard currency response:', response.data);
+      
+      // Extract currencies from response.data array and filter out null values
+      const currencies = response.data.data
+        ?.filter((item: any) => item.currency !== null)
+        ?.map((item: any) => item.currency)
+        ?.filter(Boolean);
+      
+      return {
+        currencies,
+        defaultCurrency: currencies[0]
+      };
+    } catch (error) {
+      console.error('Failed to fetch dashboard currencies from API:', error);
+      throw error;
+    }
+  },
+
+  // Ad Analytics APIs
+  getAdAnalyticsData: async (params?: AdAnalyticsParams) => {
+    try {
+      console.log('Fetching ad analytics data with params:', params);
+      
+      const queryParams = new URLSearchParams();
+      if (params?.page) queryParams.append('page', params.page.toString());
+      if (params?.limit) queryParams.append('limit', params.limit.toString());
+      if (params?.search) queryParams.append('search', params.search);
+      if (params?.currency_code) queryParams.append('currency_code', params.currency_code);
+      if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
+      if (params?.sortDirection) queryParams.append('sortDirection', params.sortDirection);
+      if (params?.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (value && value !== 'All Types' && value !== 'All Categories' && value !== 'All Sub Categories' && value !== 'All Classes' && value !== 'All Sub Classes' && value !== 'All SKUs') {
+            queryParams.append(key, value);
+          }
+        });
+      }
+
+      const response = await retryRequest(() => 
+        api.get(`/api/customer_adanalytics?${queryParams}`)
+      );
+      
+      return { ...response.data.data, isLiveData: true };
+    } catch (error) {
+      console.error('Error fetching ad analytics data:', error);
+      throw error;
+    }
+  },
+
+  getCampaignDetails: async (sku: string, currency?: string) => {
+    try {
+      console.log('Fetching campaign details for SKU:', sku, 'with currency:', currency);
+      
+      const queryParams = new URLSearchParams();
+      if (currency) {
+        queryParams.append('currency_code', currency);
+      }
+      
+      const response = await retryRequest(() => 
+        api.get(`/api/campaigns/${encodeURIComponent(sku)}?${queryParams}`)
+      );
+      
+      return { ...response.data.data, isLiveData: true };
+    } catch (error) {
+      console.error('Error fetching campaign details:', error);
       throw error;
     }
   },
