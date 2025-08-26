@@ -41,7 +41,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>([]);
   const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>([]);
-  const [selectedCurrency, setSelectedCurrency] = useState<string[]>(['INR']);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>('INR');
   const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>();
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   
@@ -104,10 +104,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
         setSelectedProductTypes(updatedSelection);
         break;
       case 'currency':
-        updatedSelection = checked 
-          ? [...selectedCurrency, value]
-          : selectedCurrency.filter(item => item !== value);
-        setSelectedCurrency(updatedSelection);
+        setSelectedCurrency(value);
         break;
     }
   };
@@ -123,13 +120,13 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     
     // Small delay to ensure search term is updated before filters are applied
     setTimeout(() => {
-      onFiltersChange?.({
-        categories: selectedCategories,
-        subCategories: selectedSubCategories,
-        productTypes: selectedProductTypes,
-        currency: selectedCurrency,
-        dateRange: safeDateRange,
-      });
+          onFiltersChange?.({
+      categories: selectedCategories,
+      subCategories: selectedSubCategories,
+      productTypes: selectedProductTypes,
+      currency: [selectedCurrency],
+      dateRange: safeDateRange,
+    });
     }, 10);
   };
 
@@ -138,7 +135,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     setSelectedCategories([]);
     setSelectedSubCategories([]);
     setSelectedProductTypes([]);
-    setSelectedCurrency(['INR']);
+    setSelectedCurrency('INR');
     setDateRange(undefined);
     
     // Clear search and apply filters immediately
@@ -147,7 +144,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       categories: [],
       subCategories: [],
       productTypes: [],
-      currency: ['INR'],
+      currency: [],
       dateRange: undefined,
     });
   };
@@ -157,7 +154,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       case 'categories': return selectedCategories.length;
       case 'subCategories': return selectedSubCategories.length;
       case 'productTypes': return selectedProductTypes.length;
-      case 'currency': return selectedCurrency.filter(curr => curr !== 'INR').length;
+      case 'currency': return selectedCurrency !== 'INR' ? 1 : 0;
       default: return 0;
     }
   };
@@ -170,12 +167,12 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
   }: { 
     title: string; 
     options: string[]; 
-    selected: string[]; 
+    selected: string[] | string; 
     type: 'categories' | 'subCategories' | 'productTypes' | 'currency';
   }) => {
     const count = getTotalSelectedCount(type);
     const isOpen = openFilter === type;
-    const [tempSelected, setTempSelected] = useState<string[]>(selected);
+    const [tempSelected, setTempSelected] = useState<string[] | string>(selected);
     
     // Update temp selected when the actual selected changes
     React.useEffect(() => {
@@ -183,26 +180,32 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     }, [selected]);
     
     const handleTempFilterChange = (value: string, checked: boolean) => {
-      const updatedSelection = checked 
-        ? [...tempSelected, value]
-        : tempSelected.filter(item => item !== value);
-      setTempSelected(updatedSelection);
+      if (type === 'currency') {
+        // For currency, just set the selected value (single select)
+        setTempSelected(value);
+      } else {
+        // For other filters, use multi-select logic
+        const updatedSelection = checked 
+          ? [...(tempSelected as string[]), value]
+          : (tempSelected as string[]).filter(item => item !== value);
+        setTempSelected(updatedSelection);
+      }
     };
     
     const applyTempFilters = () => {
       // Apply the temp selections to actual state
       switch (type) {
         case 'categories':
-          setSelectedCategories(tempSelected);
+          setSelectedCategories(tempSelected as string[]);
           break;
         case 'subCategories':
-          setSelectedSubCategories(tempSelected);
+          setSelectedSubCategories(tempSelected as string[]);
           break;
         case 'productTypes':
-          setSelectedProductTypes(tempSelected);
+          setSelectedProductTypes(tempSelected as string[]);
           break;
         case 'currency':
-          setSelectedCurrency(tempSelected);
+          setSelectedCurrency(tempSelected as string);
           break;
       }
       setOpenFilter(null);
@@ -251,13 +254,24 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {options.map((option) => (
                 <div key={option} className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    id={`${type}-${option}`}
-                    checked={tempSelected.includes(option)}
-                    onCheckedChange={(checked) => {
-                      handleTempFilterChange(option, !!checked);
-                    }}
-                  />
+                  {type === 'currency' ? (
+                    <input
+                      type="radio"
+                      id={`${type}-${option}`}
+                      name={type}
+                      checked={tempSelected === option}
+                      onChange={() => handleTempFilterChange(option, true)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                  ) : (
+                    <Checkbox
+                      id={`${type}-${option}`}
+                      checked={(tempSelected as string[]).includes(option)}
+                      onCheckedChange={(checked) => {
+                        handleTempFilterChange(option, !!checked);
+                      }}
+                    />
+                  )}
                   <Label
                     htmlFor={`${type}-${option}`}
                     className="text-sm font-normal cursor-pointer flex-1"
@@ -280,7 +294,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
                 size="sm"
                 onClick={applyTempFilters}
               >
-                Apply
+                Add to Selection
               </Button>
             </div>
           </div>

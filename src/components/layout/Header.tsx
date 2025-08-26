@@ -31,6 +31,11 @@ export function Header({ onMenuClick }: HeaderProps) {
         </Button>
         
         <div className="flex items-center gap-2">
+          <img 
+            src={theme === "dark" ? "/logo-dark.svg" : "/logo-light.svg"} 
+            alt="ProfitStory Logo" 
+            className="h-8 w-8" 
+          />
           <h1 className="text-xl font-bold">ProfitStory.AI</h1>
         </div>
 
