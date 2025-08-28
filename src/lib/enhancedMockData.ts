@@ -49,6 +49,16 @@ export interface EnhancedPerformanceData {
   badgeColor?: string;
 }
 
+// Helper function to get TACOS-based badge and color
+function getTacosBadgeAndColor(tacos: number): { badge: string; badgeColor: string } {
+  if (tacos === 0) return { badge: 'No Spend', badgeColor: 'gray' };
+  if (tacos <= 15) return { badge: 'Up to 15%', badgeColor: 'green' };
+  if (tacos <= 25) return { badge: '15% to 25%', badgeColor: 'orange' };
+  if (tacos <= 40) return { badge: '25% to 40%', badgeColor: 'blue' };
+  if (tacos <= 60) return { badge: '40% to 60%', badgeColor: 'red' };
+  return { badge: 'TACOS 60+', badgeColor: 'red' };
+}
+
 // Generate realistic SKU data matching the reference
 export const generateEnhancedSKUData = (count: number = 50): EnhancedPerformanceData[] => {
   const skuData = [
@@ -57,56 +67,64 @@ export const generateEnhancedSKUData = (count: number = 50): EnhancedPerformance
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Rib MBS',
-      badge: 'Unknown'
+      badge: 'No Spend',
+      badgeColor: 'gray'
     },
     {
       sku: 'BEU04D-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Rib MBS',
-      badge: 'Unknown'
+      badge: 'Up to 15%',
+      badgeColor: 'green'
     },
     {
       sku: 'BEU04E-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Rib MBS',
-      badge: 'Unknown'
+      badge: '15% to 25%',
+      badgeColor: 'orange'
     },
     {
       sku: 'BEU05A-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Picot MBS',
-      badge: 'Unknown'
+      badge: '25% to 40%',
+      badgeColor: 'blue'
     },
     {
       sku: 'BEU05B-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Picot MBS',
-      badge: 'Unknown'
+      badge: '40% to 60%',
+      badgeColor: 'red'
     },
     {
       sku: 'BEU05C-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Picot MBS',
-      badge: 'Unknown'
+      badge: 'TACOS 60+',
+      badgeColor: 'red'
     },
     {
       sku: 'BEU05D-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Picot MBS',
-      badge: 'Unknown'
+      badge: 'No Spend',
+      badgeColor: 'gray'
     },
     {
       sku: 'BEU05E-C-NB',
       category: 'Focus Group',
       subCategory: 'Mitten Booty Set',
       class: 'Picot MBS',
-      badge: 'Unknown'
+      badge: 'Up to 15%',
+      badgeColor: 'green'
     }
   ];
   
@@ -119,13 +137,52 @@ export const generateEnhancedSKUData = (count: number = 50): EnhancedPerformance
       sku: `SKU-${String(index + 1).padStart(3, '0')}`,
       category: categories[index % categories.length],
       subCategory: subCategories[index % subCategories.length],
-      class: classes[index % classes.length],
-      badge: Math.random() > 0.6 ? 'Unknown' : undefined
+      class: classes[index % classes.length]
     };
     
     const baseUnits = Math.floor(Math.random() * 100);
     const baseRevenue = baseUnits * (50 + Math.random() * 200);
     const baseAdSpend = baseRevenue * (0.1 + Math.random() * 0.3);
+    
+    // For predefined SKUs, use their existing badge and generate matching TACOS
+    // For new SKUs, generate TACOS-based badge and color
+    let badge, badgeColor, tacosValue;
+    
+    if (index < skuData.length && 'badge' in baseData && 'badgeColor' in baseData) {
+      // Use predefined badge and generate matching TACOS value
+      badge = (baseData as any).badge;
+      badgeColor = (baseData as any).badgeColor;
+      
+      // Generate TACOS value that matches the badge
+      switch (badge) {
+        case 'No Spend':
+          tacosValue = 0;
+          break;
+        case 'Up to 15%':
+          tacosValue = Math.random() * 15;
+          break;
+        case '15% to 25%':
+          tacosValue = 15 + Math.random() * 10;
+          break;
+        case '25% to 40%':
+          tacosValue = 25 + Math.random() * 15;
+          break;
+        case '40% to 60%':
+          tacosValue = 40 + Math.random() * 20;
+          break;
+        case 'TACOS 60+':
+          tacosValue = 60 + Math.random() * 20;
+          break;
+        default:
+          tacosValue = Math.random() * 60;
+      }
+    } else {
+      // Generate new TACOS-based badge and color
+      tacosValue = Math.random() * 60;
+      const badgeData = getTacosBadgeAndColor(tacosValue);
+      badge = badgeData.badge;
+      badgeColor = badgeData.badgeColor;
+    }
     
     return {
       ...baseData,
@@ -161,14 +218,15 @@ export const generateEnhancedSKUData = (count: number = 50): EnhancedPerformance
         trend: (Math.random() - 0.5) * 25
       },
       tacos: {
-        current: Math.random() * 60,
+        current: tacosValue,
         last: Math.random() * 60,
         projected: Math.random() * 60,
         trend: (Math.random() - 0.5) * 30
       },
       issues: Math.random() > 0.8 ? ['Low Stock', 'High TACOS', 'Low ROAS'][Math.floor(Math.random() * 3)] : undefined,
       stock: Math.random() > 0.3 ? Math.floor(Math.random() * 1000) : undefined,
-      badgeColor: 'gray'
+      badge,
+      badgeColor
     };
   });
 };
@@ -185,6 +243,8 @@ export const generateEnhancedCategoryData = (count: number = 25): EnhancedPerfor
     const baseUnits = Math.floor(Math.random() * 500) + 100;
     const baseRevenue = baseUnits * (30 + Math.random() * 150);
     const baseAdSpend = baseRevenue * (0.15 + Math.random() * 0.25);
+    const tacosValue = 10 + Math.random() * 40;
+    const { badge, badgeColor } = getTacosBadgeAndColor(tacosValue);
     
     return {
       sku: `CAT-${index + 1}`,
@@ -223,12 +283,14 @@ export const generateEnhancedCategoryData = (count: number = 25): EnhancedPerfor
         trend: (Math.random() - 0.5) * 20
       },
       tacos: {
-        current: 10 + Math.random() * 40,
+        current: tacosValue,
         last: 10 + Math.random() * 40,
         projected: 10 + Math.random() * 40,
         trend: (Math.random() - 0.5) * 25
       },
-      stock: Math.floor(Math.random() * 5000) + 1000
+      stock: Math.floor(Math.random() * 5000) + 1000,
+      badge,
+      badgeColor
     };
   });
 };

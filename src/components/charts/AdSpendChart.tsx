@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartDataPoint } from "@/types";
+import { Calendar, CalendarDays } from "lucide-react";
 
 interface AdSpendChartProps {
   data: ChartDataPoint[];
@@ -10,7 +11,15 @@ export function AdSpendChart({ data }: AdSpendChartProps) {
   return (
     <Card className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border-0 shadow-card hover:shadow-lg transition-all duration-300">
       <CardHeader className="pb-4">
-        
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 rounded-lg">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground font-medium">Weekly Data</span>
+          </div>
+          <div className="text-xs text-muted-foreground bg-background/50 px-2 py-1 rounded border">
+            Dates show start of week
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={400}>
@@ -60,7 +69,7 @@ export function AdSpendChart({ data }: AdSpendChartProps) {
                 if (name === 'promotionCost') return [`₹${value.toLocaleString()}`, 'Promotion Cost'];
                 return [value, name];
               }}
-              labelFormatter={(label) => `Date: ${label}`}
+              labelFormatter={(label) => `Week of: ${label}`}
             />
             <Legend 
               wrapperStyle={{ paddingTop: '20px' }}

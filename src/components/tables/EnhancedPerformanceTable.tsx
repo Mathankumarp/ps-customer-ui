@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import { cn } from "@/lib/utils";
+import { cn, getBadgeVariant, getColorByTACOS } from "@/lib/utils";
 import { SKUPerformanceData, CategoryPerformanceData } from "@/types/skuPerformance";
 import { EnhancedPerformanceData } from "@/lib/enhancedMockData";
 
@@ -322,7 +322,27 @@ export function EnhancedPerformanceTable({
                       <div className="flex flex-col gap-1">
                         <span className="font-bold">{(item as SKUPerformanceData).sku}</span>
                         {item.badge && (
-                          <Badge variant="secondary" className="text-xs w-fit">
+                          <Badge 
+                            variant={undefined}
+                            className={`text-xs w-fit ${getBadgeVariant(item.badgeColor || getColorByTACOS(item.tacos.current))}`}
+                            style={{
+                              backgroundColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.2)' : 
+                                            item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.2)' :
+                                            item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.2)' :
+                                            item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.2)' :
+                                            item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.2)' : undefined,
+                              color: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%)' : 
+                                    item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%)' :
+                                    item.badgeColor === 'green' ? 'hsl(142, 76%, 36%)' :
+                                    item.badgeColor === 'red' ? 'hsl(0, 84%, 60%)' :
+                                    item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%)' : undefined,
+                              borderColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.4)' : 
+                                          item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.4)' :
+                                          item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.4)' :
+                                          item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.4)' :
+                                          item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.4)' : undefined
+                            }}
+                          >
                             {item.badge}
                           </Badge>
                         )}

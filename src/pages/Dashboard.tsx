@@ -125,13 +125,13 @@ export function Dashboard() {
     // Use the same refreshDashboardWithFilters function to ensure SearchAndFilters state is included
     // Create a filters object that includes the current activeFilters state
     const combinedFilters = {
-      categories: activeFilters.categories,
-      subCategories: activeFilters.subCategories,
-      productTypes: activeFilters.productTypes,
-      currency: activeFilters.currency,
+        categories: activeFilters.categories,
+        subCategories: activeFilters.subCategories,
+        productTypes: activeFilters.productTypes,
+        currency: activeFilters.currency,
       search: activeFilters.search,
       dateRange: activeFilters.dateRange,
-    };
+      };
 
     console.log('Applying issues/tacos filter with combined filters:', combinedFilters);
     console.log('Active filter:', filter);
