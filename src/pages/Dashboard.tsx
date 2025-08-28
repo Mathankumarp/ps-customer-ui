@@ -201,6 +201,52 @@ export function Dashboard() {
     }
   };
 
+  // Handle SKU click to automatically search for the clicked SKU
+  const handleSkuClick = (sku: string) => {
+    console.log('SKU clicked:', sku);
+    
+    // Update the search term in the SearchAndFilters component
+    setSearchTerm(sku);
+    
+    // Update activeFilters with the new search term
+    const updatedFilters = {
+      ...activeFilters,
+      search: sku
+    };
+    
+    // Apply the search automatically
+    handleFiltersChange(updatedFilters);
+    
+    // Show a toast notification
+    toast({
+      title: "SKU Search Applied",
+      description: `Automatically searching for: ${sku}`,
+    });
+  };
+
+  // Handle clearing SKU search
+  const handleClearSkuSearch = () => {
+    console.log('Clearing SKU search');
+    
+    // Clear the search term
+    setSearchTerm('');
+    
+    // Update activeFilters to remove search
+    const updatedFilters = {
+      ...activeFilters,
+      search: ''
+    };
+    
+    // Apply the cleared filters
+    handleFiltersChange(updatedFilters);
+    
+    // Show a toast notification
+    toast({
+      title: "SKU Search Cleared",
+      description: "All SKU filters have been removed",
+    });
+  };
+
   const handleFiltersChange = async (filters: {
     categories: string[];
     subCategories: string[];
@@ -488,6 +534,9 @@ export function Dashboard() {
                     type="sku"
                     title="SKU Level Performance"
                     showDateFilter={true}
+                    onSkuClick={handleSkuClick}
+                    onClearSkuSearch={handleClearSkuSearch}
+                    isSkuSearchActive={!!activeFilters.search}
                   />
                 </div>
 

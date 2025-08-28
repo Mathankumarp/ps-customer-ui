@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight, X } from "lucide-react";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { cn, getBadgeVariant, getColorByTACOS } from "@/lib/utils";
 import { SKUPerformanceData, CategoryPerformanceData } from "@/types/skuPerformance";
@@ -19,6 +19,9 @@ interface EnhancedPerformanceTableProps {
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
+  onSkuClick?: (sku: string) => void;
+  onClearSkuSearch?: () => void;
+  isSkuSearchActive?: boolean;
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -61,7 +64,10 @@ export function EnhancedPerformanceTable({
   total, 
   currentPage: externalCurrentPage, 
   totalPages: externalTotalPages, 
-  onPageChange 
+  onPageChange,
+  onSkuClick,
+  onClearSkuSearch,
+  isSkuSearchActive = false
 }: EnhancedPerformanceTableProps) {
   const [currentPage, setCurrentPage] = useState(externalCurrentPage || 1);
   const [dateRange, setDateRange] = useState<'Month' | 'Week' | 'Day'>('Month');
@@ -280,7 +286,18 @@ export function EnhancedPerformanceTable({
             </CardTitle>
           </div>
           <div className="flex items-center gap-4">
-            {/* Date filters removed as requested */}
+            {/* Clear SKU Search Button - only show when SKU search is active */}
+            {type === 'sku' && isSkuSearchActive && onClearSkuSearch && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClearSkuSearch}
+                className="h-8 px-3 text-xs bg-profit-yellow text-[#1A2B3C] hover:bg-profit-yellow/90 border-none shadow-md"
+              >
+                <X className="h-3 w-3 mr-1" />
+                Clear SKU Search
+              </Button>
+            )}
           </div>
         </div>
         <div className="text-sm text-muted-foreground">
@@ -320,7 +337,13 @@ export function EnhancedPerformanceTable({
                   {type === 'sku' && (
                     <TableCell className="font-medium">
                       <div className="flex flex-col gap-1">
-                        <span className="font-bold">{(item as SKUPerformanceData).sku}</span>
+                        <span 
+                          className="font-bold cursor-pointer hover:text-primary transition-colors"
+                          onClick={() => onSkuClick && onSkuClick((item as SKUPerformanceData).sku)}
+                          title="Click to search for this SKU"
+                        >
+                          {(item as SKUPerformanceData).sku}
+                        </span>
                         {item.badge && (
                           <Badge 
                             variant={undefined}
