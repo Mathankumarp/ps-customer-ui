@@ -150,12 +150,13 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     });
   };
 
-  const getTotalSelectedCount = (type: 'categories' | 'subCategories' | 'productTypes' | 'currency') => {
+  const getTotalSelectedCount = (type: 'categories' | 'subCategories' | 'productTypes' | 'currency' | 'dateRange') => {
     switch (type) {
       case 'categories': return selectedCategories.length;
       case 'subCategories': return selectedSubCategories.length;
       case 'productTypes': return selectedProductTypes.length;
       case 'currency': return selectedCurrency ? 1 : 0;
+      case 'dateRange': return dateRange ? 1 : 0;
       default: return 0;
     }
   };
@@ -307,6 +308,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
   const DateRangePicker = () => {
     const isOpen = openFilter === 'dateRange';
     const [calendarDate, setCalendarDate] = useState<Date | undefined>();
+    const [tempDateRange, setTempDateRange] = useState<{ from: Date; to?: Date } | undefined>(dateRange);
     
     // Initialize calendar to show the first selected date or current month
     React.useEffect(() => {
@@ -314,6 +316,21 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
         setCalendarDate(dateRange.from);
       }
     }, [dateRange?.from]);
+    
+    // Update temp date range when the actual dateRange changes
+    React.useEffect(() => {
+      setTempDateRange(dateRange);
+    }, [dateRange]);
+    
+    const applyTempDateRange = () => {
+      setDateRange(tempDateRange);
+      setOpenFilter(null);
+    };
+    
+    const cancelTempDateRange = () => {
+      setTempDateRange(dateRange); // Reset to original values
+      setOpenFilter(null);
+    };
     
     return (
       <Popover open={isOpen} onOpenChange={(open) => {
@@ -323,6 +340,8 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
           if (dateRange?.from) {
             setCalendarDate(dateRange.from);
           }
+          // Reset temp date range to current values when opening
+          setTempDateRange(dateRange);
         } else {
           setOpenFilter(null);
         }
@@ -373,12 +392,12 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
             </div>
             <Calendar
               mode="range"
-              selected={dateRange}
-              onSelect={setDateRange}
+              selected={tempDateRange}
+              onSelect={setTempDateRange}
               disabled={(date) => date > new Date()}
               month={calendarDate}
               onMonthChange={setCalendarDate}
-              defaultMonth={calendarDate || (dateRange?.from) || new Date()}
+              defaultMonth={calendarDate || (tempDateRange?.from) || new Date()}
               today={undefined}
               showOutsideDays={false}
               numberOfMonths={2}
@@ -388,18 +407,15 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setDateRange(undefined)}
+                onClick={() => setTempDateRange(undefined)}
               >
                 Clear
               </Button>
               <Button
                 size="sm"
-                onClick={() => {
-                  setOpenFilter(null);
-                  handleApplyFilters();
-                }}
+                onClick={applyTempDateRange}
               >
-                Apply
+                Add to Selection
               </Button>
             </div>
           </div>
