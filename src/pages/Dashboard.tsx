@@ -122,46 +122,24 @@ export function Dashboard() {
       description: filter ? `Filtering by: ${filter}` : "Clearing filters",
     });
     
-    // Make API call with the new filter
-    try {
-      const filterParams = {
-        issueFilter: filter && !filter.includes('TACOS') && !filter.includes('tacos') && !filter.includes('%') ? filter : undefined,
-        tacosFilter: filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? filter : undefined,
-        categories: activeFilters.categories,
-        subCategories: activeFilters.subCategories,
-        productTypes: activeFilters.productTypes,
-        currency: activeFilters.currency,
-        search: activeFilters.search, // Use activeFilters.search
-        dateRange: activeFilters.dateRange?.from
-          ? {
-              startDate: format(new Date(activeFilters.dateRange.from), "yyyy-MM-dd"),
-              endDate: activeFilters.dateRange.to
-                ? format(new Date(activeFilters.dateRange.to), "yyyy-MM-dd")
-                : format(new Date(activeFilters.dateRange.from), "yyyy-MM-dd"),
-            }
-          : undefined
-      };
+    // Use the same refreshDashboardWithFilters function to ensure SearchAndFilters state is included
+    // Create a filters object that includes the current activeFilters state
+    const combinedFilters = {
+      categories: activeFilters.categories,
+      subCategories: activeFilters.subCategories,
+      productTypes: activeFilters.productTypes,
+      currency: activeFilters.currency,
+      search: activeFilters.search,
+      dateRange: activeFilters.dateRange,
+    };
 
-      console.log('Fetching dashboard data with filter:', filterParams);
+    console.log('Applying issues/tacos filter with combined filters:', combinedFilters);
+    console.log('Active filter:', filter);
+    console.log('Current activeFilters state:', activeFilters);
+    console.log('Filter type:', filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? 'TACOS' : 'Issue');
 
-      const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
-      setData(dashboardData);
-
-      // Show success toast
-      toast({
-        title: "Filter applied successfully",
-        description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
-      });
-    } catch (error) {
-      console.error('Failed to refresh dashboard with filter:', error);
-      toast({
-        title: "Filter failed",
-        description: "Failed to apply filter. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsApplyingFilter(false);
-    }
+    // Trigger API call with combined filters and pass the filter parameter directly
+    await refreshDashboardWithFilters(combinedFilters, filter);
   };
 
   const handleSearchChange = async (search: string) => {
@@ -179,7 +157,7 @@ export function Dashboard() {
     currency?: string[]; // Make currency optional
     dateRange?: { from: Date; to?: Date };
     search?: string; // Add search to the filter type
-  }) => {
+  }, activeFilter: string | null) => {
     try {
       // Convert filters to API format
       const filterParams = {
@@ -202,6 +180,7 @@ export function Dashboard() {
       };
 
       console.log('Sending API request with params:', filterParams);
+      console.log('Active filter state:', activeFilter);
 
       const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
       setData(dashboardData);
@@ -238,8 +217,14 @@ export function Dashboard() {
       search: filters.search ?? '', // Use nullish coalescing to ensure search is always a string
       dateRange: filters.dateRange,
     });
-    console.log('Filters applied:', filters);
+    console.log('SearchAndFilters applied:', filters);
     console.log('Search value from filters:', filters.search);
+    console.log('Current active filter state:', activeFilter);
+    console.log('Combined filter state:', {
+      ...filters,
+      activeFilter,
+      hasActiveFilter: !!activeFilter
+    });
     
     // Show applying filter toast
     setIsApplyingFilter(true);
@@ -249,7 +234,8 @@ export function Dashboard() {
     });
     
     // Trigger API call with new filters and search value from filters
-    await refreshDashboardWithFilters(filters);
+    // The activeFilter state will be automatically included by refreshDashboardWithFilters
+    await refreshDashboardWithFilters(filters, activeFilter);
   };
 
   // Filter data based on search and filters
