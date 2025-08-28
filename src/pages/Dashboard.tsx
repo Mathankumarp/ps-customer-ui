@@ -40,7 +40,9 @@ export function Dashboard() {
     categories: [] as string[],
     subCategories: [] as string[],
     productTypes: [] as string[],
-    currency: ['inr'] as string[],
+    currency: [] as string[], // Remove hardcoded currency, start with empty array
+    search: '' as string, // Add search field to activeFilters
+    dateRange: undefined as { from: Date; to?: Date } | undefined, // Add dateRange field to activeFilters
   });
   const { data, setData, isLoading, setLoading } = useDashboardStore();
   const { toast } = useToast();
@@ -129,7 +131,15 @@ export function Dashboard() {
         subCategories: activeFilters.subCategories,
         productTypes: activeFilters.productTypes,
         currency: activeFilters.currency,
-        search: searchTerm
+        search: activeFilters.search, // Use activeFilters.search
+        dateRange: activeFilters.dateRange?.from
+          ? {
+              startDate: format(new Date(activeFilters.dateRange.from), "yyyy-MM-dd"),
+              endDate: activeFilters.dateRange.to
+                ? format(new Date(activeFilters.dateRange.to), "yyyy-MM-dd")
+                : format(new Date(activeFilters.dateRange.from), "yyyy-MM-dd"),
+            }
+          : undefined
       };
 
       console.log('Fetching dashboard data with filter:', filterParams);
@@ -166,8 +176,9 @@ export function Dashboard() {
     categories: string[];
     subCategories: string[];
     productTypes: string[];
-    currency: string[];
+    currency?: string[]; // Make currency optional
     dateRange?: { from: Date; to?: Date };
+    search?: string; // Add search to the filter type
   }) => {
     try {
       // Convert filters to API format
@@ -175,7 +186,7 @@ export function Dashboard() {
         categories: filters.categories,
         subCategories: filters.subCategories,
         productTypes: filters.productTypes,
-        currency: filters.currency,
+        currency: filters.currency, // Pass currency as-is (undefined if not provided)
         dateRange: filters.dateRange?.from
           ? {
               startDate: format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
@@ -184,7 +195,7 @@ export function Dashboard() {
                 : format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
             }
           : undefined,
-        search: searchTerm,
+        search: filters.search, // Use search value from filters instead of searchTerm state
         // Include active Issues Overview and TACOS Buckets filters
         issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
         tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined
@@ -215,12 +226,20 @@ export function Dashboard() {
     categories: string[];
     subCategories: string[];
     productTypes: string[];
-    currency: string[];
+    currency?: string[]; // Make currency optional
     dateRange?: { from: Date; to?: Date };
+    search?: string; // Add search to the filter type
   }) => {
-    setActiveFilters(filters);
+    setActiveFilters({
+      categories: filters.categories,
+      subCategories: filters.subCategories,
+      productTypes: filters.productTypes,
+      currency: filters.currency || [], // Use empty array if currency not provided
+      search: filters.search ?? '', // Use nullish coalescing to ensure search is always a string
+      dateRange: filters.dateRange,
+    });
     console.log('Filters applied:', filters);
-    console.log('Current search term:', searchTerm);
+    console.log('Search value from filters:', filters.search);
     
     // Show applying filter toast
     setIsApplyingFilter(true);
@@ -229,7 +248,7 @@ export function Dashboard() {
       description: "Updating dashboard with selected filters",
     });
     
-    // Trigger API call with new filters and current search term
+    // Trigger API call with new filters and search value from filters
     await refreshDashboardWithFilters(filters);
   };
 
@@ -237,9 +256,9 @@ export function Dashboard() {
   const getFilteredData = (data: EnhancedPerformanceData[]) => {
     let filtered = [...data];
 
-    // Apply search filter
-    if (searchTerm) {
-      const searchTerms = searchTerm.toLowerCase().split(',').map(term => term.trim());
+    // Apply search filter using activeFilters.search
+    if (activeFilters.search) {
+      const searchTerms = activeFilters.search.toLowerCase().split(',').map(term => term.trim());
       filtered = filtered.filter(item => 
         searchTerms.some(term => 
           item.sku.toLowerCase().includes(term) ||

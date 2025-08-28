@@ -29,8 +29,9 @@ interface SearchAndFiltersProps {
     categories: string[];
     subCategories: string[];
     productTypes: string[];
-    currency: string[];
+    currency?: string[]; // Make currency optional since we don't want to pass it by default
     dateRange?: { from: Date; to?: Date };
+    search?: string; // Add search to the filter type
   }) => void;
   className?: string;
   dashboardData?: any; // Add dashboard data for PDF generation
@@ -41,7 +42,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>([]);
   const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>([]);
-  const [selectedCurrency, setSelectedCurrency] = useState<string>('INR');
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null); // Remove hardcoded default
   const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>();
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   
@@ -115,19 +116,18 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
         ? { from: dateRange.from, to: dateRange?.to }
         : undefined;
 
-    // First update search term, then apply filters
+    // Update search term first
     onSearchChange?.(searchValue);
     
-    // Small delay to ensure search term is updated before filters are applied
-    setTimeout(() => {
-          onFiltersChange?.({
+    // Pass search value along with filters to ensure it's included in params
+    onFiltersChange?.({
       categories: selectedCategories,
       subCategories: selectedSubCategories,
       productTypes: selectedProductTypes,
-      currency: [selectedCurrency],
+      currency: selectedCurrency ? [selectedCurrency] : [],
       dateRange: safeDateRange,
+      search: searchValue, // Include search value directly in filters
     });
-    }, 10);
   };
 
   const handleClearAll = () => {
@@ -135,7 +135,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     setSelectedCategories([]);
     setSelectedSubCategories([]);
     setSelectedProductTypes([]);
-    setSelectedCurrency('INR');
+    setSelectedCurrency(null);
     setDateRange(undefined);
     
     // Clear search and apply filters immediately
@@ -146,6 +146,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       productTypes: [],
       currency: [],
       dateRange: undefined,
+      search: '', // Include empty search value in filters
     });
   };
 
@@ -154,7 +155,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       case 'categories': return selectedCategories.length;
       case 'subCategories': return selectedSubCategories.length;
       case 'productTypes': return selectedProductTypes.length;
-      case 'currency': return selectedCurrency !== 'INR' ? 1 : 0;
+      case 'currency': return selectedCurrency ? 1 : 0;
       default: return 0;
     }
   };
@@ -636,7 +637,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
           <FilterDropdown
             title="Currency"
             options={filterOptions.currencies}
-            selected={selectedCurrency}
+            selected={selectedCurrency || ''}
             type="currency"
           />
         </div>
