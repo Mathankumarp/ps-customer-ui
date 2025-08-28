@@ -187,7 +187,7 @@ export function Dashboard() {
 
       toast({
         title: "Search applied successfully",
-        description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
+        description: !dashboardData.isLiveData ? "No live data available" : "Live data updated",
       });
     } catch (error) {
       console.error('Failed to refresh dashboard with filters:', error);
@@ -301,7 +301,7 @@ export function Dashboard() {
   console.log('Dashboard data:', data);
   console.log('Data metrics:', data?.metrics);
 
-  if (isLoading || !data || !data.metrics) {
+  if (isLoading || !data) {
     return (
       <div className="min-h-screen bg-background pt-14">
         <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
@@ -332,13 +332,8 @@ export function Dashboard() {
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
               <p className="mt-2 text-muted-foreground">
-                {isLoading ? 'Loading dashboard...' : 'Invalid data structure received'}
+                {isLoading ? 'Loading dashboard...' : 'No data available'}
               </p>
-              {!isLoading && data && !data.metrics && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Expected metrics property not found in API response
-                </p>
-              )}
             </div>
           </div>
         </main>
@@ -383,6 +378,26 @@ export function Dashboard() {
               </div>
             )}
             
+            {/* Warning Message for No Live Data */}
+            {!data.isLiveData && (
+              <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center">
+                    <span className="text-yellow-800 text-xs font-bold">!</span>
+                  </div>
+                  <div>
+                    <h3 className="text-yellow-800 font-semibold">Live Data Unavailable</h3>
+                    <p className="text-yellow-700 text-sm">
+                      The dashboard is currently displaying offline data. Live data will be shown when the connection is restored.
+                    </p>
+                    <p className="text-yellow-700 text-sm mt-2">
+                      If this issue persists, please contact the support team for assistance.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             {/* Search and Filters */}
             <div className="mb-8">
               <SearchAndFilters 
@@ -391,126 +406,146 @@ export function Dashboard() {
                 dashboardData={data}
               />
             </div>
-        {/* 1. Metrics Overview */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-8 bg-gradient-to-b from-profit-blue to-profit-purple rounded-full" />
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Metrics Overview
-            </h2>
-          </div>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            {data.metrics.map((metric, index) => {
-              const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
-                ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
-              
-              return (
-                <MetricCard 
-                  key={metric.title} 
-                  metric={metric} 
-                  icon={metricIcons[index]}
-                  variant={variants[index] || 'revenue'}
-                />
-              );
-            })}
-          </div>
-        </div>
 
-        {/* 2. Product Type Metrics */}
-        <div className="mb-8">
-          <PerformanceTable 
-            data={data.productPerformance}
-            title="Product Type Metrics"
-          />
-        </div>
+            {/* Only show dashboard content if we have live data */}
+            {data.isLiveData ? (
+              <>
+                {/* 1. Metrics Overview */}
+                <div className="mb-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-1 h-8 bg-gradient-to-b from-profit-blue to-profit-purple rounded-full" />
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      Metrics Overview
+                    </h2>
+                  </div>
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                    {data.metrics.map((metric, index) => {
+                      const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
+                        ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
+                      
+                      return (
+                        <MetricCard 
+                          key={metric.title} 
+                          metric={metric} 
+                          icon={metricIcons[index]}
+                          variant={variants[index] || 'revenue'}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
 
-        {/* 3. Ad Spend vs Units Sold vs Promotion Cost */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-8 bg-gradient-to-b from-profit-orange to-profit-red rounded-full" />
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Ad Spend vs Units Sold vs Promotion Cost
-            </h2>
-          </div>
-          <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
-            <AdSpendChart data={data.chartData} />
-          </div>
-        </div>
+                {/* 2. Product Type Metrics */}
+                <div className="mb-8">
+                  <PerformanceTable 
+                    data={data.productPerformance}
+                    title="Product Type Metrics"
+                  />
+                </div>
 
-        {/* 4. TACOS & ROAS Performance */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-8 bg-gradient-to-b from-profit-green to-profit-blue rounded-full" />
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              TACOS & ROAS Performance
-            </h2>
-          </div>
-          <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
-            <TacosRoasChart data={data.chartData} />
-          </div>
-        </div>
+                {/* 3. Ad Spend vs Units Sold vs Promotion Cost */}
+                <div className="mb-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-1 h-8 bg-gradient-to-b from-profit-orange to-profit-red rounded-full" />
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      Ad Spend vs Units Sold vs Promotion Cost
+                    </h2>
+                  </div>
+                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
+                    <AdSpendChart data={data.chartData} />
+                  </div>
+                </div>
 
-        {/* 5. Issues Overview & 6. TACOS Buckets */}
-        <div className="grid gap-8 lg:grid-cols-2 mb-10">
-          <FilterableIssuesPanel 
-            issues={data.issues} 
-            onFilterChange={handleFilterChange}
-          />
-          <FilterableTacosBucketsPanel 
-            buckets={data.tacosBuckets}
-            onFilterChange={handleFilterChange}
-          />
-        </div>
+                {/* 4. TACOS & ROAS Performance */}
+                <div className="mb-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-1 h-8 bg-gradient-to-b from-profit-green to-profit-blue rounded-full" />
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      TACOS & ROAS Performance
+                    </h2>
+                  </div>
+                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
+                    <TacosRoasChart data={data.chartData} />
+                  </div>
+                </div>
 
-        {/* 7. SKU Level Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.skuPerformance || []}
-            type="sku"
-            title="SKU Level Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 5. Issues Overview & 6. TACOS Buckets */}
+                <div className="grid gap-8 lg:grid-cols-2 mb-10">
+                  <FilterableIssuesPanel 
+                    issues={data.issues} 
+                    onFilterChange={handleFilterChange}
+                  />
+                  <FilterableTacosBucketsPanel 
+                    buckets={data.tacosBuckets}
+                    onFilterChange={handleFilterChange}
+                  />
+                </div>
 
-        {/* 8. By Category Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.categoryPerformanceData || []}
-            type="category"
-            title="By Category Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 7. SKU Level Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.skuPerformance || []}
+                    type="sku"
+                    title="SKU Level Performance"
+                    showDateFilter={true}
+                  />
+                </div>
 
-        {/* 9. By Sub Category Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.subCategoryPerformanceData || []}
-            type="subcategory"
-            title="By Sub Category Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 8. By Category Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.categoryPerformanceData || []}
+                    type="category"
+                    title="By Category Performance"
+                    showDateFilter={true}
+                  />
+                </div>
 
-        {/* 10. Class Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.classPerformanceData || []}
-            type="class"
-            title="Class Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 9. By Sub Category Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.subCategoryPerformanceData || []}
+                    type="subcategory"
+                    title="By Sub Category Performance"
+                    showDateFilter={true}
+                  />
+                </div>
 
-        {/* 11. By Sub Class Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.subClassPerformanceData || []}
-            type="subclass"
-            title="By Sub Class Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 10. Class Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.classPerformanceData || []}
+                    type="class"
+                    title="Class Performance"
+                    showDateFilter={true}
+                  />
+                </div>
+
+                {/* 11. By Sub Class Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.subClassPerformanceData || []}
+                    type="subclass"
+                    title="By Sub Class Performance"
+                    showDateFilter={true}
+                  />
+                </div>
+              </>
+            ) : (
+              /* Empty state when no live data */
+              <div className="text-center py-16">
+                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                  <BarChart3 className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-muted-foreground mb-2">Dashboard Unavailable</h3>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+                  Live dashboard data is currently unavailable. Please check your connection and try again later.
+                </p>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  If this issue persists, please contact the support team for assistance.
+                </p>
+              </div>
+            )}
           </>
         )}
 

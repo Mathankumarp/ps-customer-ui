@@ -297,19 +297,21 @@ export const dashboardApi = {
       console.log('API Response structure:', JSON.stringify(response.data, null, 2));
       return { ...response.data, isLiveData: true };
     } catch (error) {
-      console.warn('Live dashboard API failed, falling back to mock data:', error);
+      console.warn('Live dashboard API failed:', error);
       
-      if (shouldUseMockData(error)) {
-        console.log('Using mock dashboard data as fallback');
-        // Show user notification that we're using fallback data
-        if (typeof window !== 'undefined') {
-          // You can dispatch a toast notification here if needed
-          console.warn('⚠️ Using offline data - Live data unavailable');
-        }
-        return { ...mockDashboardData, isLiveData: false };
-      }
+      // Return empty data structure instead of mock data for Momentum Dashboard
+      const emptyDashboardData: DashboardData = {
+        metrics: [],
+        productPerformance: [],
+        categoryPerformance: [],
+        subCategoryPerformance: [],
+        classPerformance: [],
+        issues: [],
+        tacosBuckets: [],
+        chartData: []
+      };
       
-      throw error;
+      return { ...emptyDashboardData, isLiveData: false };
     }
   },
 
@@ -363,21 +365,21 @@ export const dashboardApi = {
       console.log('Live filtered dashboard data loaded successfully');
       return { ...response.data, isLiveData: true };
     } catch (error) {
-      console.warn('Live filtered dashboard API failed, falling back to filtered mock data:', error);
+      console.warn('Live filtered dashboard API failed:', error);
       
-      if (shouldUseMockData(error)) {
-        console.log('Using filtered mock dashboard data as fallback');
-        
-        // Apply filters to mock data
-        const filteredMockData = applyFiltersToMockData(mockDashboardData, filters);
-        
-        if (typeof window !== 'undefined') {
-          console.warn('⚠️ Using offline filtered data - Live data unavailable');
-        }
-        return { ...filteredMockData, isLiveData: false };
-      }
+      // Return empty data structure instead of mock data for Momentum Dashboard
+      const emptyDashboardData: DashboardData = {
+        metrics: [],
+        productPerformance: [],
+        categoryPerformance: [],
+        subCategoryPerformance: [],
+        classPerformance: [],
+        issues: [],
+        tacosBuckets: [],
+        chartData: []
+      };
       
-      throw error;
+      return { ...emptyDashboardData, isLiveData: false };
     }
   },
 
@@ -923,7 +925,7 @@ export const mockDashboardData: DashboardData = {
       roas: 4.2,
       tacos: 15.2,
       badge: '15% to 25%',
-      badgeColor: 'blue'
+      badgeColor: 'orange'
     }
   ],
   issues: [
@@ -939,7 +941,7 @@ export const mockDashboardData: DashboardData = {
     { label: 'Up to 15%', percentage: 4, color: 'green' },
     { label: '25% to 40%', percentage: 3, color: 'blue' },
     { label: '40% to 60%', percentage: 2, color: 'red' },
-    { label: '15% to 25%', percentage: 3, color: 'gray' }
+    { label: '15% to 25%', percentage: 3, color: 'orange' }
   ],
   chartData: [
     { date: '31/03', tacos: 25, roas: 2.0, adSpend: 17000, unitsSold: 100, promotionCost: 500 },
