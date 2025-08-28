@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight, X, Copy } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight, X, Copy, Package } from "lucide-react";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { cn, getBadgeVariant, getColorByTACOS } from "@/lib/utils";
 import { SKUPerformanceData, CategoryPerformanceData } from "@/types/skuPerformance";
@@ -344,103 +344,118 @@ export function EnhancedPerformanceTable({
 
       <CardContent>
         <div className="rounded-md border overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {type === 'sku' && renderSortableHeader("SKU", "sku", "w-32")}
-                {type === 'sku' && renderSortableHeader("Category", "category", "w-24")}
-                {type === 'sku' && renderSortableHeader("Sub Category", "subCategory", "w-32")}
-                {type === 'sku' && renderSortableHeader("Class", "class", "w-24")}
-                {type === 'category' && renderSortableHeader("Category", "category", "w-32")}
-                {type === 'subcategory' && renderSortableHeader("Sub Category", "subCategory", "w-32")}
-                {type === 'class' && renderSortableHeader("Class", "class", "w-24")}
-                {type === 'subclass' && renderSortableHeader("Sub Class", "subClass", "w-24")}
-                {renderSortableHeader("Units Sold", "unitsSold", "w-24")}
-                {renderSortableHeader("Sales Velocity (Units/Day)", "salesVelocity", "w-32")}
-                {renderSortableHeader("Revenue", "revenue", "w-24")}
-                {renderSortableHeader("Ad Spend", "adSpend", "w-24")}
-                {renderSortableHeader("ROAS", "roas", "w-20")}
-                {renderSortableHeader("ACOS", "acos", "w-20")}
-                {renderSortableHeader("TACOS", "tacos", "w-20")}
-                <TableHead className="w-20 font-bold text-foreground bg-muted/50 border-b-2 border-border py-3">
-                  <span className="font-semibold">Issues</span>
-                </TableHead>
-                {renderSortableHeader("Stock", "stock", "w-20")}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {currentData.map((item, index) => (
-                <TableRow key={index}>
-                  {type === 'sku' && (
-                    <TableCell className="font-medium">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2 group">
-                          <span 
-                            className="font-bold cursor-pointer hover:text-primary transition-colors select-none"
-                            onClick={() => handleSkuClick((item as SKUPerformanceData).sku)}
-                            title="Double click to search for this SKU"
-                          >
-                            {(item as SKUPerformanceData).sku}
-                          </span>
-                          <button
-                            onClick={() => handleSkuCopy((item as SKUPerformanceData).sku)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
-                            title="Copy SKU to clipboard"
-                          >
-                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
-                          </button>
-                          {copiedSku === (item as SKUPerformanceData).sku && (
-                            <span className="text-xs text-green-600 font-medium">Copied!</span>
+          {currentData.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <Package className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-lg font-semibold text-muted-foreground mb-2">No {type.toUpperCase()} Data Available</h3>
+              <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+                No {type} data found for the currently applied filters.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Try adjusting your search criteria or filters to see results.
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {type === 'sku' && renderSortableHeader("SKU", "sku", "w-32")}
+                  {type === 'sku' && renderSortableHeader("Category", "category", "w-24")}
+                  {type === 'sku' && renderSortableHeader("Sub Category", "subCategory", "w-32")}
+                  {type === 'sku' && renderSortableHeader("Class", "class", "w-24")}
+                  {type === 'category' && renderSortableHeader("Category", "category", "w-32")}
+                  {type === 'subcategory' && renderSortableHeader("Sub Category", "subCategory", "w-32")}
+                  {type === 'class' && renderSortableHeader("Class", "class", "w-24")}
+                  {type === 'subclass' && renderSortableHeader("Sub Class", "subClass", "w-24")}
+                  {renderSortableHeader("Units Sold", "unitsSold", "w-24")}
+                  {renderSortableHeader("Sales Velocity (Units/Day)", "salesVelocity", "w-32")}
+                  {renderSortableHeader("Revenue", "revenue", "w-24")}
+                  {renderSortableHeader("Ad Spend", "adSpend", "w-24")}
+                  {renderSortableHeader("ROAS", "roas", "w-20")}
+                  {renderSortableHeader("ACOS", "acos", "w-20")}
+                  {renderSortableHeader("TACOS", "tacos", "w-20")}
+                  <TableHead className="w-20 font-bold text-foreground bg-muted/50 border-b-2 border-border py-3">
+                    <span className="font-semibold">Issues</span>
+                  </TableHead>
+                  {renderSortableHeader("Stock", "stock", "w-20")}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {currentData.map((item, index) => (
+                  <TableRow key={index}>
+                    {type === 'sku' && (
+                      <TableCell className="font-medium">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-2 group">
+                            <span 
+                              className="font-bold cursor-pointer hover:text-primary transition-colors select-none"
+                              onClick={() => handleSkuClick((item as SKUPerformanceData).sku)}
+                              title="Double click to search for this SKU"
+                            >
+                              {(item as SKUPerformanceData).sku}
+                            </span>
+                            <button
+                              onClick={() => handleSkuCopy((item as SKUPerformanceData).sku)}
+                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                              title="Copy SKU to clipboard"
+                            >
+                              <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                            </button>
+                            {copiedSku === (item as SKUPerformanceData).sku && (
+                              <span className="text-xs text-green-600 font-medium">Copied!</span>
+                            )}
+                          </div>
+                          {item.badge && (
+                            <Badge 
+                              variant={undefined}
+                              className={`text-xs w-fit ${getBadgeVariant(item.badgeColor || getColorByTACOS(item.tacos.current))}`}
+                              style={{
+                                backgroundColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.2)' : 
+                                              item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.2)' :
+                                              item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.2)' :
+                                              item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.2)' :
+                                              item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.2)' : undefined,
+                                color: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%)' : 
+                                      item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%)' :
+                                      item.badgeColor === 'green' ? 'hsl(142, 76%, 36%)' :
+                                      item.badgeColor === 'red' ? 'hsl(0, 84%, 60%)' :
+                                      item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%)' : undefined,
+                                borderColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.4)' : 
+                                            item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.4)' :
+                                            item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.4)' :
+                                            item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.4)' :
+                                            item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.4)' : undefined
+                              }}
+                            >
+                              {item.badge}
+                            </Badge>
                           )}
                         </div>
-                        {item.badge && (
-                          <Badge 
-                            variant={undefined}
-                            className={`text-xs w-fit ${getBadgeVariant(item.badgeColor || getColorByTACOS(item.tacos.current))}`}
-                            style={{
-                              backgroundColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.2)' : 
-                                            item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.2)' :
-                                            item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.2)' :
-                                            item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.2)' :
-                                            item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.2)' : undefined,
-                              color: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%)' : 
-                                    item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%)' :
-                                    item.badgeColor === 'green' ? 'hsl(142, 76%, 36%)' :
-                                    item.badgeColor === 'red' ? 'hsl(0, 84%, 60%)' :
-                                    item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%)' : undefined,
-                              borderColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.4)' : 
-                                          item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.4)' :
-                                          item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.4)' :
-                                          item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.4)' :
-                                          item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.4)' : undefined
-                            }}
-                          >
-                            {item.badge}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                  )}
-                   {type === 'sku' && <TableCell>{item.category}</TableCell>}
-                   {type === 'sku' && <TableCell>{item.subCategory}</TableCell>}
-                   {type === 'sku' && <TableCell>{item.class}</TableCell>}
-                   {type === 'category' && <TableCell className="font-medium">{item.category}</TableCell>}
-                   {type === 'subcategory' && <TableCell className="font-medium">{item.subCategory}</TableCell>}
-                   {type === 'class' && <TableCell className="font-medium">{item.class}</TableCell>}
-                   {type === 'subclass' && <TableCell>{item.subClass || item.class}</TableCell>}
-                   <TableCell className="text-right">{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
-                   <TableCell className="text-sm text-right">{item.salesVelocity || "0 units/day"}</TableCell>
-                   <TableCell className="text-right">{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
-                   <TableCell className="text-right">{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
-                   <TableCell className="text-right">{renderTrendCell(item.roas, (val) => `${val.toFixed(2)}x`)}</TableCell>
-                   <TableCell className="text-right">{item.acos ? renderTrendCell(item.acos, formatPercentage) : <span className="text-muted-foreground">-</span>}</TableCell>
+                      </TableCell>
+                    )}
+                     {type === 'sku' && <TableCell>{item.category}</TableCell>}
+                     {type === 'sku' && <TableCell>{item.subCategory}</TableCell>}
+                     {type === 'sku' && <TableCell>{item.class}</TableCell>}
+                     {type === 'category' && <TableCell className="font-medium">{item.category}</TableCell>}
+                     {type === 'subcategory' && <TableCell className="font-medium">{item.subCategory}</TableCell>}
+                     {type === 'class' && <TableCell className="font-medium">{item.class}</TableCell>}
+                     {type === 'subclass' && <TableCell>{item.subClass || item.class}</TableCell>}
+                     <TableCell className="text-right">{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
+                     <TableCell className="text-sm text-right">{item.salesVelocity || "0 units/day"}</TableCell>
+                     <TableCell className="text-right">{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
+                     <TableCell className="text-right">{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
+                     <TableCell className="text-right">{renderTrendCell(item.roas, (val) => `${val.toFixed(2)}x`)}</TableCell>
+                     <TableCell className="text-right">{item.acos ? renderTrendCell(item.acos, formatPercentage) : <span className="text-muted-foreground">-</span>}</TableCell>
                    <TableCell className="text-right">{renderTrendCell(item.tacos, formatPercentage)}</TableCell>
                    <TableCell className="text-sm">{item.issues || "-"}</TableCell>
                    <TableCell className="text-sm text-right">{item.stock || "-"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </div>
 
         {/* Pagination */}

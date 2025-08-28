@@ -35,15 +35,23 @@ interface SearchAndFiltersProps {
   }) => void;
   className?: string;
   dashboardData?: any; // Add dashboard data for PDF generation
+  currentFilters?: {
+    categories: string[];
+    subCategories: string[];
+    productTypes: string[];
+    currency?: string[];
+    dateRange?: { from: Date; to?: Date };
+    search?: string;
+  };
 }
 
-export function SearchAndFilters({ onSearchChange, onFiltersChange, className, dashboardData }: SearchAndFiltersProps) {
-  const [searchValue, setSearchValue] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>([]);
-  const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>([]);
-  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null); // Remove hardcoded default
-  const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>();
+export function SearchAndFilters({ onSearchChange, onFiltersChange, className, dashboardData, currentFilters }: SearchAndFiltersProps) {
+  const [searchValue, setSearchValue] = useState(currentFilters?.search || '');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(currentFilters?.categories || []);
+  const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>(currentFilters?.subCategories || []);
+  const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>(currentFilters?.productTypes || []);
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(currentFilters?.currency?.[0] || null);
+  const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>(currentFilters?.dateRange);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   
   // Filter options state
@@ -72,6 +80,18 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     
     loadFilterOptions();
   }, []);
+
+  // Sync internal state with currentFilters prop changes
+  useEffect(() => {
+    if (currentFilters) {
+      setSearchValue(currentFilters.search || '');
+      setSelectedCategories(currentFilters.categories || []);
+      setSelectedSubCategories(currentFilters.subCategories || []);
+      setSelectedProductTypes(currentFilters.productTypes || []);
+      setSelectedCurrency(currentFilters.currency?.[0] || null);
+      setDateRange(currentFilters.dateRange);
+    }
+  }, [currentFilters]);
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);

@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartDataPoint } from "@/types";
-import { Calendar, CalendarDays } from "lucide-react";
+import { Calendar, CalendarDays, BarChart3 } from "lucide-react";
 
 interface TacosRoasChartProps {
   data: ChartDataPoint[];
@@ -22,16 +22,30 @@ export function TacosRoasChart({ data }: TacosRoasChartProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={400}>
-          <LineChart
-            data={data}
-            margin={{
-              top: 60,
-              right: 10,
-              left: 10,
-              bottom: 10,
-            }}
-          >
+        {data.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+              <BarChart3 className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-semibold text-muted-foreground mb-2">No Chart Data Available</h3>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+              No chart data found for the currently applied filters.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Try adjusting your search criteria or filters to see results.
+            </p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={400}>
+            <LineChart
+              data={data}
+              margin={{
+                top: 60,
+                right: 10,
+                left: 10,
+                bottom: 10,
+              }}
+            >
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
             <XAxis 
               dataKey={data[0]?.date ? "date" : "week"}
@@ -97,6 +111,7 @@ export function TacosRoasChart({ data }: TacosRoasChartProps) {
             />
           </LineChart>
         </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );

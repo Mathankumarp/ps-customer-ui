@@ -12,6 +12,8 @@ import { FilterableIssuesPanel } from "@/components/panels/FilterableIssuesPanel
 import { FilterableTacosBucketsPanel } from "@/components/panels/FilterableTacosBucketsPanel";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { FloatingActionButton } from "@/components/ui/FloatingActionButton";
+import { ActiveFiltersModal } from "@/components/modals/ActiveFiltersModal";
 import { useDashboardStore } from "@/store/dashboard";
 import { dashboardApi } from "@/lib/api";
 import { generateMockSKUData, generateMockCategoryData, generateMockProductData } from "@/lib/mockData";
@@ -36,6 +38,15 @@ export function Dashboard() {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isApplyingFilter, setIsApplyingFilter] = useState(false);
+  const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const [pendingFilters, setPendingFilters] = useState({
+    categories: [] as string[],
+    subCategories: [] as string[],
+    productTypes: [] as string[],
+    currency: [] as string[],
+    search: '' as string,
+    dateRange: undefined as { from: Date; to?: Date } | undefined,
+  });
   const [activeFilters, setActiveFilters] = useState({
     categories: [] as string[],
     subCategories: [] as string[],
@@ -247,6 +258,117 @@ export function Dashboard() {
     });
   };
 
+  // Handle opening filters modal
+  const handleOpenFiltersModal = () => {
+    // Initialize pending filters with current active filters
+    setPendingFilters(activeFilters);
+    setShowFiltersModal(true);
+  };
+
+  // Handle closing filters modal
+  const handleCloseFiltersModal = () => {
+    setShowFiltersModal(false);
+  };
+
+  // Handle updating filters (apply pending changes)
+  const handleUpdateFilters = () => {
+    console.log('Applying pending filter changes');
+    
+    // Apply the pending filters
+    handleFiltersChange(pendingFilters);
+    
+    // Close the modal
+    setShowFiltersModal(false);
+    
+    // Show a toast notification
+    toast({
+      title: "Filters Updated",
+      description: "All pending filter changes have been applied",
+    });
+  };
+
+  // Handle removing individual filters (now updates pending filters)
+  const handleRemoveFilter = (filterType: keyof typeof activeFilters | 'issueFilter' | 'tacosFilter', value?: string) => {
+    console.log('Removing filter:', filterType, value);
+    
+    let updatedPendingFilters = { ...pendingFilters };
+    let updatedActiveFilter = activeFilter;
+    
+    switch (filterType) {
+      case 'search':
+        updatedPendingFilters.search = '';
+        break;
+      case 'dateRange':
+        updatedPendingFilters.dateRange = undefined;
+        break;
+      case 'categories':
+        if (value) {
+          // Remove specific category value
+          updatedPendingFilters.categories = updatedPendingFilters.categories.filter(cat => cat !== value);
+        } else {
+          // Remove entire categories filter
+          updatedPendingFilters.categories = [];
+        }
+        break;
+      case 'subCategories':
+        if (value) {
+          // Remove specific sub-category value
+          updatedPendingFilters.subCategories = updatedPendingFilters.subCategories.filter(subCat => subCat !== value);
+        } else {
+          // Remove entire sub-categories filter
+          updatedPendingFilters.subCategories = [];
+        }
+        break;
+      case 'productTypes':
+        if (value) {
+          // Remove specific product type value
+          updatedPendingFilters.productTypes = updatedPendingFilters.productTypes.filter(type => type !== value);
+        } else {
+          // Remove entire product types filter
+          updatedPendingFilters.productTypes = [];
+        }
+        break;
+      case 'currency':
+        if (value) {
+          // Remove specific currency value
+          updatedPendingFilters.currency = updatedPendingFilters.currency.filter(curr => curr !== value);
+        } else {
+          // Remove entire currency filter
+          updatedPendingFilters.currency = [];
+        }
+        break;
+      case 'issueFilter':
+        updatedActiveFilter = null;
+        break;
+      case 'tacosFilter':
+        updatedActiveFilter = null;
+        break;
+      default:
+        break;
+    }
+    
+    // Update pending filters
+    setPendingFilters(updatedPendingFilters);
+    
+    // Check if this was the last active filter and automatically apply if so
+    const hasAnyActiveFilters = Object.values(updatedPendingFilters).some(value => 
+      Array.isArray(value) ? value.length > 0 : !!value
+    ) || updatedActiveFilter;
+    
+    if (!hasAnyActiveFilters) {
+      // If no filters are active, automatically apply the cleared filters
+      console.log('Last filter removed, automatically applying cleared filters');
+      handleFiltersChange(updatedPendingFilters);
+    }
+    
+    // Show a toast notification
+    const action = value ? `value "${value}" from` : 'entire';
+    toast({
+      title: "Filter Removed",
+      description: `${action} ${filterType} filter has been removed from pending changes`,
+    });
+  };
+
   const handleFiltersChange = async (filters: {
     categories: string[];
     subCategories: string[];
@@ -450,6 +572,17 @@ export function Dashboard() {
                 onSearchChange={handleSearchChange}
                 onFiltersChange={handleFiltersChange}
                 dashboardData={data}
+                currentFilters={{
+                  ...activeFilters,
+                  ...pendingFilters,
+                  // Merge pending filters with active filters to show current state
+                  categories: pendingFilters.categories.length > 0 ? pendingFilters.categories : activeFilters.categories,
+                  subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : activeFilters.subCategories,
+                  productTypes: pendingFilters.productTypes.length > 0 ? pendingFilters.productTypes : activeFilters.productTypes,
+                  currency: pendingFilters.currency.length > 0 ? pendingFilters.currency : activeFilters.currency,
+                  dateRange: pendingFilters.dateRange || activeFilters.dateRange,
+                  search: pendingFilters.search || activeFilters.search,
+                }}
               />
             </div>
 
@@ -464,21 +597,33 @@ export function Dashboard() {
                       Metrics Overview
                     </h2>
                   </div>
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                    {data.metrics.map((metric, index) => {
-                      const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
-                        ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
-                      
-                      return (
-                        <MetricCard 
-                          key={metric.title} 
-                          metric={metric} 
-                          icon={metricIcons[index]}
-                          variant={variants[index] || 'revenue'}
-                        />
-                      );
-                    })}
-                  </div>
+                  {data.metrics && data.metrics.length > 0 ? (
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                      {data.metrics.map((metric, index) => {
+                        const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
+                          ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
+                        
+                        return (
+                          <MetricCard 
+                            key={metric.title} 
+                            metric={metric} 
+                            icon={metricIcons[index]}
+                            variant={variants[index] || 'revenue'}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 bg-gradient-to-br from-card to-card/80 rounded-xl border border-border/50">
+                      <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                        <BarChart3 className="w-8 h-8 text-muted-foreground" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-muted-foreground mb-2">No Metrics Data Available</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                        No metrics data found for the currently applied filters.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* 2. Product Type Metrics */}
@@ -613,6 +758,52 @@ export function Dashboard() {
           </div>
         )}
       </main>
+
+      {/* Floating Action Button */}
+      <FloatingActionButton
+        onClick={handleOpenFiltersModal}
+        className="right-4 bottom-8"
+        hasActiveFilters={
+          !!activeFilters.search ||
+          !!activeFilters.dateRange ||
+          activeFilters.categories.length > 0 ||
+          activeFilters.subCategories.length > 0 ||
+          activeFilters.productTypes.length > 0 ||
+          activeFilters.currency.length > 0 ||
+          !!activeFilter
+        }
+      />
+
+      {/* Active Filters Modal */}
+      <ActiveFiltersModal
+        isOpen={showFiltersModal}
+        onClose={handleCloseFiltersModal}
+        filters={{
+          sku: pendingFilters.search ? [pendingFilters.search] : undefined,
+          dateRange: pendingFilters.dateRange ? {
+            from: pendingFilters.dateRange.from.toISOString().split('T')[0],
+            to: pendingFilters.dateRange.to?.toISOString().split('T')[0] || pendingFilters.dateRange.from.toISOString().split('T')[0]
+          } : undefined,
+          categories: pendingFilters.categories.length > 0 ? pendingFilters.categories : undefined,
+          subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : undefined,
+          productTypes: pendingFilters.productTypes.length > 0 ? pendingFilters.productTypes : undefined,
+          currency: pendingFilters.currency.length > 0 ? pendingFilters.currency : undefined,
+          issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
+          tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined,
+        }}
+        onRemoveFilter={(filterType, value) => {
+          // Map 'sku' to 'search' for the Dashboard component
+          if (filterType === 'sku') {
+            handleRemoveFilter('search', value);
+          } else {
+            handleRemoveFilter(filterType, value);
+          }
+        }}
+        onUpdateFilters={handleUpdateFilters}
+        hasPendingChanges={
+          JSON.stringify(pendingFilters) !== JSON.stringify(activeFilters)
+        }
+      />
     </div>
   );
 }

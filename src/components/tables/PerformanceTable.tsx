@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProductPerformance } from "@/types";
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PerformanceTableProps {
@@ -37,8 +37,22 @@ export function PerformanceTable({ data, title }: PerformanceTableProps) {
         </h2>
       </div>
       
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {sortedData.map((product, index) => (
+      {sortedData.length === 0 ? (
+        <div className="text-center py-16">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+            <Package className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-semibold text-muted-foreground mb-2">No Product Data Available</h3>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+            No product performance data found for the currently applied filters.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Try adjusting your search criteria or filters to see results.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {sortedData.map((product, index) => (
           <Card key={product.productType} className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border shadow-card hover:shadow-lg transition-all duration-300">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
@@ -131,7 +145,8 @@ export function PerformanceTable({ data, title }: PerformanceTableProps) {
             </CardContent>
           </Card>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
