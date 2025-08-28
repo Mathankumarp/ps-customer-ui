@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight, X } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight, X, Copy } from "lucide-react";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { cn, getBadgeVariant, getColorByTACOS } from "@/lib/utils";
 import { SKUPerformanceData, CategoryPerformanceData } from "@/types/skuPerformance";
@@ -77,6 +77,8 @@ export function EnhancedPerformanceTable({
   const [sortBy, setSortBy] = useState("revenue-desc");
   const [sortField, setSortField] = useState<string>("revenue");
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [lastClickTime, setLastClickTime] = useState<number>(0);
+  const [copiedSku, setCopiedSku] = useState<string | null>(null);
 
   // Handle date range change without auto-movement
   const handleDateRangeChange = (newRange: 'Month' | 'Week' | 'Day') => {
@@ -96,6 +98,41 @@ export function EnhancedPerformanceTable({
     } else {
       setSortField(field);
       setSortDirection('desc');
+    }
+  };
+
+  // Handle SKU double click for search
+  const handleSkuDoubleClick = (sku: string) => {
+    if (onSkuClick) {
+      onSkuClick(sku);
+    }
+  };
+
+  // Handle SKU single click (for double click detection)
+  const handleSkuClick = (sku: string) => {
+    const currentTime = new Date().getTime();
+    const timeDiff = currentTime - lastClickTime;
+    
+    if (timeDiff < 300) { // Double click detected (within 300ms)
+      handleSkuDoubleClick(sku);
+      setLastClickTime(0); // Reset for next double click
+    } else {
+      setLastClickTime(currentTime);
+    }
+  };
+
+  // Handle SKU copy
+  const handleSkuCopy = async (sku: string) => {
+    try {
+      await navigator.clipboard.writeText(sku);
+      setCopiedSku(sku);
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => {
+        setCopiedSku(null);
+      }, 2000);
+    } catch (err) {
+      console.error('Failed to copy SKU:', err);
     }
   };
 
@@ -337,13 +374,25 @@ export function EnhancedPerformanceTable({
                   {type === 'sku' && (
                     <TableCell className="font-medium">
                       <div className="flex flex-col gap-1">
-                        <span 
-                          className="font-bold cursor-pointer hover:text-primary transition-colors"
-                          onClick={() => onSkuClick && onSkuClick((item as SKUPerformanceData).sku)}
-                          title="Click to search for this SKU"
-                        >
-                          {(item as SKUPerformanceData).sku}
-                        </span>
+                        <div className="flex items-center gap-2 group">
+                          <span 
+                            className="font-bold cursor-pointer hover:text-primary transition-colors select-none"
+                            onClick={() => handleSkuClick((item as SKUPerformanceData).sku)}
+                            title="Double click to search for this SKU"
+                          >
+                            {(item as SKUPerformanceData).sku}
+                          </span>
+                          <button
+                            onClick={() => handleSkuCopy((item as SKUPerformanceData).sku)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                            title="Copy SKU to clipboard"
+                          >
+                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                          </button>
+                          {copiedSku === (item as SKUPerformanceData).sku && (
+                            <span className="text-xs text-green-600 font-medium">Copied!</span>
+                          )}
+                        </div>
                         {item.badge && (
                           <Badge 
                             variant={undefined}
