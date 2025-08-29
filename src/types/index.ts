@@ -117,4 +117,6 @@ export interface DashboardData {
   subCategoryPerformanceData?: any[];
   classPerformanceData?: any[];
   subClassPerformanceData?: any[];
+  // Flag to indicate if data is live or offline
+  isLiveData?: boolean;
 }

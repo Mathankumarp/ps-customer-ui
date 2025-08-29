@@ -29,20 +29,29 @@ interface SearchAndFiltersProps {
     categories: string[];
     subCategories: string[];
     productTypes: string[];
-    currency: string[];
+    currency?: string[]; // Make currency optional since we don't want to pass it by default
     dateRange?: { from: Date; to?: Date };
+    search?: string; // Add search to the filter type
   }) => void;
   className?: string;
   dashboardData?: any; // Add dashboard data for PDF generation
+  currentFilters?: {
+    categories: string[];
+    subCategories: string[];
+    productTypes: string[];
+    currency?: string[];
+    dateRange?: { from: Date; to?: Date };
+    search?: string;
+  };
 }
 
-export function SearchAndFilters({ onSearchChange, onFiltersChange, className, dashboardData }: SearchAndFiltersProps) {
-  const [searchValue, setSearchValue] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>([]);
-  const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>([]);
-  const [selectedCurrency, setSelectedCurrency] = useState<string>('INR');
-  const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>();
+export function SearchAndFilters({ onSearchChange, onFiltersChange, className, dashboardData, currentFilters }: SearchAndFiltersProps) {
+  const [searchValue, setSearchValue] = useState(currentFilters?.search || '');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(currentFilters?.categories || []);
+  const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>(currentFilters?.subCategories || []);
+  const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>(currentFilters?.productTypes || []);
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(currentFilters?.currency?.[0] || null);
+  const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>(currentFilters?.dateRange);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   
   // Filter options state
@@ -71,6 +80,18 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     
     loadFilterOptions();
   }, []);
+
+  // Sync internal state with currentFilters prop changes
+  useEffect(() => {
+    if (currentFilters) {
+      setSearchValue(currentFilters.search || '');
+      setSelectedCategories(currentFilters.categories || []);
+      setSelectedSubCategories(currentFilters.subCategories || []);
+      setSelectedProductTypes(currentFilters.productTypes || []);
+      setSelectedCurrency(currentFilters.currency?.[0] || null);
+      setDateRange(currentFilters.dateRange);
+    }
+  }, [currentFilters]);
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
@@ -115,19 +136,18 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
         ? { from: dateRange.from, to: dateRange?.to }
         : undefined;
 
-    // First update search term, then apply filters
+    // Update search term first
     onSearchChange?.(searchValue);
     
-    // Small delay to ensure search term is updated before filters are applied
-    setTimeout(() => {
-          onFiltersChange?.({
+    // Pass search value along with filters to ensure it's included in params
+    onFiltersChange?.({
       categories: selectedCategories,
       subCategories: selectedSubCategories,
       productTypes: selectedProductTypes,
-      currency: [selectedCurrency],
+      currency: selectedCurrency ? [selectedCurrency] : [],
       dateRange: safeDateRange,
+      search: searchValue, // Include search value directly in filters
     });
-    }, 10);
   };
 
   const handleClearAll = () => {
@@ -135,7 +155,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     setSelectedCategories([]);
     setSelectedSubCategories([]);
     setSelectedProductTypes([]);
-    setSelectedCurrency('INR');
+    setSelectedCurrency(null);
     setDateRange(undefined);
     
     // Clear search and apply filters immediately
@@ -146,15 +166,17 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       productTypes: [],
       currency: [],
       dateRange: undefined,
+      search: '', // Include empty search value in filters
     });
   };
 
-  const getTotalSelectedCount = (type: 'categories' | 'subCategories' | 'productTypes' | 'currency') => {
+  const getTotalSelectedCount = (type: 'categories' | 'subCategories' | 'productTypes' | 'currency' | 'dateRange') => {
     switch (type) {
       case 'categories': return selectedCategories.length;
       case 'subCategories': return selectedSubCategories.length;
       case 'productTypes': return selectedProductTypes.length;
-      case 'currency': return selectedCurrency !== 'INR' ? 1 : 0;
+      case 'currency': return selectedCurrency ? 1 : 0;
+      case 'dateRange': return dateRange ? 1 : 0;
       default: return 0;
     }
   };
@@ -306,6 +328,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
   const DateRangePicker = () => {
     const isOpen = openFilter === 'dateRange';
     const [calendarDate, setCalendarDate] = useState<Date | undefined>();
+    const [tempDateRange, setTempDateRange] = useState<{ from: Date; to?: Date } | undefined>(dateRange);
     
     // Initialize calendar to show the first selected date or current month
     React.useEffect(() => {
@@ -313,6 +336,21 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
         setCalendarDate(dateRange.from);
       }
     }, [dateRange?.from]);
+    
+    // Update temp date range when the actual dateRange changes
+    React.useEffect(() => {
+      setTempDateRange(dateRange);
+    }, [dateRange]);
+    
+    const applyTempDateRange = () => {
+      setDateRange(tempDateRange);
+      setOpenFilter(null);
+    };
+    
+    const cancelTempDateRange = () => {
+      setTempDateRange(dateRange); // Reset to original values
+      setOpenFilter(null);
+    };
     
     return (
       <Popover open={isOpen} onOpenChange={(open) => {
@@ -322,6 +360,8 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
           if (dateRange?.from) {
             setCalendarDate(dateRange.from);
           }
+          // Reset temp date range to current values when opening
+          setTempDateRange(dateRange);
         } else {
           setOpenFilter(null);
         }
@@ -372,12 +412,12 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
             </div>
             <Calendar
               mode="range"
-              selected={dateRange}
-              onSelect={setDateRange}
+              selected={tempDateRange}
+              onSelect={setTempDateRange}
               disabled={(date) => date > new Date()}
               month={calendarDate}
               onMonthChange={setCalendarDate}
-              defaultMonth={calendarDate || (dateRange?.from) || new Date()}
+              defaultMonth={calendarDate || (tempDateRange?.from) || new Date()}
               today={undefined}
               showOutsideDays={false}
               numberOfMonths={2}
@@ -387,18 +427,15 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setDateRange(undefined)}
+                onClick={() => setTempDateRange(undefined)}
               >
                 Clear
               </Button>
               <Button
                 size="sm"
-                onClick={() => {
-                  setOpenFilter(null);
-                  handleApplyFilters();
-                }}
+                onClick={applyTempDateRange}
               >
-                Apply
+                Add to Selection
               </Button>
             </div>
           </div>
@@ -636,7 +673,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
           <FilterDropdown
             title="Currency"
             options={filterOptions.currencies}
-            selected={selectedCurrency}
+            selected={selectedCurrency || ''}
             type="currency"
           />
         </div>
