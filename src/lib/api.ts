@@ -8,7 +8,7 @@ import { isTokenExpired } from '@/lib/tokenUtils';
 
 // API Configuration - easily changeable for different environments
 const API_CONFIG = {
-  BASE_URL: 'http://localhost:5000',
+  BASE_URL: 'https://ml-engine.profitstory.ai/',
   TIMEOUT: 100000,
   RETRY_ATTEMPTS: 2,
   RETRY_DELAY: 1000,

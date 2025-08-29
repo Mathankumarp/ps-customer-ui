@@ -313,8 +313,9 @@ export function EnhancedPerformanceTable({
   );
 
   return (
-    <Card className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
-      <CardHeader className="pb-4">
+    <Card className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_8px_25px_-3px_rgba(0,0,0,0.15),0_4px_20px_-2px_rgba(0,0,0,0.1)] transition-all duration-300">
+      <CardHeader className="pb-4 relative">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-border/30 to-border/10 rounded-t-lg"></div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-1 h-8 bg-gradient-to-b from-profit-blue to-profit-purple rounded-full" />

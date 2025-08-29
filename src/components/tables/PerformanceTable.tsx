@@ -53,8 +53,9 @@ export function PerformanceTable({ data, title }: PerformanceTableProps) {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {sortedData.map((product, index) => (
-          <Card key={product.productType} className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border shadow-card hover:shadow-lg transition-all duration-300">
-            <CardHeader className="pb-4">
+          <Card key={product.productType} className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_8px_25px_-3px_rgba(0,0,0,0.15),0_4px_20px_-2px_rgba(0,0,0,0.1)] transition-all duration-300">
+            <CardHeader className="pb-4 relative">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-border/30 to-border/10 rounded-t-lg"></div>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold">{product.productType}</CardTitle>
                 <Badge 

@@ -9,7 +9,7 @@ interface AdSpendChartProps {
 
 export function AdSpendChart({ data }: AdSpendChartProps) {
   return (
-    <Card className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border-0 shadow-card hover:shadow-lg transition-all duration-300">
+    <Card className="group relative overflow-hidden bg-gradient-to-br from-card to-card/80 border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_8px_25px_-3px_rgba(0,0,0,0.15),0_4px_20px_-2px_rgba(0,0,0,0.1)] transition-all duration-300">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 rounded-lg">

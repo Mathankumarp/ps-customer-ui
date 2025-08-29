@@ -533,8 +533,11 @@ export function Dashboard() {
       <main className={cn(
         "transition-all duration-300 ease-in-out pt-8 pb-8 px-8",
         sidebarCollapsed ? "md:ml-16" : "md:ml-64",
-        "bg-gradient-to-br from-background via-background to-muted/20 min-h-[calc(100vh-3.5rem)]"
+        "bg-gradient-to-br from-background via-muted/10 to-muted/30 min-h-[calc(100vh-3.5rem)] relative"
       )}>
+        {/* Background overlay for dimmer appearance in light mode */}
+        <div className="absolute inset-0 bg-muted/5 pointer-events-none" />
+        
         {/* Dashboard Content */}
         {activeTab === 'dashboard' && (
           <>
@@ -642,7 +645,7 @@ export function Dashboard() {
                       Ad Spend vs Units Sold vs Promotion Cost
                     </h2>
                   </div>
-                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
+                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden">
                     <AdSpendChart data={data.chartData} />
                   </div>
                 </div>
@@ -655,7 +658,7 @@ export function Dashboard() {
                       TACOS & ROAS Performance
                     </h2>
                   </div>
-                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
+                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden">
                     <TacosRoasChart data={data.chartData} />
                   </div>
                 </div>
