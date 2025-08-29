@@ -12,6 +12,8 @@ import { FilterableIssuesPanel } from "@/components/panels/FilterableIssuesPanel
 import { FilterableTacosBucketsPanel } from "@/components/panels/FilterableTacosBucketsPanel";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { FloatingActionButton } from "@/components/ui/FloatingActionButton";
+import { ActiveFiltersModal } from "@/components/modals/ActiveFiltersModal";
 import { useDashboardStore } from "@/store/dashboard";
 import { dashboardApi } from "@/lib/api";
 import { generateMockSKUData, generateMockCategoryData, generateMockProductData } from "@/lib/mockData";
@@ -36,11 +38,22 @@ export function Dashboard() {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isApplyingFilter, setIsApplyingFilter] = useState(false);
+  const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const [pendingFilters, setPendingFilters] = useState({
+    categories: [] as string[],
+    subCategories: [] as string[],
+    productTypes: [] as string[],
+    currency: [] as string[],
+    search: '' as string,
+    dateRange: undefined as { from: Date; to?: Date } | undefined,
+  });
   const [activeFilters, setActiveFilters] = useState({
     categories: [] as string[],
     subCategories: [] as string[],
     productTypes: [] as string[],
-    currency: ['inr'] as string[],
+    currency: [] as string[], // Remove hardcoded currency, start with empty array
+    search: '' as string, // Add search field to activeFilters
+    dateRange: undefined as { from: Date; to?: Date } | undefined, // Add dateRange field to activeFilters
   });
   const { data, setData, isLoading, setLoading } = useDashboardStore();
   const { toast } = useToast();
@@ -120,38 +133,24 @@ export function Dashboard() {
       description: filter ? `Filtering by: ${filter}` : "Clearing filters",
     });
     
-    // Make API call with the new filter
-    try {
-      const filterParams = {
-        issueFilter: filter && !filter.includes('TACOS') && !filter.includes('tacos') && !filter.includes('%') ? filter : undefined,
-        tacosFilter: filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? filter : undefined,
+    // Use the same refreshDashboardWithFilters function to ensure SearchAndFilters state is included
+    // Create a filters object that includes the current activeFilters state
+    const combinedFilters = {
         categories: activeFilters.categories,
         subCategories: activeFilters.subCategories,
         productTypes: activeFilters.productTypes,
         currency: activeFilters.currency,
-        search: searchTerm
+      search: activeFilters.search,
+      dateRange: activeFilters.dateRange,
       };
 
-      console.log('Fetching dashboard data with filter:', filterParams);
+    console.log('Applying issues/tacos filter with combined filters:', combinedFilters);
+    console.log('Active filter:', filter);
+    console.log('Current activeFilters state:', activeFilters);
+    console.log('Filter type:', filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? 'TACOS' : 'Issue');
 
-      const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
-      setData(dashboardData);
-
-      // Show success toast
-      toast({
-        title: "Filter applied successfully",
-        description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
-      });
-    } catch (error) {
-      console.error('Failed to refresh dashboard with filter:', error);
-      toast({
-        title: "Filter failed",
-        description: "Failed to apply filter. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsApplyingFilter(false);
-    }
+    // Trigger API call with combined filters and pass the filter parameter directly
+    await refreshDashboardWithFilters(combinedFilters, filter);
   };
 
   const handleSearchChange = async (search: string) => {
@@ -166,16 +165,17 @@ export function Dashboard() {
     categories: string[];
     subCategories: string[];
     productTypes: string[];
-    currency: string[];
+    currency?: string[]; // Make currency optional
     dateRange?: { from: Date; to?: Date };
-  }) => {
+    search?: string; // Add search to the filter type
+  }, activeFilter: string | null) => {
     try {
       // Convert filters to API format
       const filterParams = {
         categories: filters.categories,
         subCategories: filters.subCategories,
         productTypes: filters.productTypes,
-        currency: filters.currency,
+        currency: filters.currency, // Pass currency as-is (undefined if not provided)
         dateRange: filters.dateRange?.from
           ? {
               startDate: format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
@@ -184,20 +184,21 @@ export function Dashboard() {
                 : format(new Date(filters.dateRange.from), "yyyy-MM-dd"),
             }
           : undefined,
-        search: searchTerm,
+        search: filters.search, // Use search value from filters instead of searchTerm state
         // Include active Issues Overview and TACOS Buckets filters
         issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
         tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined
       };
 
       console.log('Sending API request with params:', filterParams);
+      console.log('Active filter state:', activeFilter);
 
       const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
       setData(dashboardData);
 
       toast({
         title: "Search applied successfully",
-        description: !dashboardData.isLiveData ? "Using offline data" : "Live data updated",
+        description: !dashboardData.isLiveData ? "No live data available" : "Live data updated",
       });
     } catch (error) {
       console.error('Failed to refresh dashboard with filters:', error);
@@ -211,16 +212,187 @@ export function Dashboard() {
     }
   };
 
+  // Handle SKU click to automatically search for the clicked SKU
+  const handleSkuClick = (sku: string) => {
+    console.log('SKU clicked:', sku);
+    
+    // Update the search term in the SearchAndFilters component
+    setSearchTerm(sku);
+    
+    // Update activeFilters with the new search term
+    const updatedFilters = {
+      ...activeFilters,
+      search: sku
+    };
+    
+    // Apply the search automatically
+    handleFiltersChange(updatedFilters);
+    
+    // Show a toast notification
+    toast({
+      title: "SKU Search Applied",
+      description: `Automatically searching for: ${sku}`,
+    });
+  };
+
+  // Handle clearing SKU search
+  const handleClearSkuSearch = () => {
+    console.log('Clearing SKU search');
+    
+    // Clear the search term
+    setSearchTerm('');
+    
+    // Update activeFilters to remove search
+    const updatedFilters = {
+      ...activeFilters,
+      search: ''
+    };
+    
+    // Apply the cleared filters
+    handleFiltersChange(updatedFilters);
+    
+    // Show a toast notification
+    toast({
+      title: "SKU Search Cleared",
+      description: "All SKU filters have been removed",
+    });
+  };
+
+  // Handle opening filters modal
+  const handleOpenFiltersModal = () => {
+    // Initialize pending filters with current active filters
+    setPendingFilters(activeFilters);
+    setShowFiltersModal(true);
+  };
+
+  // Handle closing filters modal
+  const handleCloseFiltersModal = () => {
+    setShowFiltersModal(false);
+  };
+
+  // Handle updating filters (apply pending changes)
+  const handleUpdateFilters = () => {
+    console.log('Applying pending filter changes');
+    
+    // Apply the pending filters
+    handleFiltersChange(pendingFilters);
+    
+    // Close the modal
+    setShowFiltersModal(false);
+    
+    // Show a toast notification
+    toast({
+      title: "Filters Updated",
+      description: "All pending filter changes have been applied",
+    });
+  };
+
+  // Handle removing individual filters (now updates pending filters)
+  const handleRemoveFilter = (filterType: keyof typeof activeFilters | 'issueFilter' | 'tacosFilter', value?: string) => {
+    console.log('Removing filter:', filterType, value);
+    
+    let updatedPendingFilters = { ...pendingFilters };
+    let updatedActiveFilter = activeFilter;
+    
+    switch (filterType) {
+      case 'search':
+        updatedPendingFilters.search = '';
+        break;
+      case 'dateRange':
+        updatedPendingFilters.dateRange = undefined;
+        break;
+      case 'categories':
+        if (value) {
+          // Remove specific category value
+          updatedPendingFilters.categories = updatedPendingFilters.categories.filter(cat => cat !== value);
+        } else {
+          // Remove entire categories filter
+          updatedPendingFilters.categories = [];
+        }
+        break;
+      case 'subCategories':
+        if (value) {
+          // Remove specific sub-category value
+          updatedPendingFilters.subCategories = updatedPendingFilters.subCategories.filter(subCat => subCat !== value);
+        } else {
+          // Remove entire sub-categories filter
+          updatedPendingFilters.subCategories = [];
+        }
+        break;
+      case 'productTypes':
+        if (value) {
+          // Remove specific product type value
+          updatedPendingFilters.productTypes = updatedPendingFilters.productTypes.filter(type => type !== value);
+        } else {
+          // Remove entire product types filter
+          updatedPendingFilters.productTypes = [];
+        }
+        break;
+      case 'currency':
+        if (value) {
+          // Remove specific currency value
+          updatedPendingFilters.currency = updatedPendingFilters.currency.filter(curr => curr !== value);
+        } else {
+          // Remove entire currency filter
+          updatedPendingFilters.currency = [];
+        }
+        break;
+      case 'issueFilter':
+        updatedActiveFilter = null;
+        break;
+      case 'tacosFilter':
+        updatedActiveFilter = null;
+        break;
+      default:
+        break;
+    }
+    
+    // Update pending filters
+    setPendingFilters(updatedPendingFilters);
+    
+    // Check if this was the last active filter and automatically apply if so
+    const hasAnyActiveFilters = Object.values(updatedPendingFilters).some(value => 
+      Array.isArray(value) ? value.length > 0 : !!value
+    ) || updatedActiveFilter;
+    
+    if (!hasAnyActiveFilters) {
+      // If no filters are active, automatically apply the cleared filters
+      console.log('Last filter removed, automatically applying cleared filters');
+      handleFiltersChange(updatedPendingFilters);
+    }
+    
+    // Show a toast notification
+    const action = value ? `value "${value}" from` : 'entire';
+    toast({
+      title: "Filter Removed",
+      description: `${action} ${filterType} filter has been removed from pending changes`,
+    });
+  };
+
   const handleFiltersChange = async (filters: {
     categories: string[];
     subCategories: string[];
     productTypes: string[];
-    currency: string[];
+    currency?: string[]; // Make currency optional
     dateRange?: { from: Date; to?: Date };
+    search?: string; // Add search to the filter type
   }) => {
-    setActiveFilters(filters);
-    console.log('Filters applied:', filters);
-    console.log('Current search term:', searchTerm);
+    setActiveFilters({
+      categories: filters.categories,
+      subCategories: filters.subCategories,
+      productTypes: filters.productTypes,
+      currency: filters.currency || [], // Use empty array if currency not provided
+      search: filters.search ?? '', // Use nullish coalescing to ensure search is always a string
+      dateRange: filters.dateRange,
+    });
+    console.log('SearchAndFilters applied:', filters);
+    console.log('Search value from filters:', filters.search);
+    console.log('Current active filter state:', activeFilter);
+    console.log('Combined filter state:', {
+      ...filters,
+      activeFilter,
+      hasActiveFilter: !!activeFilter
+    });
     
     // Show applying filter toast
     setIsApplyingFilter(true);
@@ -229,17 +401,18 @@ export function Dashboard() {
       description: "Updating dashboard with selected filters",
     });
     
-    // Trigger API call with new filters and current search term
-    await refreshDashboardWithFilters(filters);
+    // Trigger API call with new filters and search value from filters
+    // The activeFilter state will be automatically included by refreshDashboardWithFilters
+    await refreshDashboardWithFilters(filters, activeFilter);
   };
 
   // Filter data based on search and filters
   const getFilteredData = (data: EnhancedPerformanceData[]) => {
     let filtered = [...data];
 
-    // Apply search filter
-    if (searchTerm) {
-      const searchTerms = searchTerm.toLowerCase().split(',').map(term => term.trim());
+    // Apply search filter using activeFilters.search
+    if (activeFilters.search) {
+      const searchTerms = activeFilters.search.toLowerCase().split(',').map(term => term.trim());
       filtered = filtered.filter(item => 
         searchTerms.some(term => 
           item.sku.toLowerCase().includes(term) ||
@@ -296,7 +469,7 @@ export function Dashboard() {
   console.log('Dashboard data:', data);
   console.log('Data metrics:', data?.metrics);
 
-  if (isLoading || !data || !data.metrics) {
+  if (isLoading || !data) {
     return (
       <div className="min-h-screen bg-background pt-14">
         <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
@@ -327,13 +500,8 @@ export function Dashboard() {
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
               <p className="mt-2 text-muted-foreground">
-                {isLoading ? 'Loading dashboard...' : 'Invalid data structure received'}
+                {isLoading ? 'Loading dashboard...' : 'No data available'}
               </p>
-              {!isLoading && data && !data.metrics && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Expected metrics property not found in API response
-                </p>
-              )}
             </div>
           </div>
         </main>
@@ -365,8 +533,11 @@ export function Dashboard() {
       <main className={cn(
         "transition-all duration-300 ease-in-out pt-8 pb-8 px-8",
         sidebarCollapsed ? "md:ml-16" : "md:ml-64",
-        "bg-gradient-to-br from-background via-background to-muted/20 min-h-[calc(100vh-3.5rem)]"
+        "bg-gradient-to-br from-background via-muted/10 to-muted/30 min-h-[calc(100vh-3.5rem)] relative"
       )}>
+        {/* Background overlay for dimmer appearance in light mode */}
+        <div className="absolute inset-0 bg-muted/5 pointer-events-none" />
+        
         {/* Dashboard Content */}
         {activeTab === 'dashboard' && (
           <>
@@ -378,134 +549,200 @@ export function Dashboard() {
               </div>
             )}
             
+            {/* Warning Message for No Live Data */}
+            {!data.isLiveData && (
+              <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center">
+                    <span className="text-yellow-800 text-xs font-bold">!</span>
+                  </div>
+                  <div>
+                    <h3 className="text-yellow-800 font-semibold">Live Data Unavailable</h3>
+                    <p className="text-yellow-700 text-sm">
+                      The dashboard is currently displaying offline data. Live data will be shown when the connection is restored.
+                    </p>
+                    <p className="text-yellow-700 text-sm mt-2">
+                      If this issue persists, please contact the support team for assistance.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             {/* Search and Filters */}
             <div className="mb-8">
               <SearchAndFilters 
                 onSearchChange={handleSearchChange}
                 onFiltersChange={handleFiltersChange}
                 dashboardData={data}
+                currentFilters={{
+                  ...activeFilters,
+                  ...pendingFilters,
+                  // Merge pending filters with active filters to show current state
+                  categories: pendingFilters.categories.length > 0 ? pendingFilters.categories : activeFilters.categories,
+                  subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : activeFilters.subCategories,
+                  productTypes: pendingFilters.productTypes.length > 0 ? pendingFilters.productTypes : activeFilters.productTypes,
+                  currency: pendingFilters.currency.length > 0 ? pendingFilters.currency : activeFilters.currency,
+                  dateRange: pendingFilters.dateRange || activeFilters.dateRange,
+                  search: pendingFilters.search || activeFilters.search,
+                }}
               />
             </div>
-        {/* 1. Metrics Overview */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-8 bg-gradient-to-b from-profit-blue to-profit-purple rounded-full" />
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Metrics Overview
-            </h2>
-          </div>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            {data.metrics.map((metric, index) => {
-              const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
-                ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
-              
-              return (
-                <MetricCard 
-                  key={metric.title} 
-                  metric={metric} 
-                  icon={metricIcons[index]}
-                  variant={variants[index] || 'revenue'}
-                />
-              );
-            })}
-          </div>
-        </div>
 
-        {/* 2. Product Type Metrics */}
-        <div className="mb-8">
-          <PerformanceTable 
-            data={data.productPerformance}
-            title="Product Type Metrics"
-          />
-        </div>
+            {/* Only show dashboard content if we have live data */}
+            {data.isLiveData ? (
+              <>
+                {/* 1. Metrics Overview */}
+                <div className="mb-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-1 h-8 bg-gradient-to-b from-profit-blue to-profit-purple rounded-full" />
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      Metrics Overview
+                    </h2>
+                  </div>
+                  {data.metrics && data.metrics.length > 0 ? (
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                      {data.metrics.map((metric, index) => {
+                        const variants: Array<'revenue' | 'units' | 'spend' | 'roas' | 'tacos' | 'profit'> = 
+                          ['revenue', 'units', 'spend', 'roas', 'tacos', 'profit'];
+                        
+                        return (
+                          <MetricCard 
+                            key={metric.title} 
+                            metric={metric} 
+                            icon={metricIcons[index]}
+                            variant={variants[index] || 'revenue'}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 bg-gradient-to-br from-card to-card/80 rounded-xl border border-border/50">
+                      <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                        <BarChart3 className="w-8 h-8 text-muted-foreground" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-muted-foreground mb-2">No Metrics Data Available</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                        No metrics data found for the currently applied filters.
+                      </p>
+                    </div>
+                  )}
+                </div>
 
-        {/* 3. Ad Spend vs Units Sold vs Promotion Cost */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-8 bg-gradient-to-b from-profit-orange to-profit-red rounded-full" />
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Ad Spend vs Units Sold vs Promotion Cost
-            </h2>
-          </div>
-          <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
-            <AdSpendChart data={data.chartData} />
-          </div>
-        </div>
+                {/* 2. Product Type Metrics */}
+                <div className="mb-8">
+                  <PerformanceTable 
+                    data={data.productPerformance}
+                    title="Product Type Metrics"
+                  />
+                </div>
 
-        {/* 4. TACOS & ROAS Performance */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-8 bg-gradient-to-b from-profit-green to-profit-blue rounded-full" />
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              TACOS & ROAS Performance
-            </h2>
-          </div>
-          <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border-0 shadow-card overflow-hidden">
-            <TacosRoasChart data={data.chartData} />
-          </div>
-        </div>
+                {/* 3. Ad Spend vs Units Sold vs Promotion Cost */}
+                <div className="mb-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-1 h-8 bg-gradient-to-b from-profit-orange to-profit-red rounded-full" />
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      Ad Spend vs Units Sold vs Promotion Cost
+                    </h2>
+                  </div>
+                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden">
+                    <AdSpendChart data={data.chartData} />
+                  </div>
+                </div>
 
-        {/* 5. Issues Overview & 6. TACOS Buckets */}
-        <div className="grid gap-8 lg:grid-cols-2 mb-10">
-          <FilterableIssuesPanel 
-            issues={data.issues} 
-            onFilterChange={handleFilterChange}
-          />
-          <FilterableTacosBucketsPanel 
-            buckets={data.tacosBuckets}
-            onFilterChange={handleFilterChange}
-          />
-        </div>
+                {/* 4. TACOS & ROAS Performance */}
+                <div className="mb-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-1 h-8 bg-gradient-to-b from-profit-green to-profit-blue rounded-full" />
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      TACOS & ROAS Performance
+                    </h2>
+                  </div>
+                  <div className="bg-gradient-to-br from-card to-card/80 rounded-xl border border-border/20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden">
+                    <TacosRoasChart data={data.chartData} />
+                  </div>
+                </div>
 
-        {/* 7. SKU Level Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.skuPerformance || []}
-            type="sku"
-            title="SKU Level Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 5. Issues Overview & 6. TACOS Buckets */}
+                <div className="grid gap-8 lg:grid-cols-2 mb-10">
+                  <FilterableIssuesPanel 
+                    issues={data.issues} 
+                    onFilterChange={handleFilterChange}
+                  />
+                  <FilterableTacosBucketsPanel 
+                    buckets={data.tacosBuckets}
+                    onFilterChange={handleFilterChange}
+                  />
+                </div>
 
-        {/* 8. By Category Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.categoryPerformanceData || []}
-            type="category"
-            title="By Category Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 7. SKU Level Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.skuPerformance || []}
+                    type="sku"
+                    title="SKU Level Performance"
+                    showDateFilter={true}
+                    onSkuClick={handleSkuClick}
+                    onClearSkuSearch={handleClearSkuSearch}
+                    isSkuSearchActive={!!activeFilters.search}
+                  />
+                </div>
 
-        {/* 9. By Sub Category Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.subCategoryPerformanceData || []}
-            type="subcategory"
-            title="By Sub Category Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 8. By Category Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.categoryPerformanceData || []}
+                    type="category"
+                    title="By Category Performance"
+                    showDateFilter={true}
+                  />
+                </div>
 
-        {/* 10. Class Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.classPerformanceData || []}
-            type="class"
-            title="Class Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 9. By Sub Category Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.subCategoryPerformanceData || []}
+                    type="subcategory"
+                    title="By Sub Category Performance"
+                    showDateFilter={true}
+                  />
+                </div>
 
-        {/* 11. By Sub Class Performance */}
-        <div className="mb-10">
-          <EnhancedPerformanceTable 
-            data={data.subClassPerformanceData || []}
-            type="subclass"
-            title="By Sub Class Performance"
-            showDateFilter={true}
-          />
-        </div>
+                {/* 10. Class Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.classPerformanceData || []}
+                    type="class"
+                    title="Class Performance"
+                    showDateFilter={true}
+                  />
+                </div>
+
+                {/* 11. By Sub Class Performance */}
+                <div className="mb-10">
+                  <EnhancedPerformanceTable 
+                    data={data.subClassPerformanceData || []}
+                    type="subclass"
+                    title="By Sub Class Performance"
+                    showDateFilter={true}
+                  />
+                </div>
+              </>
+            ) : (
+              /* Empty state when no live data */
+              <div className="text-center py-16">
+                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                  <BarChart3 className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-muted-foreground mb-2">Dashboard Unavailable</h3>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+                  Live dashboard data is currently unavailable. Please check your connection and try again later.
+                </p>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  If this issue persists, please contact the support team for assistance.
+                </p>
+              </div>
+            )}
           </>
         )}
 
@@ -524,6 +761,52 @@ export function Dashboard() {
           </div>
         )}
       </main>
+
+      {/* Floating Action Button */}
+      <FloatingActionButton
+        onClick={handleOpenFiltersModal}
+        className="right-4 bottom-8"
+        hasActiveFilters={
+          !!activeFilters.search ||
+          !!activeFilters.dateRange ||
+          activeFilters.categories.length > 0 ||
+          activeFilters.subCategories.length > 0 ||
+          activeFilters.productTypes.length > 0 ||
+          activeFilters.currency.length > 0 ||
+          !!activeFilter
+        }
+      />
+
+      {/* Active Filters Modal */}
+      <ActiveFiltersModal
+        isOpen={showFiltersModal}
+        onClose={handleCloseFiltersModal}
+        filters={{
+          sku: pendingFilters.search ? [pendingFilters.search] : undefined,
+          dateRange: pendingFilters.dateRange ? {
+            from: pendingFilters.dateRange.from.toISOString().split('T')[0],
+            to: pendingFilters.dateRange.to?.toISOString().split('T')[0] || pendingFilters.dateRange.from.toISOString().split('T')[0]
+          } : undefined,
+          categories: pendingFilters.categories.length > 0 ? pendingFilters.categories : undefined,
+          subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : undefined,
+          productTypes: pendingFilters.productTypes.length > 0 ? pendingFilters.productTypes : undefined,
+          currency: pendingFilters.currency.length > 0 ? pendingFilters.currency : undefined,
+          issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
+          tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined,
+        }}
+        onRemoveFilter={(filterType, value) => {
+          // Map 'sku' to 'search' for the Dashboard component
+          if (filterType === 'sku') {
+            handleRemoveFilter('search', value);
+          } else {
+            handleRemoveFilter(filterType, value);
+          }
+        }}
+        onUpdateFilters={handleUpdateFilters}
+        hasPendingChanges={
+          JSON.stringify(pendingFilters) !== JSON.stringify(activeFilters)
+        }
+      />
     </div>
   );
 }

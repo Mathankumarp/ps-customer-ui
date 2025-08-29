@@ -15,23 +15,23 @@ export function MetricCard({ metric, icon, variant = 'revenue' }: MetricCardProp
   
   // Different hover effects for each card variant
   const getCardStyles = () => {
-    const baseStyles = "group relative overflow-hidden border-0 transition-all duration-300";
+    const baseStyles = "group relative overflow-hidden border border-border/20 transition-all duration-300";
     
     switch (variant) {
       case 'revenue':
-        return `${baseStyles} bg-gradient-to-br from-card to-card/80 shadow-card hover:shadow-[0_20px_40px_-10px_hsl(var(--profit-blue)/0.3)] hover:-translate-y-2 hover:scale-[1.02]`;
+        return `${baseStyles} bg-gradient-to-br from-card to-card/80 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(var(--profit-blue)/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-2 hover:scale-[1.02]`;
       case 'units':
-        return `${baseStyles} bg-gradient-to-br from-card to-emerald-50/30 shadow-card hover:shadow-[0_20px_40px_-10px_hsl(142_76%_36%/0.3)] hover:-translate-y-2 hover:scale-[1.02]`;
+        return `${baseStyles} bg-gradient-to-br from-card to-emerald-50/30 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(142_76%_36%/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-2 hover:scale-[1.02]`;
       case 'spend':
-        return `${baseStyles} bg-gradient-to-br from-card to-orange-50/30 shadow-card hover:shadow-[0_20px_40px_-10px_hsl(25_95%_53%/0.3)] hover:-translate-y-2 hover:scale-[1.02]`;
+        return `${baseStyles} bg-gradient-to-br from-card to-orange-50/30 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(25_95%_53%/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-2 hover:scale-[1.02]`;
       case 'roas':
-        return `${baseStyles} bg-gradient-to-br from-card to-purple-50/30 shadow-card hover:shadow-[0_20px_40px_-10px_hsl(262_83%_58%/0.3)] hover:-translate-y-2 hover:scale-[1.02]`;
+        return `${baseStyles} bg-gradient-to-br from-card to-purple-50/30 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(262_83%_58%/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-2 hover:scale-[1.02]`;
       case 'tacos':
-        return `${baseStyles} bg-gradient-to-br from-card to-yellow-50/30 shadow-card hover:shadow-[0_20px_40px_-10px_hsl(48_96%_53%/0.3)] hover:-translate-y-2 hover:scale-[1.02]`;
+        return `${baseStyles} bg-gradient-to-br from-card to-yellow-50/30 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(48_96%_53%/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-2 hover:scale-[1.02]`;
       case 'profit':
-        return `${baseStyles} bg-gradient-to-br from-card to-indigo-50/30 shadow-card hover:shadow-[0_20px_40px_-10px_hsl(217_91%_60%/0.3)] hover:-translate-y-2 hover:scale-[1.02]`;
+        return `${baseStyles} bg-gradient-to-br from-card to-indigo-50/30 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(217_91%_60%/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-2 hover:scale-[1.02]`;
       default:
-        return `${baseStyles} bg-gradient-to-br from-card to-card/80 shadow-card hover:shadow-premium hover:-translate-y-1`;
+        return `${baseStyles} bg-gradient-to-br from-card to-card/80 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1),0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-[0_20px_40px_-10px_hsl(var(--profit-blue)/0.3),0_4px_20px_-2px_rgba(0,0,0,0.15)] hover:-translate-y-1`;
     }
   };
   
@@ -59,6 +59,7 @@ export function MetricCard({ metric, icon, variant = 'revenue' }: MetricCardProp
       <div className={cn("absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 transition-opacity duration-300", `bg-gradient-to-br ${getHoverGradient()}`)} />
       
       <CardHeader className="relative pb-2">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-border/30 to-border/10 rounded-t-lg"></div>
         <div className="flex items-center gap-2">
           {icon && (
             <div className="text-muted-foreground/60 group-hover:text-profit-blue transition-colors">
