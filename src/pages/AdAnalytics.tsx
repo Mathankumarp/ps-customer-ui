@@ -233,6 +233,37 @@ export function AdAnalytics() {
     }
   };
 
+  // Test sorting function
+  const testSorting = () => {
+    console.log('=== TESTING SORTING FUNCTION ===');
+    
+    const testData = [
+      { acos: 'Month C12.5% L10.2%\nWeek C15.1% L12.8%' },
+      { acos: 'Month C8.2% L7.5%\nWeek C9.1% L8.8%' },
+      { acos: 'Month C20.1% L18.5%\nWeek C22.3% L19.2%' }
+    ];
+    
+    console.log('Test data:', testData);
+    
+    // Test ascending sort
+    const ascending = [...testData].sort((a, b) => {
+      const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+      const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+      return aNum - bNum;
+    });
+    
+    console.log('Ascending sort result:', ascending);
+    
+    // Test descending sort
+    const descending = [...testData].sort((a, b) => {
+      const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+      const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+      return bNum - aNum;
+    });
+    
+    console.log('Descending sort result:', descending);
+  };
+
   // Load currencies on component mount
   useEffect(() => {
     loadDashboardCurrencies();
@@ -424,24 +455,84 @@ export function AdAnalytics() {
   const getSortedData = () => {
     if (!sortConfig) return allData;
 
+    console.log('Sorting data with config:', sortConfig);
+    console.log('Sample data for sorting:', allData.slice(0, 3));
+
     return [...allData].sort((a, b) => {
       let aValue: any = a[sortConfig.key as keyof AdAnalyticsData];
       let bValue: any = b[sortConfig.key as keyof AdAnalyticsData];
 
-      // Handle numeric values
-      if (typeof aValue === 'string' && aValue.includes('₹')) {
-        aValue = parseFloat(aValue.replace(/[₹,]/g, ''));
-        bValue = parseFloat(bValue.replace(/[₹,]/g, ''));
-      } else if (typeof aValue === 'string' && aValue.includes('%')) {
-        aValue = parseFloat(aValue.replace('%', ''));
-        bValue = parseFloat(bValue.replace('%', ''));
-      } else if (typeof aValue === 'string' && aValue.includes('x')) {
-        aValue = parseFloat(aValue.replace('x', ''));
-        bValue = parseFloat(bValue.replace('x', ''));
+      console.log(`Comparing ${sortConfig.key}:`, { aValue, bValue, direction: sortConfig.direction });
+
+      // Handle SKU column (string sorting)
+      if (sortConfig.key === 'sku') {
+        const aStr = String(aValue || '').toLowerCase();
+        const bStr = String(bValue || '').toLowerCase();
+        const result = aStr.localeCompare(bStr);
+        return sortConfig.direction === 'asc' ? result : -result;
       }
 
-      if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-      if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
+      // Handle all other columns (numeric sorting)
+      const extractNumericValue = (str: any): number => {
+        if (!str) return 0;
+        
+        const strValue = String(str);
+        console.log(`Processing string: "${strValue}"`);
+        
+        // For complex multi-line data like "Month C12.5% L10.2%\nWeek C15.1% L12.8%"
+        // Look for pattern: C followed by number
+        const cMatch = strValue.match(/C\s*([0-9,]+\.?[0-9]*)/);
+        if (cMatch) {
+          const num = parseFloat(cMatch[1].replace(/,/g, ''));
+          console.log(`Extracted C value:`, num);
+          return isNaN(num) ? 0 : num;
+        }
+        
+        // For simple percentage values like "12.5%"
+        if (strValue.includes('%')) {
+          const num = parseFloat(strValue.replace('%', ''));
+          console.log(`Extracted % value:`, num);
+          return isNaN(num) ? 0 : num;
+        }
+        
+        // For multiplier values like "2.5x"
+        if (strValue.includes('x')) {
+          const num = parseFloat(strValue.replace('x', ''));
+          console.log(`Extracted x value:`, num);
+          return isNaN(num) ? 0 : num;
+        }
+        
+        // For currency values like "₹1,250" or "$1,250"
+        if (strValue.includes('₹') || strValue.includes('$') || strValue.includes('€')) {
+          const num = parseFloat(strValue.replace(/[₹$€,]/g, ''));
+          console.log(`Extracted currency value:`, num);
+          return isNaN(num) ? 0 : num;
+        }
+        
+        // For plain numeric strings like "1,250"
+        const num = parseFloat(strValue.replace(/,/g, ''));
+        console.log(`Extracted plain numeric:`, num);
+        return isNaN(num) ? 0 : num;
+      };
+
+      const aNum = extractNumericValue(aValue);
+      const bNum = extractNumericValue(bValue);
+
+      console.log(`Final numeric values:`, { aNum, bNum });
+
+      // Numeric comparison
+      if (aNum < bNum) {
+        const result = sortConfig.direction === 'asc' ? -1 : 1;
+        console.log(`Result: ${result} (aNum < bNum)`);
+        return result;
+      }
+      if (aNum > bNum) {
+        const result = sortConfig.direction === 'asc' ? 1 : -1;
+        console.log(`Result: ${result} (aNum > bNum)`);
+        return result;
+      }
+      
+      console.log(`Result: 0 (aNum === bNum)`);
       return 0;
     });
   };
@@ -784,6 +875,14 @@ export function AdAnalytics() {
               >
                 <RefreshCw className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Refresh</span>
+              </Button>
+              
+              <Button 
+                variant="outline" 
+                onClick={testSorting}
+                className="h-10 sm:h-11 bg-yellow-500/20 text-yellow-700 border-yellow-500/30 hover:bg-yellow-500/30"
+              >
+                Test Sort
               </Button>
              </div>
            </div>

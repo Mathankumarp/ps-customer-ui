@@ -9,7 +9,8 @@ import {
   Package, 
   ArrowRight,
   Users,
-  Smartphone
+  Smartphone,
+  Target
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +24,13 @@ const quickActions = [
     color: "from-primary to-primary/80"
   },
   {
+    title: "Sales Target Dashboard", 
+    description: "Track and manage sales targets with comprehensive performance metrics",
+    route: "/sales-target",
+    icon: <Target className="h-6 w-6" />,
+    color: "from-profit-red to-profit-red/80"
+  },
+  {
     title: "Momentum Dashboard",
     description: "Track sales momentum and product performance metrics",
     route: "/dashboard",
@@ -30,11 +38,11 @@ const quickActions = [
     color: "from-profit-green to-profit-green/80"
   },
   {
-    title: "Products",
-    description: "Deep dive into individual product performance analytics",
-    route: "/sku-demo",
+    title: "Product Catalog",
+    description: "Manage your product catalog, inventory, and product information",
+    route: "/products",
     icon: <Package className="h-6 w-6" />,
-    color: "from-profit-blue to-profit-blue/80"
+    color: "from-profit-purple to-profit-purple/80"
   },
   {
     title: "Connected Apps",

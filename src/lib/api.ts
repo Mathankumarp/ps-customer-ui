@@ -526,6 +526,46 @@ export const dashboardApi = {
       throw error;
     }
   },
+
+  // Sales Target APIs
+  getSalesTargetData: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    currency?: string;
+    filters?: {
+      timePeriod?: string;
+      minRevenue?: number;
+      maxRevenue?: number;
+      minTacos?: number;
+      maxTacos?: number;
+    };
+  }) => {
+    try {
+      console.log('Fetching sales target data with params:', params);
+      
+      const queryParams = new URLSearchParams();
+      if (params?.page) queryParams.append('page', params.page.toString());
+      if (params?.limit) queryParams.append('limit', params.limit.toString());
+      if (params?.search) queryParams.append('search', params.search);
+      if (params?.currency) queryParams.append('currency', params.currency);
+      if (params?.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (value !== undefined) {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+
+      const response = await retryRequest(() => 
+        api.get(`/company-data?${queryParams.toString()}`)
+      );
+      return { ...response.data, isLiveData: true };
+    } catch (error) {
+      console.error('Failed to fetch sales target data from API, using mock data:', error);
+      throw error;
+    }
+  },
 };
 
 // Utility function to apply filters to mock data
