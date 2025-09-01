@@ -15,15 +15,7 @@ interface CampaignDetailsModalProps {
 }
 
 export function CampaignDetailsModal({ isOpen, onClose, skuTitle, campaigns, isLoading = false }: CampaignDetailsModalProps) {
-  const [expandedCampaigns, setExpandedCampaigns] = useState<Record<string, boolean>>({});
   const [expandedAdGroups, setExpandedAdGroups] = useState<Record<string, boolean>>({});
-
-  const toggleCampaign = (campaignName: string) => {
-    setExpandedCampaigns(prev => ({
-      ...prev,
-      [campaignName]: !prev[campaignName]
-    }));
-  };
 
   const toggleAdGroup = (campaignName: string) => {
     setExpandedAdGroups(prev => ({
@@ -95,24 +87,11 @@ export function CampaignDetailsModal({ isOpen, onClose, skuTitle, campaigns, isL
                       </Badge>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleCampaign(campaign.name)}
-                    className="flex items-center gap-1 text-blue-600 text-xs sm:text-sm w-full sm:w-auto justify-center sm:justify-start"
-                  >
-                    {expandedCampaigns[campaign.name] ? 'Collapse' : 'Expand'}
-                    {expandedCampaigns[campaign.name] ? (
-                      <ChevronUp className="h-3 w-3 sm:h-4 sm:w-4" />
-                    ) : (
-                      <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
-                    )}
-                  </Button>
+
                 </div>
 
-                {/* Campaign Content */}
-                {expandedCampaigns[campaign.name] && (
-                  <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+                {/* Campaign Content - Always Visible */}
+                <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
                     {/* Performance Table */}
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -202,7 +181,6 @@ export function CampaignDetailsModal({ isOpen, onClose, skuTitle, campaigns, isL
                       )}
                     </div>
                   </div>
-                )}
               </div>
             ))
           )}

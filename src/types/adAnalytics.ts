@@ -27,6 +27,7 @@ export interface AdAnalyticsData {
   class?: string;
   subClass?: string;
   productType?: string;
+  underperformer?: boolean;
 }
 
 export interface AdAnalyticsFilters {
@@ -38,6 +39,7 @@ export interface AdAnalyticsFilters {
   sku?: string;
   dateRange?: string;
   search?: string;
+  underperformer?: boolean;
 }
 
 export interface AdAnalyticsParams {
