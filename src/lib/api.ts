@@ -8,7 +8,7 @@ import { isTokenExpired } from '@/lib/tokenUtils';
 
 // API Configuration - easily changeable for different environments
 const API_CONFIG = {
-  BASE_URL: 'https://ml-engine.profitstory.ai/',
+  BASE_URL: 'http://127.0.0.1:5000/',
   TIMEOUT: 100000,
   RETRY_ATTEMPTS: 2,
   RETRY_DELAY: 1000,
@@ -458,7 +458,6 @@ export const dashboardApi = {
   getDashboardCurrency: async () => {
     try {
       const response = await retryRequest(() => api.get('/api/dashboard_currency'));
-      console.log('Dashboard currency response:', response.data);
       
       // Extract currencies from response.data array and filter out null values
       const currencies = response.data.data
@@ -500,7 +499,13 @@ export const dashboardApi = {
         api.get(`/api/customer_adanalytics?${queryParams}`)
       );
       
-      return { ...response.data.data, isLiveData: true };
+      return { 
+        ...response.data, 
+        isLiveData: true,
+        success: response.data.success,
+        message: response.data.message,
+        filters: response.data.filters || []
+      };
     } catch (error) {
       console.error('Error fetching ad analytics data:', error);
       throw error;
@@ -520,9 +525,58 @@ export const dashboardApi = {
         api.get(`/api/campaigns/${encodeURIComponent(sku)}?${queryParams}`)
       );
       
-      return { ...response.data.data, isLiveData: true };
+      return { 
+        ...response.data, isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
     } catch (error) {
       console.error('Error fetching campaign details:', error);
+      throw error;
+    }
+  },
+
+  // Sales Target APIs
+  getSalesTargetData: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    currency?: string;
+    filters?: {
+      timePeriod?: string;
+      minRevenue?: number;
+      maxRevenue?: number;
+      minTacos?: number;
+      maxTacos?: number;
+    };
+  }) => {
+    try {
+      console.log('Fetching sales target data with params:', params);
+      
+      const queryParams = new URLSearchParams();
+      if (params?.page) queryParams.append('page', params.page.toString());
+      if (params?.limit) queryParams.append('limit', params.limit.toString());
+      if (params?.search) queryParams.append('search', params.search);
+      if (params?.currency) queryParams.append('currency', params.currency);
+      if (params?.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (value !== undefined) {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+
+      const response = await retryRequest(() => 
+        api.get(`/company-data?${queryParams.toString()}`)
+      );
+        
+      return { 
+        ...response.data, isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
+    } catch (error) {
+      console.error('Failed to fetch sales target data from API, using mock data:', error);
       throw error;
     }
   },

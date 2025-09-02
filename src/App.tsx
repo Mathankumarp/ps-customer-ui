@@ -9,7 +9,9 @@ import { Login } from "./pages/Login";
 import { Home } from "./pages/Home";
 import { Dashboard } from "./pages/Dashboard";
 import SKUDemo from "./pages/SKUDemo";
+import ProductCatalog from "./pages/ProductCatalog";
 import { AdAnalytics } from "./pages/AdAnalytics";
+import { SalesTarget } from "./pages/SalesTarget";
 import { ConnectedApps } from "./pages/ConnectedApps";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuthStore } from "./store/auth";
@@ -89,10 +91,26 @@ const App = () => {
               } 
             />
             <Route 
+              path="/products" 
+              element={
+                <ProtectedRoute>
+                  <ProductCatalog />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
               path="/ad-analytics" 
               element={
                 <ProtectedRoute>
                   <AdAnalytics />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/sales-target" 
+              element={
+                <ProtectedRoute>
+                  <SalesTarget />
                 </ProtectedRoute>
               } 
             />
