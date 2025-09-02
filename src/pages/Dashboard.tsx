@@ -795,12 +795,7 @@ export function Dashboard() {
           tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined,
         }}
         onRemoveFilter={(filterType, value) => {
-          // Map 'sku' to 'search' for the Dashboard component
-          if (filterType === 'sku') {
-            handleRemoveFilter('search', value);
-          } else {
-            handleRemoveFilter(filterType, value);
-          }
+          handleRemoveFilter(filterType, value);
         }}
         onUpdateFilters={handleUpdateFilters}
         hasPendingChanges={

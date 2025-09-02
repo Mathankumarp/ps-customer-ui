@@ -27,6 +27,7 @@ export interface AdAnalyticsData {
   class?: string;
   subClass?: string;
   productType?: string;
+  underperformer?: boolean;
 }
 
 export interface AdAnalyticsFilters {
@@ -38,6 +39,7 @@ export interface AdAnalyticsFilters {
   sku?: string;
   dateRange?: string;
   search?: string;
+  underperformer?: boolean;
 }
 
 export interface AdAnalyticsParams {
@@ -58,6 +60,19 @@ export interface AdAnalyticsResponse {
   limit?: number;
   totalPages?: number;
   isLiveData?: boolean;
+  filters?: FilterData[];
+  success: boolean;
+  message: string;
+}
+
+// Filter data structure from backend
+export interface FilterData {
+  category: string;
+  sub_category: string;
+  class: string;
+  sub_class: string;
+  product_type: string;
+  sd_sku: string;
 }
 
 // Campaign Details Types

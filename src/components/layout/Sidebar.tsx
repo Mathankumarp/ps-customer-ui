@@ -1,4 +1,4 @@
-import { Home, BarChart3, Package, Settings, Users, ChevronLeft, ChevronRight, Smartphone, TrendingUp } from "lucide-react";
+import { Home, BarChart3, Package, Settings, Users, ChevronLeft, ChevronRight, Smartphone, TrendingUp, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -32,10 +32,16 @@ const sidebarItems = [
     route: '/ad-analytics'
   },
   {
-    id: 'sku-demo',
-    label: 'Products',
+    id: 'sales-target',
+    label: 'Sales Target',
+    icon: Target,
+    route: '/sales-target'
+  },
+  {
+    id: 'products',
+    label: 'Product Catalog',
     icon: Package,
-    route: '/sku-demo'
+    route: '/products'
   },
   {
     id: 'apps',
