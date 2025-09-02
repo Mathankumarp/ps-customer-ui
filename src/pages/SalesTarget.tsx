@@ -43,17 +43,29 @@ export function SalesTarget() {
   const loadDashboardCurrencies = async () => {
     try {
       const response = await dashboardApi.getDashboardCurrency();
-      setAvailableCurrencies(response.currencies || []);
-      if (response.defaultCurrency) {
-        setCurrency(response.defaultCurrency);
-        setCurrencySelected(true);
-        // Load data immediately when default currency is set
-        setTimeout(() => {
-          loadSalesTargetDataWithCurrency(response.defaultCurrency);
-        }, 0);
+      
+      if (response.currencies && response.currencies.length > 0) {
+        setAvailableCurrencies(response.currencies);
+        if (response.defaultCurrency) {
+          setCurrency(response.defaultCurrency);
+          setCurrencySelected(true);
+          // Load data immediately when default currency is set
+          setTimeout(() => {
+            loadSalesTargetDataWithCurrency(response.defaultCurrency);
+          }, 0);
+        }
+      } else {
+        // Set empty array to show "No Currency" option
+        setAvailableCurrencies([]);
+        setCurrency("");
+        setCurrencySelected(false);
       }
     } catch (error) {
       console.error('Failed to load dashboard currencies:', error);
+      // On error, set empty array to show "No Currency" option
+      setAvailableCurrencies([]);
+      setCurrency("");
+      setCurrencySelected(false);
     }
   };
 
@@ -66,6 +78,16 @@ export function SalesTarget() {
         limit: 1000,
         currency: currencyCode.toLowerCase(), 
       });
+      
+      // Check if the response was successful
+      if (!response.success) {
+        toast({
+          title: "Error loading data",
+          description: response.message || "Failed to load sales target data",
+          variant: "destructive",
+        });
+        return;
+      }
       
       // Handle nested response structure: response.data.data
       const responseData = response.data?.data || response.data || [];
@@ -101,18 +123,11 @@ export function SalesTarget() {
         });
       }
       
-      if (mappedData.length === 0) {
-        toast({
-          title: "No data found",
-          description: `No sales target data available for ${currencyCode}`,
-          variant: "default",
-        });
-      } else {
-        toast({
-          title: "Dashboard refreshed",
-          description: "Sales Target data has been updated",
-        });
-      }
+      // Show success toast with backend message
+      toast({
+        title: "Data loaded successfully",
+        description: response.message || "Sales Target data has been updated",
+      });
     } catch (error) {
       console.error('Failed to load sales target data:', error);
       toast({
@@ -272,18 +287,22 @@ export function SalesTarget() {
           </div>
           
           <div className="flex items-center gap-3">
-            {availableCurrencies.length > 0 && (
-              <Select value={currency} onValueChange={handleCurrencyChange}>
-                <SelectTrigger className="w-20">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableCurrencies.map(curr => (
+            <Select value={currency} onValueChange={handleCurrencyChange} disabled={availableCurrencies.length === 0}>
+              <SelectTrigger className="w-20">
+                <SelectValue placeholder={availableCurrencies.length === 0 ? "No Currency" : "Select"} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableCurrencies.length === 0 ? (
+                  <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                    No Currency Available
+                  </div>
+                ) : (
+                  availableCurrencies.map(curr => (
                     <SelectItem key={curr} value={curr}>{curr}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+                  ))
+                )}
+              </SelectContent>
+            </Select>
             
             <Button 
               onClick={loadSalesTargetData}

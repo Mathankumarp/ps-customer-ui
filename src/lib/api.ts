@@ -458,7 +458,6 @@ export const dashboardApi = {
   getDashboardCurrency: async () => {
     try {
       const response = await retryRequest(() => api.get('/api/dashboard_currency'));
-      console.log('Dashboard currency response:', response.data);
       
       // Extract currencies from response.data array and filter out null values
       const currencies = response.data.data
@@ -500,7 +499,10 @@ export const dashboardApi = {
         api.get(`/api/customer_adanalytics?${queryParams}`)
       );
       
-      return { ...response.data.data, isLiveData: true };
+      return { 
+        ...response.data, isLiveData: true,success: response.data.success,
+        message: response.data.message
+      };
     } catch (error) {
       console.error('Error fetching ad analytics data:', error);
       throw error;
@@ -520,7 +522,11 @@ export const dashboardApi = {
         api.get(`/api/campaigns/${encodeURIComponent(sku)}?${queryParams}`)
       );
       
-      return { ...response.data.data, isLiveData: true };
+      return { 
+        ...response.data, isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
     } catch (error) {
       console.error('Error fetching campaign details:', error);
       throw error;
@@ -560,7 +566,12 @@ export const dashboardApi = {
       const response = await retryRequest(() => 
         api.get(`/company-data?${queryParams.toString()}`)
       );
-      return { ...response.data, isLiveData: true };
+        
+      return { 
+        ...response.data, isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
     } catch (error) {
       console.error('Failed to fetch sales target data from API, using mock data:', error);
       throw error;

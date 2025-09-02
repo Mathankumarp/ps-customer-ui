@@ -11,7 +11,7 @@ import { CampaignDetailsModal } from "@/components/modals/CampaignDetailsModal";
 import { Pagination, CustomPagination } from "@/components/ui/pagination";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3, Search, X, Check, ChevronsUpDown, Info } from "lucide-react";
+import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3, Search, X, Check, ChevronsUpDown, Info, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { dashboardApi } from "@/lib/api";
@@ -60,8 +60,8 @@ export function AdAnalytics() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState('ad-analytics');
-  const [availableCurrencies, setAvailableCurrencies] = useState<string[]>(['INR', 'USD', 'EUR']);
-  const [currency, setCurrency] = useState("INR");
+  const [availableCurrencies, setAvailableCurrencies] = useState<string[]>([]);
+  const [currency, setCurrency] = useState("");
   const [currencySelected, setCurrencySelected] = useState(false);
   const [productType, setProductType] = useState("All Types");
   const [category, setCategory] = useState("All Categories");
@@ -72,6 +72,10 @@ export function AdAnalytics() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [underperformerFilter, setUnderperformerFilter] = useState<boolean | undefined>(undefined);
+
+  // Sorting state
+  const [sortBy, setSortBy] = useState<string>("");
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   // Popover open states for searchable filters
   const [productTypeOpen, setProductTypeOpen] = useState(false);
@@ -113,26 +117,129 @@ export function AdAnalytics() {
     setCurrentPage(page);
   };
 
-  // Update current page data when allData or currentPage changes
+  // Handle sorting
+  const handleSort = (column: string) => {
+    if (sortBy === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortDirection('desc');
+    }
+  };
+
+  // Sort icon component
+  const SortIcon = ({ column }: { column: string }) => {
+    if (sortBy !== column) {
+      return <ArrowUpDown className="h-4 w-4 ml-1 opacity-50" />;
+    }
+    return sortDirection === 'asc' ? 
+      <ArrowUp className="h-4 w-4 ml-1 text-primary" /> : 
+      <ArrowDown className="h-4 w-4 ml-1 text-primary" />;
+  };
+
+  // Client-side sorting function
+  const getSortedData = () => {
+    if (!sortBy) return allData;
+    
+    const dataArray = Array.isArray(allData) ? allData : [];
+    
+    return [...dataArray].sort((a, b) => {
+      let aValue: any, bValue: any;
+      
+      switch (sortBy) {
+        case 'sku':
+          aValue = a.sku || '';
+          bValue = b.sku || '';
+          return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+          
+        case 'salesVelocity':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.salesVelocity.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.salesVelocity.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'revenue':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.revenue.match(/Month C\s*[₹$]?([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.revenue.match(/Month C\s*[₹$]?([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'adSpend':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.adSpend.match(/Month C\s*[₹$]?([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.adSpend.match(/Month C\s*[₹$]?([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'acos':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.acos.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.acos.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'roas':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.roas.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.roas.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'tacos':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.tacos.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.tacos.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'convRate':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.convRate.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.convRate.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        case 'impressions':
+          // Extract numeric value from Month C part
+          aValue = parseFloat(a.impressions.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          bValue = parseFloat(b.impressions.match(/Month C\s*([0-9,]+\.?[0-9]*)/)?.[1]?.replace(/,/g, '') || '0');
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+          
+        default:
+          return 0;
+      }
+    });
+  };
+
+  // Update current page data when allData, currentPage, or sorting changes
   useEffect(() => {
+    const sortedData = getSortedData();
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
-    const pageData = allData.slice(startIndex, endIndex);
+    const pageData = sortedData.slice(startIndex, endIndex);
     setCurrentPageData(pageData);
-  }, [allData, currentPage, itemsPerPage]);
+    setTotalItems(sortedData.length);
+    setTotalPages(Math.ceil(sortedData.length / itemsPerPage));
+  }, [allData, currentPage, itemsPerPage, sortBy, sortDirection]);
 
   // Load dashboard currencies on component mount
   const loadDashboardCurrencies = async () => {
     try {
       const response = await dashboardApi.getDashboardCurrency();
-      console.log('Dashboard currency response:', response);
-      setAvailableCurrencies(response.currencies || []);
-      if (response.defaultCurrency) {
-        setCurrency(response.defaultCurrency);
-      setCurrencySelected(true);
+      
+      if (response.currencies && response.currencies.length > 0) {
+        setAvailableCurrencies(response.currencies);
+        if (response.defaultCurrency) {
+          setCurrency(response.defaultCurrency);
+          setCurrencySelected(true);
+        }
+      } else {
+        // Set empty array to show "No Currency" option
+        setAvailableCurrencies([]);
+        setCurrency("");
+        setCurrencySelected(false);
       }
     } catch (error) {
       console.error('Failed to load dashboard currencies:', error);
+      // On error, set empty array to show "No Currency" option
+      setAvailableCurrencies([]);
+      setCurrency("");
+      setCurrencySelected(false);
     }
   };
 
@@ -154,25 +261,35 @@ export function AdAnalytics() {
           sku: sku !== "All SKUs" ? sku : undefined,
           underperformer: underperformerFilter,
         }
-              });
+      });
 
-      // Store all data locally
-      setAllData(response.data || []);
+      if (!response.success) {
+        toast({
+          title: "Error loading data",
+          description: response.message || "Failed to load ad analytics data",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Store all data locally - ensure it's always an array
+      const dataArray = Array.isArray(response.data) ? response.data : [];
+      setAllData(dataArray);
       setAdAnalyticsMetrics(response.metrics || []);
-      setTotalItems(response.data?.length || 0);
+      setTotalItems(dataArray.length);
       
       // Calculate total pages based on local data
-      const calculatedTotalPages = Math.ceil((response.data?.length || 0) / itemsPerPage);
+      const calculatedTotalPages = Math.ceil(dataArray.length / itemsPerPage);
       setTotalPages(calculatedTotalPages);
       
       // Extract filter options from the data
-      if (response.data && response.data.length > 0) {
-        const uniqueProductTypes = [...new Set(response.data.map(item => item.productType).filter(Boolean))] as string[];
-        const uniqueCategories = [...new Set(response.data.map(item => item.category).filter(Boolean))] as string[];
-        const uniqueSubCategories = [...new Set(response.data.map(item => item.subCategory).filter(Boolean))] as string[];
-        const uniqueClasses = [...new Set(response.data.map(item => item.class).filter(Boolean))] as string[];
-        const uniqueSubClasses = [...new Set(response.data.map(item => item.subClass).filter(Boolean))] as string[];
-        const uniqueSkus = [...new Set(response.data.map(item => item.sku).filter(Boolean))] as string[];
+      if (dataArray.length > 0) {
+        const uniqueProductTypes = [...new Set(dataArray.map(item => item.productType).filter(Boolean))] as string[];
+        const uniqueCategories = [...new Set(dataArray.map(item => item.category).filter(Boolean))] as string[];
+        const uniqueSubCategories = [...new Set(dataArray.map(item => item.subCategory).filter(Boolean))] as string[];
+        const uniqueClasses = [...new Set(dataArray.map(item => item.class).filter(Boolean))] as string[];
+        const uniqueSubClasses = [...new Set(dataArray.map(item => item.subClass).filter(Boolean))] as string[];
+        const uniqueSkus = [...new Set(dataArray.map(item => item.sku).filter(Boolean))] as string[];
 
         setFilterOptions({
           productTypes: ['All Types', ...uniqueProductTypes],
@@ -192,10 +309,10 @@ export function AdAnalytics() {
         });
       }
        
-      // Show refresh success toast
+      // Show success toast with backend message
       toast({
-        title: "Dashboard refreshed",
-        description: "Ad Analytics data has been updated",
+        title: "Data loaded successfully",
+        description: response.message || "Ad Analytics data has been updated",
       });
     } catch (error) {
       console.error('Failed to load ad analytics data:', error);
@@ -220,7 +337,24 @@ export function AdAnalytics() {
     try {
       const response = await dashboardApi.getCampaignDetails(skuName, currency.toLowerCase());
       console.log('Campaign details response:', response);
+      
+      // Check if the response was successful
+      if (!response.success) {
+        toast({
+          title: "Error loading campaigns",
+          description: response.message || "Failed to load campaign details",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       setCampaignDetails(response.data.campaigns);
+      
+      // Show success toast with backend message
+      toast({
+        title: "Campaigns loaded",
+        description: response.message || "Campaign details loaded successfully",
+      });
     } catch (error) {
       console.error('Failed to load campaign details:', error);
       toast({
@@ -233,36 +367,36 @@ export function AdAnalytics() {
     }
   };
 
-  // Test sorting function
-  const testSorting = () => {
-    console.log('=== TESTING SORTING FUNCTION ===');
-    
-    const testData = [
-      { acos: 'Month C12.5% L10.2%\nWeek C15.1% L12.8%' },
-      { acos: 'Month C8.2% L7.5%\nWeek C9.1% L8.8%' },
-      { acos: 'Month C20.1% L18.5%\nWeek C22.3% L19.2%' }
-    ];
-    
-    console.log('Test data:', testData);
-    
-    // Test ascending sort
-    const ascending = [...testData].sort((a, b) => {
-      const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-      const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-      return aNum - bNum;
-    });
-    
-    console.log('Ascending sort result:', ascending);
-    
-    // Test descending sort
-    const descending = [...testData].sort((a, b) => {
-      const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-      const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-      return bNum - aNum;
-    });
-    
-    console.log('Descending sort result:', descending);
-  };
+  // Remove test sorting function
+  // const testSorting = () => {
+  //   console.log('=== TESTING SORTING FUNCTION ===');
+  //   
+  //   const testData = [
+  //     { acos: 'Month C12.5% L10.2%\nWeek C15.1% L12.8%' },
+  //     { acos: 'Month C8.2% L7.5%\nWeek C9.1% L8.8%' },
+  //     { acos: 'Month C20.1% L18.5%\nWeek C22.3% L19.2%' }
+  //   ];
+  //   
+  //   console.log('Test data:', testData);
+  //   
+  //   // Test ascending sort
+  //   const ascending = [...testData].sort((a, b) => {
+  //     const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+  //     const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+  //     return aNum - bNum;
+  //   });
+  //   
+  //   console.log('Ascending sort result:', ascending);
+  //   
+  //   // Test descending sort
+  //   const descending = [...testData].sort((a, b) => {
+  //     const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+  //     const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
+  //     return bNum - aNum;
+  //   });
+  //   
+  //   console.log('Descending sort result:', descending);
+  // };
 
   // Load currencies on component mount
   useEffect(() => {
@@ -438,113 +572,33 @@ export function AdAnalytics() {
     );
   };
 
-  // Sorting state and functions
-  const [sortConfig, setSortConfig] = useState<{
-    key: string;
-    direction: 'asc' | 'desc';
-  } | null>(null);
+  // Remove all sorting related code and state
+  // const [sortConfig, setSortConfig] = useState<{
+  //   key: string;
+  //   direction: 'asc' | 'desc';
+  // } | null>(null);
 
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
+  // const handleSort = (key: string) => {
+  //   let direction: 'asc' | 'desc' = 'asc';
+  //   if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+  //     direction = 'desc';
+  //   }
+  //   setSortConfig({ key, direction });
+  // };
 
-  const getSortedData = () => {
-    if (!sortConfig) return allData;
+  // const getSortedData = () => {
+  //   if (!sortConfig) return allData;
+  //   // ... rest of sorting logic removed
+  // };
 
-    console.log('Sorting data with config:', sortConfig);
-    console.log('Sample data for sorting:', allData.slice(0, 3));
-
-    return [...allData].sort((a, b) => {
-      let aValue: any = a[sortConfig.key as keyof AdAnalyticsData];
-      let bValue: any = b[sortConfig.key as keyof AdAnalyticsData];
-
-      console.log(`Comparing ${sortConfig.key}:`, { aValue, bValue, direction: sortConfig.direction });
-
-      // Handle SKU column (string sorting)
-      if (sortConfig.key === 'sku') {
-        const aStr = String(aValue || '').toLowerCase();
-        const bStr = String(bValue || '').toLowerCase();
-        const result = aStr.localeCompare(bStr);
-        return sortConfig.direction === 'asc' ? result : -result;
-      }
-
-      // Handle all other columns (numeric sorting)
-      const extractNumericValue = (str: any): number => {
-        if (!str) return 0;
-        
-        const strValue = String(str);
-        console.log(`Processing string: "${strValue}"`);
-        
-        // For complex multi-line data like "Month C12.5% L10.2%\nWeek C15.1% L12.8%"
-        // Look for pattern: C followed by number
-        const cMatch = strValue.match(/C\s*([0-9,]+\.?[0-9]*)/);
-        if (cMatch) {
-          const num = parseFloat(cMatch[1].replace(/,/g, ''));
-          console.log(`Extracted C value:`, num);
-          return isNaN(num) ? 0 : num;
-        }
-        
-        // For simple percentage values like "12.5%"
-        if (strValue.includes('%')) {
-          const num = parseFloat(strValue.replace('%', ''));
-          console.log(`Extracted % value:`, num);
-          return isNaN(num) ? 0 : num;
-        }
-        
-        // For multiplier values like "2.5x"
-        if (strValue.includes('x')) {
-          const num = parseFloat(strValue.replace('x', ''));
-          console.log(`Extracted x value:`, num);
-          return isNaN(num) ? 0 : num;
-        }
-        
-        // For currency values like "₹1,250" or "$1,250"
-        if (strValue.includes('₹') || strValue.includes('$') || strValue.includes('€')) {
-          const num = parseFloat(strValue.replace(/[₹$€,]/g, ''));
-          console.log(`Extracted currency value:`, num);
-          return isNaN(num) ? 0 : num;
-        }
-        
-        // For plain numeric strings like "1,250"
-        const num = parseFloat(strValue.replace(/,/g, ''));
-        console.log(`Extracted plain numeric:`, num);
-        return isNaN(num) ? 0 : num;
-      };
-
-      const aNum = extractNumericValue(aValue);
-      const bNum = extractNumericValue(bValue);
-
-      console.log(`Final numeric values:`, { aNum, bNum });
-
-      // Numeric comparison
-      if (aNum < bNum) {
-        const result = sortConfig.direction === 'asc' ? -1 : 1;
-        console.log(`Result: ${result} (aNum < bNum)`);
-        return result;
-      }
-      if (aNum > bNum) {
-        const result = sortConfig.direction === 'asc' ? 1 : -1;
-        console.log(`Result: ${result} (aNum > bNum)`);
-        return result;
-      }
-      
-      console.log(`Result: 0 (aNum === bNum)`);
-      return 0;
-    });
-  };
-
-  const SortIcon = ({ columnKey }: { columnKey: string }) => {
-    if (sortConfig?.key !== columnKey) {
-      return <span className="ml-1 text-muted-foreground">↕</span>;
-    }
-    return sortConfig.direction === 'asc' ? 
-      <span className="ml-1 text-primary">↑</span> : 
-      <span className="ml-1 text-primary">↓</span>;
-  };
+  // const SortIcon = ({ columnKey }: { columnKey: string }) => {
+  //   if (sortConfig?.key !== columnKey) {
+  //     return <span className="ml-1 text-muted-foreground">↕</span>;
+  //   }
+  //   return sortConfig.direction === 'asc' ? 
+  //     <span className="ml-1 text-primary">↑</span> : 
+  //     <span className="ml-1 text-primary">↓</span>;
+  // };
 
   // Create metrics with icons for display
   const adAnalyticsMetricsWithIcons: AdAnalyticsMetricWithIcon[] = adAnalyticsMetrics.map((metric, index) => {
@@ -846,18 +900,22 @@ export function AdAnalytics() {
             </div>
             
             <div className="flex items-center gap-2 sm:gap-3 mt-4 lg:mt-0">
-            {availableCurrencies.length > 0 && (
-              <Select value={currency} onValueChange={handleCurrencyChange}>
-                <SelectTrigger className="w-20 sm:w-24 h-10 sm:h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-colors duration-200">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableCurrencies.map(curr => (
+            <Select value={currency} onValueChange={handleCurrencyChange} disabled={availableCurrencies.length === 0}>
+              <SelectTrigger className="w-20 sm:w-24 h-10 sm:h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-colors duration-200">
+                <SelectValue placeholder={availableCurrencies.length === 0 ? "No Currency" : "Select"} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableCurrencies.length === 0 ? (
+                  <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                    No Currency Available
+                  </div>
+                ) : (
+                  availableCurrencies.map(curr => (
                     <SelectItem key={curr} value={curr}>{curr}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              )}
+                  ))
+                )}
+              </SelectContent>
+            </Select>
               
               <Button 
                 variant="outline" 
@@ -875,14 +933,6 @@ export function AdAnalytics() {
               >
                 <RefreshCw className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Refresh</span>
-              </Button>
-              
-              <Button 
-                variant="outline" 
-                onClick={testSorting}
-                className="h-10 sm:h-11 bg-yellow-500/20 text-yellow-700 border-yellow-500/30 hover:bg-yellow-500/30"
-              >
-                Test Sort
               </Button>
              </div>
            </div>
@@ -1332,84 +1382,84 @@ export function AdAnalytics() {
                     <TableHeader className="sticky top-0 z-10">
                       <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/80 border-b border-border/50">
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 py-3 sm:py-4 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 py-3 sm:py-4 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('sku')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             SKU Name
-                            <SortIcon columnKey="sku" />
+                            <SortIcon column="sku" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('salesVelocity')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             Sales Velocity
-                            <SortIcon columnKey="salesVelocity" />
+                            <SortIcon column="salesVelocity" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('revenue')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             Revenue
-                            <SortIcon columnKey="revenue" />
+                            <SortIcon column="revenue" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('adSpend')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             Ad Spend
-                            <SortIcon columnKey="adSpend" />
+                            <SortIcon column="adSpend" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('acos')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             ACOS
-                            <SortIcon columnKey="acos" />
+                            <SortIcon column="acos" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('roas')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             ROAS
-                            <SortIcon columnKey="roas" />
+                            <SortIcon column="roas" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('tacos')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             TACOS
-                            <SortIcon columnKey="tacos" />
+                            <SortIcon column="tacos" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('convRate')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             Conv Rate
-                            <SortIcon columnKey="convRate" />
+                            <SortIcon column="convRate" />
                           </div>
                         </TableHead>
                         <TableHead 
-                          className="whitespace-nowrap font-bold text-foreground/90 cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm bg-muted/80 backdrop-blur-sm"
+                          className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm cursor-pointer hover:bg-muted/90 transition-colors duration-200"
                           onClick={() => handleSort('impressions')}
                         >
-                          <div className="flex items-center">
+                          <div className="flex items-center justify-between">
                             Impressions
-                            <SortIcon columnKey="impressions" />
+                            <SortIcon column="impressions" />
                           </div>
                         </TableHead>
                         <TableHead className="whitespace-nowrap font-bold text-foreground/90 text-xs sm:text-sm bg-muted/80 backdrop-blur-sm">Campaigns</TableHead>
@@ -1427,7 +1477,7 @@ export function AdAnalytics() {
                           </div>
                         </TableCell>
                       </TableRow>
-                    ) : allData.length === 0 ? (
+                    ) : (Array.isArray(allData) ? allData.length : 0) === 0 ? (
                       <TableRow>
                         <TableCell colSpan={10} className="text-center py-8 sm:py-12">
                           <div className="flex flex-col items-center gap-2 sm:gap-3">
