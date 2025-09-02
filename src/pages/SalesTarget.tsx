@@ -328,12 +328,6 @@ export function SalesTarget() {
             <CardTitle className="flex items-center gap-2">
               <Target className="h-5 w-5 text-primary" />
               Recent Sales Targets
-              <Badge variant="outline" className="ml-2 text-xs">
-                {salesTargetData.length > 0 
-                  ? `${salesTargetData.length} targets for ${salesTargetData[0]?.orgCode || 'N/A'} (${currency})`
-                  : `Select currency to view targets`
-                }
-              </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>

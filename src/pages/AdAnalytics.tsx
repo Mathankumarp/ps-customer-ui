@@ -282,14 +282,17 @@ export function AdAnalytics() {
       const calculatedTotalPages = Math.ceil(dataArray.length / itemsPerPage);
       setTotalPages(calculatedTotalPages);
       
-      // Extract filter options from the data
-      if (dataArray.length > 0) {
-        const uniqueProductTypes = [...new Set(dataArray.map(item => item.productType).filter(Boolean))] as string[];
-        const uniqueCategories = [...new Set(dataArray.map(item => item.category).filter(Boolean))] as string[];
-        const uniqueSubCategories = [...new Set(dataArray.map(item => item.subCategory).filter(Boolean))] as string[];
-        const uniqueClasses = [...new Set(dataArray.map(item => item.class).filter(Boolean))] as string[];
-        const uniqueSubClasses = [...new Set(dataArray.map(item => item.subClass).filter(Boolean))] as string[];
-        const uniqueSkus = [...new Set(dataArray.map(item => item.sku).filter(Boolean))] as string[];
+      // Use filter data from backend response
+      if (response.filters && Array.isArray(response.filters)) {
+        const filterData = response.filters;
+        
+        // Extract unique values from backend filter data
+        const uniqueProductTypes = [...new Set(filterData.map(item => item.product_type).filter(Boolean))] as string[];
+        const uniqueCategories = [...new Set(filterData.map(item => item.category).filter(Boolean))] as string[];
+        const uniqueSubCategories = [...new Set(filterData.map(item => item.sub_category).filter(Boolean))] as string[];
+        const uniqueClasses = [...new Set(filterData.map(item => item.class).filter(Boolean))] as string[];
+        const uniqueSubClasses = [...new Set(filterData.map(item => item.sub_class).filter(Boolean))] as string[];
+        const uniqueSkus = [...new Set(filterData.map(item => item.sd_sku).filter(Boolean))] as string[];
 
         setFilterOptions({
           productTypes: ['All Types', ...uniqueProductTypes],
@@ -920,7 +923,7 @@ export function AdAnalytics() {
               <Button 
                 variant="outline" 
                 onClick={handleExportCSV} 
-                className="h-10 sm:h-11 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 hover:bg-primary/10 hover:text-primary-foreground transition-all duration-200 text-sm sm:text-base text-foreground"
+                className="h-10 sm:h-11 bg-card/80 backdrop-blur-sm border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/20 transition-all duration-200 text-sm sm:text-base text-muted-foreground hover:text-foreground"
               >
                 <Download className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Export CSV</span>
@@ -1367,7 +1370,7 @@ export function AdAnalytics() {
               <Button 
                 variant="outline" 
                 onClick={handleExportMatrix} 
-                className="h-10 sm:h-11 bg-background/60 backdrop-blur-sm border-primary/20 hover:border-primary/40 hover:bg-primary/10 hover:text-primary-foreground transition-all duration-200 text-sm sm:text-base w-full sm:w-auto text-foreground"
+                className="h-8 sm:h-9 bg-card/80 backdrop-blur-sm border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/20 transition-all duration-200 text-sm sm:text-base text-muted-foreground hover:text-foreground"
               >
                 <Download className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Export Matrix</span>
@@ -1386,7 +1389,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('sku')}
                         >
                           <div className="flex items-center justify-between">
-                            SKU Name
+                          SKU Name
                             <SortIcon column="sku" />
                           </div>
                         </TableHead>
@@ -1395,7 +1398,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('salesVelocity')}
                         >
                           <div className="flex items-center justify-between">
-                            Sales Velocity
+                          Sales Velocity
                             <SortIcon column="salesVelocity" />
                           </div>
                         </TableHead>
@@ -1404,7 +1407,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('revenue')}
                         >
                           <div className="flex items-center justify-between">
-                            Revenue
+                          Revenue
                             <SortIcon column="revenue" />
                           </div>
                         </TableHead>
@@ -1413,7 +1416,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('adSpend')}
                         >
                           <div className="flex items-center justify-between">
-                            Ad Spend
+                          Ad Spend
                             <SortIcon column="adSpend" />
                           </div>
                         </TableHead>
@@ -1422,7 +1425,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('acos')}
                         >
                           <div className="flex items-center justify-between">
-                            ACOS
+                          ACOS
                             <SortIcon column="acos" />
                           </div>
                         </TableHead>
@@ -1431,7 +1434,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('roas')}
                         >
                           <div className="flex items-center justify-between">
-                            ROAS
+                          ROAS
                             <SortIcon column="roas" />
                           </div>
                         </TableHead>
@@ -1440,7 +1443,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('tacos')}
                         >
                           <div className="flex items-center justify-between">
-                            TACOS
+                          TACOS
                             <SortIcon column="tacos" />
                           </div>
                         </TableHead>
@@ -1449,7 +1452,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('convRate')}
                         >
                           <div className="flex items-center justify-between">
-                            Conv Rate
+                          Conv Rate
                             <SortIcon column="convRate" />
                           </div>
                         </TableHead>
@@ -1458,7 +1461,7 @@ export function AdAnalytics() {
                           onClick={() => handleSort('impressions')}
                         >
                           <div className="flex items-center justify-between">
-                            Impressions
+                          Impressions
                             <SortIcon column="impressions" />
                           </div>
                         </TableHead>

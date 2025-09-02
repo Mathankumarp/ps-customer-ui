@@ -8,7 +8,7 @@ import { isTokenExpired } from '@/lib/tokenUtils';
 
 // API Configuration - easily changeable for different environments
 const API_CONFIG = {
-  BASE_URL: 'https://ml-engine.profitstory.ai/',
+  BASE_URL: 'http://127.0.0.1:5000/',
   TIMEOUT: 100000,
   RETRY_ATTEMPTS: 2,
   RETRY_DELAY: 1000,
@@ -500,8 +500,11 @@ export const dashboardApi = {
       );
       
       return { 
-        ...response.data, isLiveData: true,success: response.data.success,
-        message: response.data.message
+        ...response.data, 
+        isLiveData: true,
+        success: response.data.success,
+        message: response.data.message,
+        filters: response.data.filters || []
       };
     } catch (error) {
       console.error('Error fetching ad analytics data:', error);
