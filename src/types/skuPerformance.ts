@@ -23,6 +23,8 @@ export interface SKUPerformanceData {
   stock?: string;
   badge?: string;
   badgeColor?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
+  tacos_badge?: string;
+  tacos_badge_color?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
 }
 
 export interface SKUPerformanceResponse {
@@ -52,6 +54,8 @@ export interface CategoryPerformanceData {
   stock?: string;
   badge?: string;
   badgeColor?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
+  tacos_badge?: string;
+  tacos_badge_color?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
 }
 
 export interface PerformanceFilters {
