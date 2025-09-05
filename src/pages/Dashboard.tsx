@@ -36,6 +36,7 @@ export function Dashboard() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isApplyingFilter, setIsApplyingFilter] = useState(false);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
@@ -55,6 +56,17 @@ export function Dashboard() {
     search: '' as string, // Add search field to activeFilters
     dateRange: undefined as { from: Date; to?: Date } | undefined, // Add dateRange field to activeFilters
   });
+  const [filterOptions, setFilterOptions] = useState<{
+    categories: string[];
+    subCategories: string[];
+    productTypes: string[];
+    currencies: string[];
+  }>({
+    categories: [],
+    subCategories: [],
+    productTypes: [],
+    currencies: []
+  });
   const { data, setData, isLoading, setLoading } = useDashboardStore();
   const { toast } = useToast();
 
@@ -73,7 +85,40 @@ export function Dashboard() {
     const loadInitialDashboardData = async () => {
       setLoading(true);
       try {
-        const dashboardData = await dashboardApi.getDashboardData();
+        // First, ensure we have the default currency set
+        const filterOptions = await dashboardApi.getFilterOptions();
+        setFilterOptions(filterOptions);
+        console.log('📊 Filter options loaded:', filterOptions);
+        
+        // Set default currency if none is set
+        let defaultCurrency = '';
+        if (filterOptions.currencies && filterOptions.currencies.length > 0 && activeFilters.currency.length === 0) {
+          defaultCurrency = filterOptions.currencies[0];
+          console.log('💰 Setting default currency:', defaultCurrency);
+          setActiveFilters(prev => ({
+            ...prev,
+            currency: [defaultCurrency]
+          }));
+          setPendingFilters(prev => ({
+            ...prev,
+            currency: [defaultCurrency]
+          }));
+        }
+        
+        // Now load dashboard data with the currency filter
+        let dashboardData;
+        if (defaultCurrency) {
+          // Use filtered API call with default currency
+          console.log('🌐 Making API call with currency filter:', defaultCurrency);
+          dashboardData = await dashboardApi.getDashboardDataWithFilters({
+            currency: [defaultCurrency]
+          });
+        } else {
+          // Fallback to unfiltered call if no currency available
+          console.log('⚠️ No currency available, using unfiltered API call');
+          dashboardData = await dashboardApi.getDashboardData();
+        }
+        
         setData(dashboardData);
         
         // Show notification if using fallback data
@@ -100,16 +145,19 @@ export function Dashboard() {
     <Zap className="h-4 w-4" />,
     <BarChart3 className="h-4 w-4" />,
   ];
+  // Define filter arrays to properly identify filter types
+  const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
+  const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
 
   const handleFilterChange = async (filter: string | null) => {
     setActiveFilter(filter);
+    setAppliedFilter(filter); // Set applied filter immediately since this is a direct filter change
     
-    // Update URL parameters
     const newSearchParams = new URLSearchParams(searchParams);
     
     if (filter) {
       // Determine if it's an issue filter or TACOS bucket filter
-      const isTacosFilter = filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%');
+      const isTacosFilter = TACOS_FILTERS.includes(filter);
       
       if (isTacosFilter) {
         newSearchParams.set('tacosFilter', filter);
@@ -143,11 +191,11 @@ export function Dashboard() {
       search: activeFilters.search,
       dateRange: activeFilters.dateRange,
       };
-
+    console.log('Filter type:', filter && TACOS_FILTERS.includes(filter) ? 'TACOS' : 'Issue');
     console.log('Applying issues/tacos filter with combined filters:', combinedFilters);
     console.log('Active filter:', filter);
     console.log('Current activeFilters state:', activeFilters);
-    console.log('Filter type:', filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? 'TACOS' : 'Issue');
+    console.log('Filter type:', filter && TACOS_FILTERS.includes(filter) ? 'TACOS' : 'Issue');
 
     // Trigger API call with combined filters and pass the filter parameter directly
     await refreshDashboardWithFilters(combinedFilters, filter);
@@ -186,12 +234,13 @@ export function Dashboard() {
           : undefined,
         search: filters.search, // Use search value from filters instead of searchTerm state
         // Include active Issues Overview and TACOS Buckets filters
-        issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
-        tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined
+        issueFilter: activeFilter && !TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined,
+        tacosFilter: activeFilter && TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined
       };
 
-      console.log('Sending API request with params:', filterParams);
-      console.log('Active filter state:', activeFilter);
+      console.log('🌐 Sending API request with params:', filterParams);
+      console.log('💰 Currency filter being sent:', filterParams.currency);
+      console.log('🎯 Active filter state:', activeFilter);
 
       const dashboardData = await dashboardApi.getDashboardDataWithFilters(filterParams);
       setData(dashboardData);
@@ -274,6 +323,9 @@ export function Dashboard() {
   const handleUpdateFilters = () => {
     console.log('Applying pending filter changes');
     
+    // Set the applied filter to match the current active filter
+    setAppliedFilter(activeFilter);
+    
     // Apply the pending filters
     handleFiltersChange(pendingFilters);
     
@@ -288,7 +340,7 @@ export function Dashboard() {
   };
 
   // Handle removing individual filters (now updates pending filters)
-  const handleRemoveFilter = (filterType: keyof typeof activeFilters | 'issueFilter' | 'tacosFilter', value?: string) => {
+  const handleRemoveFilter = (filterType: keyof typeof activeFilters | 'issueFilter' | 'tacosFilter' | 'sku', value?: string) => {
     console.log('Removing filter:', filterType, value);
     
     let updatedPendingFilters = { ...pendingFilters };
@@ -296,6 +348,7 @@ export function Dashboard() {
     
     switch (filterType) {
       case 'search':
+      case 'sku': // Handle 'sku' as an alias for 'search'
         updatedPendingFilters.search = '';
         break;
       case 'dateRange':
@@ -330,11 +383,22 @@ export function Dashboard() {
         break;
       case 'currency':
         if (value) {
-          // Remove specific currency value
+          // Remove specific currency value, but ensure at least one remains
           updatedPendingFilters.currency = updatedPendingFilters.currency.filter(curr => curr !== value);
+          // If no currency left, set to first available option
+          if (updatedPendingFilters.currency.length === 0) {
+            // Get the first available currency from filter options
+            const firstCurrency = filterOptions?.currencies?.[0];
+            if (firstCurrency) {
+              updatedPendingFilters.currency = [firstCurrency];
+            }
+          }
         } else {
-          // Remove entire currency filter
-          updatedPendingFilters.currency = [];
+          // Don't allow removing entire currency filter - set to first available option
+          const firstCurrency = filterOptions?.currencies?.[0];
+          if (firstCurrency) {
+            updatedPendingFilters.currency = [firstCurrency];
+          }
         }
         break;
       case 'issueFilter':
@@ -350,13 +414,19 @@ export function Dashboard() {
     // Update pending filters
     setPendingFilters(updatedPendingFilters);
     
+    // Update activeFilter state if it was changed
+    if (updatedActiveFilter !== activeFilter) {
+      setActiveFilter(updatedActiveFilter);
+    }
+    
     // Check if this was the last active filter and automatically apply if so
+    // But don't auto-apply for issueFilter or tacosFilter - let user manually update
     const hasAnyActiveFilters = Object.values(updatedPendingFilters).some(value => 
       Array.isArray(value) ? value.length > 0 : !!value
     ) || updatedActiveFilter;
     
-    if (!hasAnyActiveFilters) {
-      // If no filters are active, automatically apply the cleared filters
+    if (!hasAnyActiveFilters && filterType !== 'issueFilter' && filterType !== 'tacosFilter') {
+      // If no filters are active (except for issue/tacos filters), automatically apply the cleared filters
       console.log('Last filter removed, automatically applying cleared filters');
       handleFiltersChange(updatedPendingFilters);
     }
@@ -377,13 +447,17 @@ export function Dashboard() {
     dateRange?: { from: Date; to?: Date };
     search?: string; // Add search to the filter type
   }) => {
+    console.log('🔄 handleFiltersChange called with filters:', filters);
+    console.log('💰 Currency in filters:', filters.currency);
+    console.log('📅 Date range in filters:', filters.dateRange);
+    
     setActiveFilters({
       categories: filters.categories,
       subCategories: filters.subCategories,
       productTypes: filters.productTypes,
       currency: filters.currency || [], // Use empty array if currency not provided
       search: filters.search ?? '', // Use nullish coalescing to ensure search is always a string
-      dateRange: filters.dateRange,
+      dateRange: filters.dateRange, // This can be undefined when cleared
     });
     console.log('SearchAndFilters applied:', filters);
     console.log('Search value from filters:', filters.search);
@@ -574,7 +648,9 @@ export function Dashboard() {
               <SearchAndFilters 
                 onSearchChange={handleSearchChange}
                 onFiltersChange={handleFiltersChange}
+                onClearPanelFilters={() => { setActiveFilter(null); setAppliedFilter(null); const newSearchParams = new URLSearchParams(searchParams); newSearchParams.delete("issueFilter"); newSearchParams.delete("tacosFilter"); setSearchParams(newSearchParams); }}
                 dashboardData={data}
+                filterOptions={filterOptions}
                 currentFilters={{
                   ...activeFilters,
                   ...pendingFilters,
@@ -668,10 +744,12 @@ export function Dashboard() {
                   <FilterableIssuesPanel 
                     issues={data.issues} 
                     onFilterChange={handleFilterChange}
+                    selectedFilter={activeFilter}
                   />
                   <FilterableTacosBucketsPanel 
                     buckets={data.tacosBuckets}
                     onFilterChange={handleFilterChange}
+                    selectedFilter={activeFilter}
                   />
                 </div>
 
@@ -765,7 +843,7 @@ export function Dashboard() {
       {/* Floating Action Button */}
       <FloatingActionButton
         onClick={handleOpenFiltersModal}
-        className="right-4 bottom-8"
+        className="right-4 bottom-32"
         hasActiveFilters={
           !!activeFilters.search ||
           !!activeFilters.dateRange ||
@@ -791,15 +869,16 @@ export function Dashboard() {
           subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : undefined,
           productTypes: pendingFilters.productTypes.length > 0 ? pendingFilters.productTypes : undefined,
           currency: pendingFilters.currency.length > 0 ? pendingFilters.currency : undefined,
-          issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
-          tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined,
+        issueFilter: activeFilter && !TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined,
+        tacosFilter: activeFilter && TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined,
         }}
         onRemoveFilter={(filterType, value) => {
           handleRemoveFilter(filterType, value);
         }}
         onUpdateFilters={handleUpdateFilters}
         hasPendingChanges={
-          JSON.stringify(pendingFilters) !== JSON.stringify(activeFilters)
+          JSON.stringify(pendingFilters) !== JSON.stringify(activeFilters) ||
+          activeFilter !== appliedFilter
         }
       />
     </div>

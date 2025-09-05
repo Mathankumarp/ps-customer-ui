@@ -269,28 +269,13 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
                         <Badge variant="secondary" className="text-xs">
                           {curr}
                         </Badge>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onRemoveFilter('currency', curr)}
-                          className="h-4 w-4 p-0 hover:bg-emerald-500/20 -ml-1"
-                        >
-                          <X className="h-2 w-2" />
-                        </Button>
+                        {/* No cancel button for currency - it must always be selected */}
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onRemoveFilter('currency')}
-                className="h-6 w-6 p-0 hover:bg-emerald-500/20"
-                title="Remove all currency filters"
-              >
-                <X className="h-3 w-3" />
-              </Button>
+              {/* No cancel button for currency filter */}
             </div>
           )}
 
