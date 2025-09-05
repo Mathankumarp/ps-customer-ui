@@ -145,17 +145,19 @@ export function Dashboard() {
     <Zap className="h-4 w-4" />,
     <BarChart3 className="h-4 w-4" />,
   ];
+  // Define filter arrays to properly identify filter types
+  const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
+  const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', '60+'];
 
   const handleFilterChange = async (filter: string | null) => {
     setActiveFilter(filter);
     setAppliedFilter(filter); // Set applied filter immediately since this is a direct filter change
     
-    // Update URL parameters
     const newSearchParams = new URLSearchParams(searchParams);
     
     if (filter) {
       // Determine if it's an issue filter or TACOS bucket filter
-      const isTacosFilter = filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%');
+      const isTacosFilter = TACOS_FILTERS.includes(filter);
       
       if (isTacosFilter) {
         newSearchParams.set('tacosFilter', filter);
@@ -189,11 +191,11 @@ export function Dashboard() {
       search: activeFilters.search,
       dateRange: activeFilters.dateRange,
       };
-
+    console.log('Filter type:', filter && TACOS_FILTERS.includes(filter) ? 'TACOS' : 'Issue');
     console.log('Applying issues/tacos filter with combined filters:', combinedFilters);
     console.log('Active filter:', filter);
     console.log('Current activeFilters state:', activeFilters);
-    console.log('Filter type:', filter && (filter.includes('TACOS') || filter.includes('tacos') || filter.includes('%')) ? 'TACOS' : 'Issue');
+    console.log('Filter type:', filter && TACOS_FILTERS.includes(filter) ? 'TACOS' : 'Issue');
 
     // Trigger API call with combined filters and pass the filter parameter directly
     await refreshDashboardWithFilters(combinedFilters, filter);
@@ -232,8 +234,8 @@ export function Dashboard() {
           : undefined,
         search: filters.search, // Use search value from filters instead of searchTerm state
         // Include active Issues Overview and TACOS Buckets filters
-        issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
-        tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined
+        issueFilter: activeFilter && !TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined,
+        tacosFilter: activeFilter && TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined
       };
 
       console.log('🌐 Sending API request with params:', filterParams);
@@ -866,8 +868,8 @@ export function Dashboard() {
           subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : undefined,
           productTypes: pendingFilters.productTypes.length > 0 ? pendingFilters.productTypes : undefined,
           currency: pendingFilters.currency.length > 0 ? pendingFilters.currency : undefined,
-          issueFilter: activeFilter && !activeFilter.includes('TACOS') && !activeFilter.includes('tacos') && !activeFilter.includes('%') ? activeFilter : undefined,
-          tacosFilter: activeFilter && (activeFilter.includes('TACOS') || activeFilter.includes('tacos') || activeFilter.includes('%')) ? activeFilter : undefined,
+        issueFilter: activeFilter && !TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined,
+        tacosFilter: activeFilter && TACOS_FILTERS.includes(activeFilter) ? activeFilter : undefined,
         }}
         onRemoveFilter={(filterType, value) => {
           handleRemoveFilter(filterType, value);
