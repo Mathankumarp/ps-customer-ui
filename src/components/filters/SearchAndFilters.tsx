@@ -33,6 +33,7 @@ interface SearchAndFiltersProps {
     dateRange?: { from: Date; to?: Date };
     search?: string; // Add search to the filter type
   }) => void;
+  onClearPanelFilters?: () => void;
   className?: string;
   dashboardData?: any; // Add dashboard data for PDF generation
   currentFilters?: {
@@ -51,7 +52,7 @@ interface SearchAndFiltersProps {
   };
 }
 
-export function SearchAndFilters({ onSearchChange, onFiltersChange, className, dashboardData, currentFilters, filterOptions: externalFilterOptions }: SearchAndFiltersProps) {
+export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanelFilters, className, dashboardData, currentFilters, filterOptions: externalFilterOptions }: SearchAndFiltersProps) {
   const [searchValue, setSearchValue] = useState(currentFilters?.search || '');
   const [selectedCategories, setSelectedCategories] = useState<string[]>(currentFilters?.categories || []);
   const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>(currentFilters?.subCategories || []);
@@ -105,7 +106,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     }
   }, [externalFilterOptions, selectedCurrency]);
 
-  // Sync internal state with currentFilters prop changes
+  // Sync internal state with currentFilters prop changes - but only when currentFilters actually changes
   useEffect(() => {
     if (currentFilters) {
       setSearchValue(currentFilters.search || '');
@@ -115,7 +116,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       setSelectedCurrency(currentFilters.currency?.[0] || null);
       setDateRange(currentFilters.dateRange);
     }
-  }, [currentFilters]);
+  }, [currentFilters?.categories, currentFilters?.subCategories, currentFilters?.productTypes, currentFilters?.currency, currentFilters?.dateRange, currentFilters?.search]);
 
   // Ensure currency is always selected - set to first option if none selected
   useEffect(() => {
@@ -193,6 +194,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
   };
 
   const handleClearAll = () => {
+    // Clear internal state
     setSearchValue('');
     setSelectedCategories([]);
     setSelectedSubCategories([]);
@@ -207,28 +209,45 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     // Clear date range after closing the popover to avoid conflicts
     setTimeout(() => {
       setDateRange(undefined);
+      
+      // Apply the cleared filters to Dashboard
+      const clearedFilters = {
+        categories: [],
+        subCategories: [],
+        productTypes: [],
+        currency: [defaultCurrency || ''],
+        dateRange: undefined,
+        search: '',
+      };
+      
+      // Update search term
+      onSearchChange?.('');
+      
+      // Apply cleared filters to Dashboard - this will trigger ONE API call
+      onFiltersChange?.(clearedFilters);
+      
+      // Clear panel filters (Issues and TACOS filters) - this will also clear the activeFilter state
+      // We call this AFTER onFiltersChange to ensure the panel filters are cleared
+      // but we don't need a separate API call since the filters are already cleared
+      setTimeout(() => {
+        onClearPanelFilters?.();
+      }, 50);
     }, 100);
-    
-    // Clear search and apply filters immediately
-    onSearchChange?.('');
-    onFiltersChange?.({
-      categories: [],
-      subCategories: [],
-      productTypes: [],
-      currency: defaultCurrency ? [defaultCurrency] : [],
-      dateRange: undefined,
-      search: '', // Include empty search value in filters
-    });
   };
 
-  const getTotalSelectedCount = (type: 'categories' | 'subCategories' | 'productTypes' | 'currency' | 'dateRange') => {
+  // Helper function to get total selected count for each filter type
+  const getTotalSelectedCount = (type: 'categories' | 'subCategories' | 'productTypes' | 'currency') => {
     switch (type) {
-      case 'categories': return selectedCategories.length;
-      case 'subCategories': return selectedSubCategories.length;
-      case 'productTypes': return selectedProductTypes.length;
-      case 'currency': return selectedCurrency ? 1 : 0;
-      case 'dateRange': return dateRange ? 1 : 0;
-      default: return 0;
+      case 'categories':
+        return selectedCategories.length;
+      case 'subCategories':
+        return selectedSubCategories.length;
+      case 'productTypes':
+        return selectedProductTypes.length;
+      case 'currency':
+        return selectedCurrency ? 1 : 0;
+      default:
+        return 0;
     }
   };
 
@@ -266,7 +285,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
     };
     
     const applyTempFilters = () => {
-      // Apply the temp selections to actual state
+      // Apply the temp selections to actual state - NO API CALL
       switch (type) {
         case 'categories':
           setSelectedCategories(tempSelected as string[]);
@@ -282,6 +301,9 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
           break;
       }
       setOpenFilter(null);
+      
+      // NO API call here - just update internal state
+      // User needs to click "Apply" button to trigger API call
     };
     
     const cancelTempFilters = () => {
@@ -402,6 +424,9 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, className, d
       setIsSelecting(false);
       setDateRange(tempDateRange);
       setOpenFilter(null);
+      
+      // NO API call here - just update internal state
+      // User needs to click "Apply" button to trigger API call
     }, [tempDateRange]);
     
     const cancelTempDateRange = React.useCallback(() => {

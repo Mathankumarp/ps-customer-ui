@@ -35,7 +35,7 @@ const getIssueLabel = (type: string) => {
 
 // Define which filters belong to which panel
 const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
-const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', '60+'];
+const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
 
 export function FilterableIssuesPanel({ issues, onFilterChange, selectedFilter: externalSelectedFilter }: FilterableIssuesPanelProps) {
   const [internalSelectedFilter, setInternalSelectedFilter] = useState<string | null>(null);

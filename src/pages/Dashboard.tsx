@@ -147,7 +147,7 @@ export function Dashboard() {
   ];
   // Define filter arrays to properly identify filter types
   const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
-  const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', '60+'];
+  const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
 
   const handleFilterChange = async (filter: string | null) => {
     setActiveFilter(filter);
@@ -648,6 +648,7 @@ export function Dashboard() {
               <SearchAndFilters 
                 onSearchChange={handleSearchChange}
                 onFiltersChange={handleFiltersChange}
+                onClearPanelFilters={() => { setActiveFilter(null); setAppliedFilter(null); const newSearchParams = new URLSearchParams(searchParams); newSearchParams.delete("issueFilter"); newSearchParams.delete("tacosFilter"); setSearchParams(newSearchParams); }}
                 dashboardData={data}
                 filterOptions={filterOptions}
                 currentFilters={{
