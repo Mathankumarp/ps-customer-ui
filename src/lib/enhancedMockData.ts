@@ -47,6 +47,8 @@ export interface EnhancedPerformanceData {
   stock?: number;
   badge?: string;
   badgeColor?: string;
+  tacos_badge?: string;
+  tacos_badge_color?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
 }
 
 // Helper function to get TACOS-based badge and color

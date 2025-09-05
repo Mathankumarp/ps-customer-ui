@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 interface FilterableTacosBucketsPanelProps {
   buckets: TacosBucket[];
   onFilterChange?: (filter: string | null) => void;
+  selectedFilter?: string | null;
 }
 
 const getBucketColor = (color: string) => {
@@ -22,12 +23,28 @@ const getBucketColor = (color: string) => {
   }
 };
 
-export function FilterableTacosBucketsPanel({ buckets, onFilterChange }: FilterableTacosBucketsPanelProps) {
-  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+// Define which filters belong to which panel
+const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
+const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
+
+export function FilterableTacosBucketsPanel({ buckets, onFilterChange, selectedFilter: externalSelectedFilter }: FilterableTacosBucketsPanelProps) {
+  const [internalSelectedFilter, setInternalSelectedFilter] = useState<string | null>(null);
+  
+  // Use external selectedFilter if provided, otherwise use internal state
+  const selectedFilter = externalSelectedFilter !== undefined ? externalSelectedFilter : internalSelectedFilter;
+  
+  // Show selected filter if it's a TACOS filter (based on predefined mapping)
+  const isTacosFilter = selectedFilter && TACOS_FILTERS.includes(selectedFilter);
+  const displaySelectedFilter = isTacosFilter ? selectedFilter : null;
 
   const handleFilterClick = (bucketLabel: string) => {
     const newFilter = selectedFilter === bucketLabel ? null : bucketLabel;
-    setSelectedFilter(newFilter);
+    
+    // Update internal state if using internal state
+    if (externalSelectedFilter === undefined) {
+      setInternalSelectedFilter(newFilter);
+    }
+    
     onFilterChange?.(newFilter);
   };
 
@@ -42,11 +59,11 @@ export function FilterableTacosBucketsPanel({ buckets, onFilterChange }: Filtera
               TACOS Buckets
             </CardTitle>
           </div>
-          {selectedFilter && (
+          {displaySelectedFilter && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleFilterClick(selectedFilter)}
+              onClick={() => handleFilterClick(displaySelectedFilter)}
             >
               Clear Filter
             </Button>
@@ -55,7 +72,7 @@ export function FilterableTacosBucketsPanel({ buckets, onFilterChange }: Filtera
       </CardHeader>
       <CardContent className="space-y-3">
         {buckets.map((bucket) => {
-          const isSelected = selectedFilter === bucket.label;
+          const isSelected = displaySelectedFilter === bucket.label;
           
           return (
             <div 

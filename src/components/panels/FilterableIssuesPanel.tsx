@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 interface FilterableIssuesPanelProps {
   issues: Issue[];
   onFilterChange?: (filter: string | null) => void;
+  selectedFilter?: string | null;
 }
 
 const getIssueColor = (color: string) => {
@@ -32,12 +33,28 @@ const getIssueLabel = (type: string) => {
   }
 };
 
-export function FilterableIssuesPanel({ issues, onFilterChange }: FilterableIssuesPanelProps) {
-  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+// Define which filters belong to which panel
+const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
+const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
+
+export function FilterableIssuesPanel({ issues, onFilterChange, selectedFilter: externalSelectedFilter }: FilterableIssuesPanelProps) {
+  const [internalSelectedFilter, setInternalSelectedFilter] = useState<string | null>(null);
+  
+  // Use external selectedFilter if provided, otherwise use internal state
+  const selectedFilter = externalSelectedFilter !== undefined ? externalSelectedFilter : internalSelectedFilter;
+  
+  // Show selected filter if it's an issue filter (based on predefined mapping)
+  const isIssueFilter = selectedFilter && ISSUE_FILTERS.includes(selectedFilter);
+  const displaySelectedFilter = isIssueFilter ? selectedFilter : null;
 
   const handleFilterClick = (issueType: string) => {
     const newFilter = selectedFilter === issueType ? null : issueType;
-    setSelectedFilter(newFilter);
+    
+    // Update internal state if using internal state
+    if (externalSelectedFilter === undefined) {
+      setInternalSelectedFilter(newFilter);
+    }
+    
     onFilterChange?.(newFilter);
   };
 
@@ -52,11 +69,11 @@ export function FilterableIssuesPanel({ issues, onFilterChange }: FilterableIssu
               Issues Overview
             </CardTitle>
           </div>
-          {selectedFilter && (
+          {displaySelectedFilter && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleFilterClick(selectedFilter)}
+              onClick={() => handleFilterClick(displaySelectedFilter)}
             >
               Clear Filter
             </Button>
@@ -65,7 +82,7 @@ export function FilterableIssuesPanel({ issues, onFilterChange }: FilterableIssu
       </CardHeader>
       <CardContent className="space-y-3">
         {issues.map((issue) => {
-          const isSelected = selectedFilter === issue.type;
+          const isSelected = displaySelectedFilter === issue.type;
           
           return (
             <div 
