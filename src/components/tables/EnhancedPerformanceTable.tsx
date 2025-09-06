@@ -80,6 +80,17 @@ export function EnhancedPerformanceTable({
   const [lastClickTime, setLastClickTime] = useState<number>(0);
   const [copiedSku, setCopiedSku] = useState<string | null>(null);
 
+  // Reset current page to 1 when data changes (when switching between different tables or clearing filters)
+  useEffect(() => {
+    if (onPageChange) {
+      // If external pagination is used, reset to page 1
+      onPageChange(1);
+    } else {
+      // If local pagination is used, reset to page 1
+      setCurrentPage(1);
+    }
+  }, [data, onPageChange]);
+
   // Handle date range change without auto-movement
   const handleDateRangeChange = (newRange: 'Month' | 'Week' | 'Day') => {
     setDateRange(newRange);
@@ -94,10 +105,19 @@ export function EnhancedPerformanceTable({
   // Handle column sorting
   const handleSort = (field: string) => {
     if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      // Three-state cycle: default -> asc -> desc -> default
+      if (sortDirection === 'asc') {
+        setSortDirection('desc');
+      } else if (sortDirection === 'desc') {
+        // Reset to default (no sorting)
+        setSortField('');
+        setSortDirection('asc');
+      } else {
+        setSortDirection('asc');
+      }
     } else {
       setSortField(field);
-      setSortDirection('desc');
+      setSortDirection('asc');
     }
   };
 
@@ -138,6 +158,11 @@ export function EnhancedPerformanceTable({
 
   // Sort data based on column and direction
   const sortedData = [...data].sort((a, b) => {
+    // If no sorting field is selected, return original order
+    if (!sortField) {
+      return 0;
+    }
+    
     let aValue, bValue;
     
     switch (sortField) {
@@ -170,24 +195,27 @@ export function EnhancedPerformanceTable({
         bValue = parseFloat(b.salesVelocity || "0");
         break;
       case "revenue":
-        aValue = a.revenue.current;
-        bValue = b.revenue.current;
+        aValue = typeof a.revenue.current === 'object' ? (a.revenue.current as any)?.value : a.revenue.current;
+        bValue = typeof b.revenue.current === 'object' ? (b.revenue.current as any)?.value : b.revenue.current;
         break;
       case "adSpend":
-        aValue = a.adSpend.current;
-        bValue = b.adSpend.current;
+        aValue = typeof a.adSpend.current === 'object' ? (a.adSpend.current as any)?.value : a.adSpend.current;
+        bValue = typeof b.adSpend.current === 'object' ? (b.adSpend.current as any)?.value : b.adSpend.current;
         break;
       case "roas":
-        aValue = a.roas.current;
-        bValue = b.roas.current;
+        // Handle string values like "5.1x" by extracting the number
+        aValue = typeof a.roas.current === 'string' ? parseFloat((a.roas.current as string).replace('x', '')) : a.roas.current;
+        bValue = typeof b.roas.current === 'string' ? parseFloat((b.roas.current as string).replace('x', '')) : b.roas.current;
         break;
       case "acos":
-        aValue = a.acos?.current || 0;
-        bValue = b.acos?.current || 0;
+        // Handle string values like "19.61%" by extracting the number
+        aValue = typeof a.acos?.current === 'string' ? parseFloat((a.acos.current as string).replace('%', '')) : (a.acos?.current || 0);
+        bValue = typeof b.acos?.current === 'string' ? parseFloat((b.acos.current as string).replace('%', '')) : (b.acos?.current || 0);
         break;
       case "tacos":
-        aValue = a.tacos.current;
-        bValue = b.tacos.current;
+        // Handle string values like "14.66%" by extracting the number
+        aValue = typeof a.tacos.current === 'string' ? parseFloat((a.tacos.current as string).replace('%', '')) : a.tacos.current;
+        bValue = typeof b.tacos.current === 'string' ? parseFloat((b.tacos.current as string).replace('%', '')) : b.tacos.current;
         break;
       case "stock":
         aValue = parseInt(String(a.stock || "0"));
@@ -216,6 +244,36 @@ export function EnhancedPerformanceTable({
     } else {
       setCurrentPage(page);
     }
+    
+    // Scroll to the top of this specific table when page changes
+    setTimeout(() => {
+      const tableElement = document.querySelector(`[data-table-container][data-table-type="${type}"]`);
+      if (tableElement) {
+        // Calculate if this is the last page with fewer records
+        const isLastPage = page === totalPages;
+        const recordsOnThisPage = currentData.length;
+        const isFewerRecords = recordsOnThisPage < ITEMS_PER_PAGE;
+        
+        // If it's the last page with fewer records, scroll up a bit more to show pagination
+        const scrollOffset = isLastPage && isFewerRecords ? -100 : 0;
+        
+        tableElement.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start',
+          inline: 'nearest'
+        });
+        
+        // Apply additional offset for last page with fewer records
+        if (scrollOffset !== 0) {
+          setTimeout(() => {
+            window.scrollBy({
+              top: scrollOffset,
+              behavior: 'smooth'
+            });
+          }, 150);
+        }
+      }
+    }, 100); // Small delay to ensure the new content is rendered
   };
 
   const formatCurrency = (
@@ -249,22 +307,26 @@ export function EnhancedPerformanceTable({
     data: { current: number; last: number; projected?: number; trend?: number },
     formatter: (val: number) => string
   ) => (
-    <div className="space-y-1 text-xs">
-      <div className="grid grid-cols-3 gap-1">
-        <span className="text-muted-foreground">C:</span>
-        <span className="col-span-2 font-medium">{formatter(data.current)}</span>
-      </div>
-      <div className="grid grid-cols-3 gap-1">
-        <span className="text-muted-foreground">L:</span>
-        <span className="col-span-2">{formatter(data.last)}</span>
-      </div>
-
-      {(data.projected !== undefined && data.projected !== null) && (
-        <div className="grid grid-cols-3 gap-1">
-          <span className="text-muted-foreground">P:</span>
-          <span className="col-span-2">{formatter(data.projected)}</span>
+    <div className="space-y-1 text-xs flex flex-col items-center">
+      <div className="flex items-start">
+        {/* Left side - Labels */}
+        <div className="flex flex-col space-y-1 pr-2.5">
+          <span className="text-muted-foreground">C:</span>
+          <span className="text-muted-foreground">L:</span>
+          {(data.projected !== undefined && data.projected !== null) && (
+            <span className="text-muted-foreground">P:</span>
+          )}
         </div>
-      )}
+        
+        {/* Right side - Values */}
+        <div className="flex flex-col space-y-1 items-end">
+          <span className="font-semibold">{formatter(data.current)}</span>
+          <span className="font-semibold">{formatter(data.last)}</span>
+          {(data.projected !== undefined && data.projected !== null) && (
+            <span className="font-semibold">{formatter(data.projected)}</span>
+          )}
+        </div>
+      </div>
 
       {data.trend !== undefined && (
         <div className="flex items-center gap-1">
@@ -275,7 +337,7 @@ export function EnhancedPerformanceTable({
           )}
           <span
             className={cn(
-              "text-xs font-medium",
+              "text-xs font-semibold",
               data.trend > 0 ? "text-green-500" : "text-red-500"
             )}
           >
@@ -297,7 +359,7 @@ export function EnhancedPerformanceTable({
       )}
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center gap-1 py-2">
+      <div className="flex items-center justify-center gap-1 py-2">
         <span className="font-semibold">{label}</span>
         {sortField === field ? (
           sortDirection === 'asc' ? (
@@ -344,7 +406,11 @@ export function EnhancedPerformanceTable({
       </CardHeader>
 
       <CardContent>
-        <div className="rounded-md border overflow-x-auto">
+        <div 
+          className="rounded-md border overflow-x-auto min-w-full w-full custom-scrollbar" 
+          data-table-container 
+          data-table-type={type}
+        >
           {currentData.length === 0 ? (
             <div className="text-center py-16">
               <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
@@ -359,26 +425,28 @@ export function EnhancedPerformanceTable({
               </p>
             </div>
           ) : (
-            <Table>
+            <Table className="w-full min-w-[1800px]">
               <TableHeader>
                 <TableRow>
-                  {type === 'sku' && renderSortableHeader("SKU", "sku", "w-32")}
-                  {type === 'sku' && renderSortableHeader("Category", "category", "w-24")}
-                  {type === 'sku' && renderSortableHeader("Sub Category", "subCategory", "w-32")}
-                  {type === 'sku' && renderSortableHeader("Class", "class", "w-24")}
+                  {type === 'sku' && renderSortableHeader("SKU", "sku", "w-28")}
+                  {type === 'sku' && renderSortableHeader("Category", "category", "w-20")}
+                  {type === 'sku' && renderSortableHeader("Sub Category", "subCategory", "w-28")}
+                  {type === 'sku' && renderSortableHeader("Class", "class", "w-20")}
                   {type === 'category' && renderSortableHeader("Category", "category", "w-32")}
                   {type === 'subcategory' && renderSortableHeader("Sub Category", "subCategory", "w-32")}
                   {type === 'class' && renderSortableHeader("Class", "class", "w-24")}
                   {type === 'subclass' && renderSortableHeader("Sub Class", "subClass", "w-24")}
-                  {renderSortableHeader("Units Sold", "unitsSold", "w-24")}
-                  {renderSortableHeader("Sales Velocity (Units/Day)", "salesVelocity", "w-32")}
-                  {renderSortableHeader("Revenue", "revenue", "w-24")}
-                  {renderSortableHeader("Ad Spend", "adSpend", "w-24")}
-                  {renderSortableHeader("ROAS", "roas", "w-20")}
-                  {renderSortableHeader("ACOS", "acos", "w-20")}
-                  {renderSortableHeader("TACOS", "tacos", "w-20")}
+                  {renderSortableHeader("Units Sold", "unitsSold", "w-28")}
+                  {renderSortableHeader("Sales Velocity (Units/Day)", "salesVelocity", "w-36")}
+                  {renderSortableHeader("Revenue", "revenue", "w-28")}
+                  {renderSortableHeader("Ad Spend", "adSpend", "w-28")}
+                  {renderSortableHeader("ROAS", "roas", "w-24")}
+                  {renderSortableHeader("ACOS", "acos", "w-24")}
+                  {renderSortableHeader("TACOS", "tacos", "w-24")}
                   <TableHead className="w-20 font-bold text-foreground bg-muted/50 border-b-2 border-border py-3">
-                    <span className="font-semibold">Issues</span>
+                    <div className="flex items-center justify-center">
+                      <span className="font-semibold">Issues</span>
+                    </div>
                   </TableHead>
                   {renderSortableHeader("Stock", "stock", "w-20")}
                 </TableRow>
@@ -387,8 +455,8 @@ export function EnhancedPerformanceTable({
                 {currentData.map((item, index) => (
                   <TableRow key={index}>
                     {type === 'sku' && (
-                      <TableCell className="font-medium">
-                        <div className="flex flex-col gap-1">
+                      <TableCell className="font-medium text-center">
+                        <div className="flex flex-col gap-1 items-center">
                           <div className="flex items-center gap-2 group">
                             <span 
                               className="font-bold cursor-pointer hover:text-primary transition-colors select-none"
@@ -410,25 +478,7 @@ export function EnhancedPerformanceTable({
                           </div>
                           {item.badge && (
                             <Badge 
-                              variant={undefined}
                               className={`text-xs w-fit ${getBadgeVariant(item.badgeColor || getColorByTACOS(item.tacos.current))}`}
-                              style={{
-                                backgroundColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.2)' : 
-                                              item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.2)' :
-                                              item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.2)' :
-                                              item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.2)' :
-                                              item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.2)' : undefined,
-                                color: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%)' : 
-                                      item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%)' :
-                                      item.badgeColor === 'green' ? 'hsl(142, 76%, 36%)' :
-                                      item.badgeColor === 'red' ? 'hsl(0, 84%, 60%)' :
-                                      item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%)' : undefined,
-                                borderColor: item.badgeColor === 'orange' ? 'hsl(25, 95%, 53%, 0.4)' : 
-                                            item.badgeColor === 'blue' ? 'hsl(207, 45%, 25%, 0.4)' :
-                                            item.badgeColor === 'green' ? 'hsl(142, 76%, 36%, 0.4)' :
-                                            item.badgeColor === 'red' ? 'hsl(0, 84%, 60%, 0.4)' :
-                                            item.badgeColor === 'gray' ? 'hsl(215, 16%, 47%, 0.4)' : undefined
-                              }}
                             >
                               {item.badge}
                             </Badge>
@@ -436,22 +486,89 @@ export function EnhancedPerformanceTable({
                         </div>
                       </TableCell>
                     )}
-                     {type === 'sku' && <TableCell>{item.category}</TableCell>}
-                     {type === 'sku' && <TableCell>{item.subCategory}</TableCell>}
-                     {type === 'sku' && <TableCell>{item.class}</TableCell>}
-                     {type === 'category' && <TableCell className="font-medium">{item.category}</TableCell>}
-                     {type === 'subcategory' && <TableCell className="font-medium">{item.subCategory}</TableCell>}
-                     {type === 'class' && <TableCell className="font-medium">{item.class}</TableCell>}
-                     {type === 'subclass' && <TableCell>{item.subClass || item.class}</TableCell>}
-                     <TableCell className="text-right">{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
-                     <TableCell className="text-sm text-right">{item.salesVelocity || "0 units/day"}</TableCell>
-                     <TableCell className="text-right">{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
-                     <TableCell className="text-right">{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
-                     <TableCell className="text-right">{renderTrendCell(item.roas, (val) => `${val.toFixed(2)}x`)}</TableCell>
-                     <TableCell className="text-right">{item.acos ? renderTrendCell(item.acos, formatPercentage) : <span className="text-muted-foreground">-</span>}</TableCell>
-                   <TableCell className="text-right">{renderTrendCell(item.tacos, formatPercentage)}</TableCell>
-                   <TableCell className="text-sm">{item.issues || "-"}</TableCell>
-                   <TableCell className="text-sm text-right">{item.stock || "-"}</TableCell>
+                     {type === 'sku' && <TableCell className="text-center">{item.category}</TableCell>}
+                     {type === 'sku' && <TableCell className="text-center">{item.subCategory}</TableCell>}
+                     {type === 'sku' && <TableCell className="text-center">{item.class}</TableCell>}
+                     {type === 'category' && (
+                       <TableCell className="font-medium text-center">
+                         <div className="flex flex-col gap-1 items-center">
+                           <span className="font-bold text-foreground">{item.category}</span>
+                           {item.tacos_badge && (
+                             <Badge 
+                               className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
+                             >
+                               {item.tacos_badge}
+                             </Badge>
+                           )}
+                         </div>
+                       </TableCell>
+                     )}
+                     {type === 'subcategory' && (
+                       <TableCell className="font-medium text-center">
+                         <div className="flex flex-col gap-1 items-center">
+                           <span className="font-bold text-foreground">{item.subCategory}</span>
+                           {item.tacos_badge && (
+                             <Badge 
+                               className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
+                             >
+                               {item.tacos_badge}
+                             </Badge>
+                           )}
+                         </div>
+                       </TableCell>
+                     )}
+                     {type === 'class' && (
+                       <TableCell className="font-medium text-center">
+                         <div className="flex flex-col gap-1 items-center">
+                           <span className="font-bold text-foreground">{item.class}</span>
+                           {item.tacos_badge && (
+                             <Badge 
+                               className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
+                             >
+                               {item.tacos_badge}
+                             </Badge>
+                           )}
+                         </div>
+                       </TableCell>
+                     )}
+                     {type === 'subclass' && (
+                       <TableCell className="font-medium text-center">
+                         <div className="flex flex-col gap-1 items-center">
+                           <span className="font-bold text-foreground">{item.subClass || item.class}</span>
+                           {item.tacos_badge && (
+                             <Badge 
+                               className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
+                             >
+                               {item.tacos_badge}
+                             </Badge>
+                           )}
+                         </div>
+                       </TableCell>
+                     )}
+                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
+                     <TableCell className="text-sm text-center pr-20 border-r border-border/30">{item.salesVelocity || "0 units/day"}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.roas, (val) => {
+                       if (typeof val === 'string') {
+                         return val; // Return as-is if it's already formatted
+                       }
+                       return `${val.toFixed(2)}x`;
+                     })}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30">{item.acos ? renderTrendCell(item.acos, (val) => {
+                       if (typeof val === 'string') {
+                         return val; // Return as-is if it's already formatted
+                       }
+                       return formatPercentage(val);
+                     }) : <span className="text-muted-foreground">-</span>}</TableCell>
+                   <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.tacos, (val) => {
+                     if (typeof val === 'string') {
+                       return val; // Return as-is if it's already formatted
+                     }
+                     return formatPercentage(val);
+                   })}</TableCell>
+                   <TableCell className="text-sm text-center">{item.issues || "-"}</TableCell>
+                   <TableCell className="text-sm text-center">{item.stock || "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

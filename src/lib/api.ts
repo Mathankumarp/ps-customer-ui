@@ -8,7 +8,7 @@ import { isTokenExpired } from '@/lib/tokenUtils';
 
 // API Configuration - easily changeable for different environments
 const API_CONFIG = {
-  BASE_URL: 'http://127.0.0.1:5000/',
+  BASE_URL: 'https://ml-engine.profitstory.ai/',
   TIMEOUT: 100000,
   RETRY_ATTEMPTS: 2,
   RETRY_DELAY: 1000,
@@ -991,7 +991,7 @@ export const mockDashboardData: DashboardData = {
   ],
   tacosBuckets: [
     { label: 'No Spend', percentage: 84, color: 'gray' },
-    { label: '60+', percentage: 4, color: 'darkred' },
+    { label: 'TACOS 60+', percentage: 4, color: 'darkred' },
     { label: 'Up to 15%', percentage: 4, color: 'green' },
     { label: '25% to 40%', percentage: 3, color: 'blue' },
     { label: '40% to 60%', percentage: 2, color: 'red' },

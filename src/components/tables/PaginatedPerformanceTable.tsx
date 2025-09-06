@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,11 @@ export function PaginatedPerformanceTable({
   const [selectedPeriod, setSelectedPeriod] = useState<'Month' | 'Week' | 'Day'>('Month');
   const [startDate, setStartDate] = useState<Date>();
   const [endDate, setEndDate] = useState<Date>();
+
+  // Reset current page to 1 when data changes (when switching between different tables or clearing filters)
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [data]);
 
   const itemsPerPage = 10;
   const totalPages = Math.ceil(data.length / itemsPerPage);
