@@ -1,24 +1,29 @@
 // Product Catalog API endpoints
+import  api  from '@/lib/api';
 
 export interface ProductCatalogItem {
+  id?: string;
   sku: string;
   asin?: string;
-  description: string;
-  purchaseCost?: number;
+  shortdescription: string;
+  purchasecost?: number;
   mrp?: number;
-  status?: string;
   category: string;
-  subCategory: string;
+  subcategory: string;
   class: string;
-  subClass?: string;
+  subclass?: string;
   division?: string;
+  producttype?: string;
+  status?: string;
 }
 
 export interface ProductCatalogResponse {
-  products: ProductCatalogItem[];
-  total: number;
-  page: number;
-  limit: number;
+  success: boolean;
+  data: ProductCatalogItem[];
+  message: string;
+  total?: number;
+  page?: number;
+  limit?: number;
 }
 
 export interface ProductUpdateRequest {
@@ -30,6 +35,20 @@ export interface ImportResponse {
   updated: number;
   errors: string[];
   success: boolean;
+}
+
+// Backend response structure for filters
+export interface FilterOptionsResponse {
+  success: boolean;
+  data: Array<{
+    category: string;
+    subcategory: string;
+    class: string;
+    subclass: string;
+    division: string | null;
+    producttype: string | null;
+  }>;
+  message: string;
 }
 
 const API_BASE = '/api/product-catalog';
@@ -47,31 +66,66 @@ const getAuthHeaders = () => {
 export const fetchProductCatalog = async (params?: {
   search?: string;
   category?: string;
-  subCategory?: string;
+  subcategory?: string;
   class?: string;
+  subclass?:string;
+  division?:string;
+  producttype?:string;
   page?: number;
   limit?: number;
 }): Promise<ProductCatalogResponse> => {
-  const queryParams = new URLSearchParams();
-  
-  if (params?.search) queryParams.append('search', params.search);
-  if (params?.category && params.category !== 'all') queryParams.append('category', params.category);
-  if (params?.subCategory && params.subCategory !== 'all') queryParams.append('subCategory', params.subCategory);
-  if (params?.class && params.class !== 'all') queryParams.append('class', params.class);
-  if (params?.page) queryParams.append('page', params.page.toString());
-  if (params?.limit) queryParams.append('limit', params.limit.toString());
+  try {
+    const queryParams = new URLSearchParams();
+    
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.category && params.category !== 'all') queryParams.append('category', params.category);
+    if (params?.subcategory && params.subcategory !== 'all') queryParams.append('subcategory', params.subcategory);
+    if (params?.class && params.class !== 'all') queryParams.append('class', params.class);
+    if (params?.subclass && params.subclass !== 'all') queryParams.append('subclass', params.subclass);
+    if (params?.division && params.division !== 'all') queryParams.append('division', params.division);
+    if (params?.producttype && params.producttype !== 'all') queryParams.append('productType', params.producttype);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
 
-  const url = `${API_BASE}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-  
-  const response = await fetch(url, {
-    headers: getAuthHeaders(),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch product catalog: ${response.statusText}`);
+    const url = `${API_BASE}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    
+    const response = await api.get(url);
+    const result: ProductCatalogResponse = response.data;
+    
+    if (result.success && result.data) {
+      return result;
+    } else {
+      throw new Error(result.message || 'Failed to fetch product catalog');
+    }
+  } catch (error) {
+    console.error('Error fetching product catalog:', error);
+    throw error;
   }
+};
 
-  return response.json();
+// Save or update product (unified API) - can handle single or bulk
+export const saveUpdateProduct = async (productData: ProductCatalogItem | ProductCatalogItem[]): Promise<{
+  success: boolean;
+  data: {
+    total: number;
+    successful: number;
+    failed: any[];
+  };
+  message?: string;
+}> => {
+  try {
+    const response = await api.post(`${API_BASE}/save_update`, productData);
+    const result = response.data;
+    
+    if (result.success) {
+      return result;
+    } else {
+      throw new Error(result.message || 'Failed to save/update product');
+    }
+  } catch (error) {
+    console.error('Error saving/updating product:', error);
+    throw error;
+  }
 };
 
 // Update a single product
@@ -146,14 +200,34 @@ export const getFilterOptions = async (): Promise<{
   classes: string[];
   subClasses: string[];
   divisions: string[];
+  productTypes: string[];
 }> => {
-  const response = await fetch(`${API_BASE}/filters`, {
-    headers: getAuthHeaders(),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch filter options: ${response.statusText}`);
+  try {
+    const response = await api.get(`${API_BASE}/filters`);
+    const result: FilterOptionsResponse = response.data;
+    
+    if (result.success && result.data) {
+      // Transform the backend response to match UI expectations
+      const categories = [...new Set(result.data.map(item => item.category))];
+      const subCategories = [...new Set(result.data.map(item => item.subcategory))];
+      const classes = [...new Set(result.data.map(item => item.class))];
+      const subClasses = [...new Set(result.data.map(item => item.subclass).filter(Boolean))];
+      const divisions = [...new Set(result.data.map(item => item.division).filter(Boolean))];
+      const productTypes = [...new Set(result.data.map(item => item.producttype).filter(Boolean))];
+      
+      return {
+        categories,
+        subCategories,
+        classes,
+        subClasses,
+        divisions,
+        productTypes
+      };
+    } else {
+      throw new Error(result.message || 'Failed to fetch filter options');
+    }
+  } catch (error) {
+    console.error('Error fetching filter options:', error);
+    throw error;
   }
-
-  return response.json();
 };

@@ -38,14 +38,8 @@ const sidebarItems = [
     route: '/sales-target'
   },
   {
-    id: 'sku-demo',
-    label: 'Products',
-    icon: Package,
-    route: '/sku-demo'
-  },
-  {
     id: 'products',
-    label: 'Product Catalog',
+    label: 'Product',
     icon: Package,
     route: '/products'
   },
