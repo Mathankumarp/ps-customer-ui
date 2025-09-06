@@ -38,7 +38,7 @@ const quickActions = [
     color: "from-profit-green to-profit-green/80"
   },
   {
-    title: "Product Catalog",
+    title: "Product",
     description: "Manage your product catalog, inventory, and product information",
     route: "/products",
     icon: <Package className="h-6 w-6" />,

@@ -77,7 +77,6 @@ export default function ProductCatalog() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  // Bulk edit state
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [bulkEditFields, setBulkEditFields] = useState<Set<string>>(new Set());
   const [bulkEditValues, setBulkEditValues] = useState<Record<string, string>>({});
@@ -134,15 +133,12 @@ export default function ProductCatalog() {
   });
   const [addingProduct, setAddingProduct] = useState(false);
 
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
   
   // Selection state
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
-  
   const { toast } = useToast();
-
 
   // Searchable Select Component
   const SearchableSelect = ({ 
