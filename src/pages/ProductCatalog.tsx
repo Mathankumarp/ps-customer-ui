@@ -297,7 +297,6 @@ export default function ProductCatalog() {
         throw new Error(response.message || 'Failed to update products');
       }
     } catch (error) {
-      console.error('Bulk edit error:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update products",
@@ -368,7 +367,6 @@ export default function ProductCatalog() {
         throw new Error(response.message || 'Failed to add product');
       }
     } catch (error) {
-      console.error('Add product error:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to add product",
@@ -410,7 +408,6 @@ export default function ProductCatalog() {
         });
       }
     } catch (error) {
-      console.error('Search error:', error);
       setProducts([]);
       toast({
         title: "Search Error",
@@ -465,7 +462,6 @@ export default function ProductCatalog() {
         }
         
       } catch (error) {
-        console.error('Error loading data:', error);
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to load data",
@@ -615,7 +611,6 @@ export default function ProductCatalog() {
         }
       }
     } catch (error) {
-      console.error('Error refreshing data:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to refresh product catalog",
@@ -717,7 +712,6 @@ export default function ProductCatalog() {
         throw new Error(response.message || 'Import failed');
       }
     } catch (error) {
-      console.error('Import error:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to import products",
@@ -981,7 +975,6 @@ export default function ProductCatalog() {
                             }
                           }
                         } catch (error) {
-                          console.error('Error loading data:', error);
                           toast({
                             title: "Error",
                             description: error instanceof Error ? error.message : "Failed to load data",
