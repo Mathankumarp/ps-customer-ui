@@ -80,7 +80,10 @@ export function SalesTarget() {
       });
       
       // Check if the response was successful
-      if (!response.success) {
+      if (!response.success || (response.data?.data?.length === 0)) {
+        setSalesTargetData([]); // Clear previous data
+        setSalesTargetMetricsState([]);
+
         toast({
           title: "Error loading data",
           description: response.message || "Failed to load sales target data",

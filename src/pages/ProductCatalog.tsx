@@ -13,10 +13,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { Search, Download, Upload, RefreshCw, Package, Settings, ChevronUp, ChevronDown, Edit3, Save, X, ChevronLeft, ChevronRight, Check, Plus } from 'lucide-react';
+import { Search, Download, Upload, RefreshCw, Package, Settings, ChevronUp, ChevronDown, Edit3, Save, X, ChevronLeft, ChevronRight, Check, Plus, LoaderIcon} from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { getFilterOptions, fetchProductCatalog, saveUpdateProduct } from "@/lib/productCatalogApi";
 
@@ -78,6 +77,7 @@ export default function ProductCatalog() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [bulkEditFields, setBulkEditFields] = useState<Set<string>>(new Set());
   const [bulkEditValues, setBulkEditValues] = useState<Record<string, string>>({});
   const [bulkEditLoading, setBulkEditLoading] = useState(false);
@@ -645,6 +645,8 @@ export default function ProductCatalog() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    setIsLoading(true);
+
     try {
       const text = await file.text();
       
@@ -656,18 +658,29 @@ export default function ProductCatalog() {
       });
 
       // Check for required fields
-      const requiredFields = ['sku', 'asin', 'shortdescription'];
+      const normalizedFields = result.meta.fields?.map(field => field.trim().toLowerCase()) || [];
+      const requiredFields = ['sku', 'asin', 'description'];
+
       const hasRequired = requiredFields.every(field =>
-        result.meta.fields?.includes(field)
+        normalizedFields.includes(field)
       );
 
       if (!hasRequired) {
         throw new Error(`CSV file must contain required columns: ${requiredFields.join(', ')}`);
       }
 
+      // Normalize each row's keys to lowercase
+      const normalizedData = result.data.map(row => {
+        const normalizedRow: Record<string, any> = {};
+        for (const key in row) {
+          normalizedRow[key.trim().toLowerCase()] = row[key];
+        }
+        return normalizedRow;
+      });
+
       // Filter out rows with missing required fields
-      const validData = result.data.filter(item => 
-        item.sku && item.asin && item.shortdescription
+      const validData = normalizedData.filter(item => 
+        item['sku'] && item['asin'] && item['description']
       );
 
       if (validData.length === 0) {
@@ -677,21 +690,21 @@ export default function ProductCatalog() {
       // Transform data to match our interface
       const importData = validData.map(item => {
         const product: ProductCatalogItem = {
-          sku: item.sku || '',
-          asin: item.asin || '',
-          shortdescription: item.shortdescription || '',
-          purchasecost: item.purchasecost ? parseFloat(item.purchasecost.toString()) : 0,
-          mrp: item.mrp ? parseFloat(item.mrp.toString()) : 0,
-          category: item.category || '',
-          subcategory: item.subcategory || '',
-          class: item.class || '',
-          subclass: item.subclass || '',
-          division: item.division || '',
-          producttype: item.producttype || 'Others',
-          status: item.status || 'Active'
+          sku: item['sku'] || '',
+          asin: item['asin'] || '',
+          shortdescription: item['description'] || '',
+          purchasecost: item['purchase cost'] ? parseFloat(item['purchase cost'].toString()) : 0,
+          mrp: item['mrp'] ? parseFloat(item['mrp'].toString()) : 0,
+          category: item['category'] || '',
+          subcategory: item['sub category'] || '',
+          class: item['class'] || '',
+          subclass: item['sub class'] || '',
+          division: item['division'] || '',
+          producttype: item['product type'] || 'Others',
+          status: item['status'] || 'Active',
         };
         return product;
-      });
+      });  
 
       // Send all data to save_update API
       const response = await saveUpdateProduct(importData);
@@ -714,10 +727,12 @@ export default function ProductCatalog() {
         variant: "destructive",
       });
     }
-
-    // Clear the input
-    event.target.value = '';
+    finally {
+      setIsLoading(false); // Stop loading
+      event.target.value = '';
+    }
   };
+
   // Export functionality
   const handleExport = () => {
     const csvContent = [
@@ -881,14 +896,22 @@ export default function ProductCatalog() {
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       id="csv-import"
                     />
-              <Button 
+              <Button disabled={isLoading}
                 variant="outline" 
                 size="sm"
                       className="bg-background/60 backdrop-blur-sm border-border/50 border-black-100"
-                      onClick={() => document.getElementById("csv-import")?.click()}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                Import CSV
+                      onClick={() => document.getElementById("csv-import")?.click()}>
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                  <LoaderIcon className="animate-spin h-4 w-4" />
+                  Importing...
+                </span>
+                ) : (
+                <>
+                  <Upload className="h-4 w-4 mr-2" />
+                  Import CSV
+                </>
+                )}
               </Button>
                   </div>
                 </>
