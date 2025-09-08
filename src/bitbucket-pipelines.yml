@@ -1,0 +1,39 @@
+image: node:20
+
+pipelines:
+    custom: # Pipelines that are triggered manually
+        deployment-to-development:
+            - step:
+                  name: Build & deploye to server (development)
+                  caches:
+                      - node
+                  script:
+                      - apt-get update && apt-get install -y awscli zip
+                      - source ./set-build-environment.sh dev
+                      - aws s3 cp s3://$PROFITSTORY_IN_DEVOPS_SCRIPTS_S3_BUCKET/build-scripts/profitstory-ps-customer-ui-deploy.sh pipeline-build.sh
+                      - chmod 775 pipeline-build.sh
+                      - ./pipeline-build.sh
+
+    branches:
+        main:
+            - step:
+                  name: Build & Deploye to Production
+                  caches:
+                      - node
+                  script:
+                      - apt-get update && apt-get install -y awscli zip
+                      - source ./set-build-environment.sh main
+                      - aws s3 cp s3://$PROFITSTORY_IN_DEVOPS_SCRIPTS_S3_BUCKET/build-scripts/profitstory-ps-customer-ui-deploy.sh pipeline-build.sh
+                      - chmod 775 pipeline-build.sh
+                      - ./pipeline-build.sh
+        # dev:
+        #     - step:
+        #           name: Build & Deploye to dev
+        #           caches:
+        #               - pip
+        #           script:
+        #               - apt-get update && apt-get install -y awscli zip
+        #               - source ./set-build-environment.sh dev
+        #               - aws s3 cp s3://$PROFITSTORY_IN_DEVOPS_SCRIPTS_S3_BUCKET/build-scripts/profitstory-python-deploy.sh pipeline-build.sh
+        #               - chmod 775 pipeline-build.sh
+        #               - ./pipeline-build.sh
