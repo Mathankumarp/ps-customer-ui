@@ -370,36 +370,7 @@ export function AdAnalytics() {
     }
   };
 
-  // Remove test sorting function
-  // const testSorting = () => {
-  //   console.log('=== TESTING SORTING FUNCTION ===');
-  //   
-  //   const testData = [
-  //     { acos: 'Month C12.5% L10.2%\nWeek C15.1% L12.8%' },
-  //     { acos: 'Month C8.2% L7.5%\nWeek C9.1% L8.8%' },
-  //     { acos: 'Month C20.1% L18.5%\nWeek C22.3% L19.2%' }
-  //   ];
-  //   
-  //   console.log('Test data:', testData);
-  //   
-  //   // Test ascending sort
-  //   const ascending = [...testData].sort((a, b) => {
-  //     const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-  //     const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-  //     return aNum - bNum;
-  //   });
-  //   
-  //   console.log('Ascending sort result:', ascending);
-  //   
-  //   // Test descending sort
-  //   const descending = [...testData].sort((a, b) => {
-  //     const aNum = parseFloat(a.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-  //     const bNum = parseFloat(b.acos.match(/C\s*([0-9,]+\.?[0-9]*)/)?.[1] || '0');
-  //     return bNum - aNum;
-  //   });
-  //   
-  //   console.log('Descending sort result:', descending);
-  // };
+
 
   // Load currencies on component mount
   useEffect(() => {
@@ -409,7 +380,12 @@ export function AdAnalytics() {
   // Load data only after currency selection and when filters change
   useEffect(() => {
     if (currencySelected && currency) {
-    loadAdAnalyticsData();
+      // Add a small delay to ensure loading state is visible
+      const timeoutId = setTimeout(() => {
+        loadAdAnalyticsData();
+      }, 100);
+      
+      return () => clearTimeout(timeoutId);
     }
   }, [currencySelected, currency, searchTerm, productType, category, subCategory, classFilter, subClass, sku, underperformerFilter]);
 
@@ -423,7 +399,7 @@ export function AdAnalytics() {
     }, 0);
   };
 
-  // Helper function to format data in Month/Week structure
+  // Helper function to format data in Month/Week structure with units sold
   const formatDataDisplay = (data: string) => {
     const lines = data.split('\n');
     const monthLines = lines.filter(line => line.includes('Month'));
@@ -575,33 +551,82 @@ export function AdAnalytics() {
     );
   };
 
-  // Remove all sorting related code and state
-  // const [sortConfig, setSortConfig] = useState<{
-  //   key: string;
-  //   direction: 'asc' | 'desc';
-  // } | null>(null);
-
-  // const handleSort = (key: string) => {
-  //   let direction: 'asc' | 'desc' = 'asc';
-  //   if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-  //     direction = 'desc';
-  //   }
-  //   setSortConfig({ key, direction });
-  // };
-
-  // const getSortedData = () => {
-  //   if (!sortConfig) return allData;
-  //   // ... rest of sorting logic removed
-  // };
-
-  // const SortIcon = ({ columnKey }: { columnKey: string }) => {
-  //   if (sortConfig?.key !== columnKey) {
-  //     return <span className="ml-1 text-muted-foreground">↕</span>;
-  //   }
-  //   return sortConfig.direction === 'asc' ? 
-  //     <span className="ml-1 text-primary">↑</span> : 
-  //     <span className="ml-1 text-primary">↓</span>;
-  // };
+  // Helper function to format Revenue with Units Sold
+  const formatRevenueWithUnits = (revenue: string, unitSold: string) => {
+    const revenueLines = revenue.split('\n');
+    const unitLines = unitSold.split('\n');
+    
+    const parseRevenueLine = (line: string) => {
+      const cleanLine = line.replace(/^(Month|Week)\s*/, '');
+      if (cleanLine.includes('C') && cleanLine.includes('L')) {
+        const lIndex = cleanLine.indexOf('L');
+        if (lIndex !== -1) {
+          const currentPart = cleanLine.substring(0, lIndex).trim();
+          const lastPart = cleanLine.substring(lIndex + 1).trim();
+          
+          return {
+            current: currentPart.replace(/^C\s*/, ''),
+            last: lastPart.replace(/^L\s*/, '')
+          };
+        }
+      }
+      return { current: cleanLine, last: '' };
+    };
+    
+    const parseUnitLine = (line: string) => {
+      const cleanLine = line.replace(/^(Month|Week)\s*/, '');
+      if (cleanLine.includes('C') && cleanLine.includes('L')) {
+        const lIndex = cleanLine.indexOf('L');
+        if (lIndex !== -1) {
+          const currentPart = cleanLine.substring(0, lIndex).trim();
+          const lastPart = cleanLine.substring(lIndex + 1).trim();
+          
+          return {
+            current: currentPart.replace(/^C\s*/, ''),
+            last: lastPart.replace(/^L\s*/, '')
+          };
+        }
+      }
+      return { current: cleanLine, last: '' };
+    };
+    
+    return (
+      <div className="space-y-3 text-sm">
+        {revenueLines.map((revenueLine, index) => {
+          const unitLine = unitLines[index] || '';
+          const revenueData = parseRevenueLine(revenueLine);
+          const unitData = parseUnitLine(unitLine);
+          const timeframe = revenueLine.includes('Month') ? 'Month' : 'Week';
+          
+          return (
+            <div key={index} className="space-y-1">
+              <div className="text-xs font-semibold">{timeframe}</div>
+              <div className="space-y-1">
+                <div className="text-xs text-foreground font-semibold">
+                  C {revenueData.current}
+                </div>
+                {unitData.current && (
+                  <div className="text-xs text-foreground font-medium">
+                    units: {unitData.current}
+                  </div>
+                )}
+                {revenueData.last && (
+                  <div className="text-xs text-muted-foreground">
+                    L {revenueData.last}
+                  </div>
+                )}
+                {unitData.last && (
+                  <div className="text-xs text-muted-foreground">
+                    units: {unitData.last}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   // Create metrics with icons for display
   const adAnalyticsMetricsWithIcons: AdAnalyticsMetricWithIcon[] = adAnalyticsMetrics.map((metric, index) => {
@@ -699,8 +724,8 @@ export function AdAnalytics() {
             const currentPart = cleanLine.substring(0, lIndex).trim();
             const lastPart = cleanLine.substring(lIndex + 1).trim();
             
-            // Remove units/day and clean up
-            const current = currentPart.replace(/\s*units\/day/g, '').trim();
+            // Remove C prefix and units/day, then clean up
+            const current = currentPart.replace(/^C\s*/, '').replace(/\s*units\/day/g, '').trim();
             const last = lastPart.replace(/\s*units\/day/g, '').trim();
             
             return { current, last };
@@ -748,6 +773,10 @@ export function AdAnalytics() {
         "Revenue - Month Last", 
         "Revenue - Week Current", 
         "Revenue - Week Last", 
+        "Units Sold - Month Current",
+        "Units Sold - Month Last",
+        "Units Sold - Week Current",
+        "Units Sold - Week Last",
         "Ad Spend - Month Current", 
         "Ad Spend - Month Last", 
         "Ad Spend - Week Current", 
@@ -777,6 +806,7 @@ export function AdAnalytics() {
       ...allData.map(item => {
         const salesVelocity = extractSalesVelocityValues(item.salesVelocity);
         const revenue = extractCurrentLastValues(item.revenue);
+        const unitSold = extractCurrentLastValues(item.unitSold || '');
         const adSpend = extractCurrentLastValues(item.adSpend);
         const acos = extractCurrentLastValues(item.acos);
         const roas = extractCurrentLastValues(item.roas);
@@ -798,6 +828,10 @@ export function AdAnalytics() {
           revenue.month.last,
           revenue.week.current,
           revenue.week.last,
+          unitSold.month.current,
+          unitSold.month.last,
+          unitSold.week.current,
+          unitSold.week.last,
           adSpend.month.current,
           adSpend.month.last,
           adSpend.week.current,
@@ -837,7 +871,7 @@ export function AdAnalytics() {
 
     toast({
       title: "Export successful",
-      description: "Ad Analytics data exported to CSV with Current/Last values separated",
+      description: "Ad Analytics data exported to CSV",
     });
   };
 
@@ -1513,7 +1547,7 @@ export function AdAnalytics() {
                             {formatSalesVelocity(item.salesVelocity)}
                           </TableCell>
                           <TableCell className="py-3 sm:py-4">
-                            {formatDataDisplay(item.revenue)}
+                            {formatRevenueWithUnits(item.revenue, item.unitSold)}
                           </TableCell>
                           <TableCell className="py-3 sm:py-4">
                             {formatDataDisplay(item.adSpend)}
