@@ -908,8 +908,8 @@ export default function ProductCatalog() {
                 </span>
                 ) : (
                 <>
-                  <Upload className="h-4 w-4 mr-2" />
-                  Import CSV
+                <Upload className="h-4 w-4 mr-2" />
+                Import CSV
                 </>
                 )}
               </Button>
@@ -1336,7 +1336,7 @@ export default function ProductCatalog() {
                  </div>
                )}
              </CardContent>
-            
+             
              {/* Pagination */}
              {!loading && totalPages > 1 && (
                <div className="px-6 py-4 border-t border-border/50 bg-muted/20">
@@ -1379,18 +1379,18 @@ export default function ProductCatalog() {
                          const page = startPage + i;
                          if (page > totalPages) return null;
                          return (
-                           <Button
-                             key={page}
-                             variant={currentPage === page ? "default" : "ghost"}
-                             size="sm"
-                             onClick={() => setCurrentPage(page)}
-                             className={cn(
-                               "w-8 h-8 p-0",
-                               currentPage === page && "bg-primary text-primary-foreground"
-                             )}
-                           >
-                             {page}
-                           </Button>
+                         <Button
+                           key={page}
+                           variant={currentPage === page ? "default" : "ghost"}
+                           size="sm"
+                           onClick={() => setCurrentPage(page)}
+                           className={cn(
+                             "w-8 h-8 p-0",
+                             currentPage === page && "bg-primary text-primary-foreground"
+                           )}
+                         >
+                           {page}
+                         </Button>
                          );
                        })}
                        
@@ -1426,9 +1426,9 @@ export default function ProductCatalog() {
                  </div>
                )}
             </Card>
-         </div>
-       </div>
-       )}
+                 </div>
+               </div>
+             )}
        {/* Add Item Tab Content */}
        {activeTab === 'addItem' && (
          <div className="space-y-6">
@@ -1622,12 +1622,12 @@ export default function ProductCatalog() {
                    </Button>
                  </div>
                </CardContent>
-             </Card>
+           </Card>
            </div>
          </div>
        )}
-       </div>
-      </main>
+         </div>
+       </main>
        
        {/* Edit Product Modal */}
        
@@ -1698,7 +1698,7 @@ export default function ProductCatalog() {
                    />
                  </div>
                  
-                  <div className="space-y-2">
+                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
                     <SearchableSelect 
                       value={editFormData.category || "all"} 
@@ -1778,7 +1778,7 @@ export default function ProductCatalog() {
                    <Save className="h-4 w-4 mr-1" />
                    {saving ? "Saving..." : "Save Changes"}
                  </Button>
-               </div>
+                 </div>
               </div>
             </>
            )}
@@ -1889,7 +1889,7 @@ export default function ProductCatalog() {
                  <p className="text-sm text-muted-foreground">Enter new values:</p>
                  
                  {bulkEditFields.has('category') && (
-                   <div className="space-y-2">
+                 <div className="space-y-2">
                      <Label htmlFor="bulk-category-value">Category</Label>
                      <Input
                        id="bulk-category-value"
@@ -1939,21 +1939,21 @@ export default function ProductCatalog() {
                  {bulkEditFields.has('status') && (
                    <div className="space-y-2">
                      <Label htmlFor="bulk-status-value">Status</Label>
-                     <Select
+                   <Select 
                        value={bulkEditValues.status || ''}
                        onValueChange={(value) => handleBulkEditValueChange('status', value)}
-                     >
-                       <SelectTrigger>
+                   >
+                     <SelectTrigger>
                          <SelectValue placeholder="Select status" />
-                       </SelectTrigger>
-                     </Select>
-                   </div>
+                     </SelectTrigger>
+                   </Select>
+                 </div>
                  )}
                  
                  {bulkEditFields.has('purchasecost') && (
-                   <div className="space-y-2">
+                 <div className="space-y-2">
                      <Label htmlFor="bulk-purchasecost-value">Purchase Cost</Label>
-                     <Input
+                   <Input
                        id="bulk-purchasecost-value"
                        type="number"
                        step="0.01"
@@ -1961,14 +1961,14 @@ export default function ProductCatalog() {
                        onChange={(e) => handleBulkEditValueChange('purchasecost', e.target.value)}
                        placeholder="Enter new purchase cost"
                        className="text-right"
-                     />
-                   </div>
+                   />
+                 </div>
                  )}
                  
                  {bulkEditFields.has('mrp') && (
-                   <div className="space-y-2">
+                 <div className="space-y-2">
                      <Label htmlFor="bulk-mrp-value">MRP</Label>
-                     <Input
+                   <Input
                        id="bulk-mrp-value"
                        type="number"
                        step="0.01"
@@ -1976,39 +1976,39 @@ export default function ProductCatalog() {
                        onChange={(e) => handleBulkEditValueChange('mrp', e.target.value)}
                        placeholder="Enter new MRP"
                        className="text-right"
-                     />
-                   </div>
+                   />
+                 </div>
                  )}
                  
                  {bulkEditFields.has('subclass') && (
-                   <div className="space-y-2">
+                 <div className="space-y-2">
                      <Label htmlFor="bulk-subclass-value">Sub Class</Label>
-                     <Input
+                   <Input
                        id="bulk-subclass-value"
                        value={bulkEditValues.subclass || ''}
                        onChange={(e) => handleBulkEditValueChange('subclass', e.target.value)}
                        placeholder="Enter new sub class"
-                     />
-                   </div>
+                   />
+                 </div>
                  )}
                  
                  {bulkEditFields.has('division') && (
-                   <div className="space-y-2">
+                 <div className="space-y-2">
                      <Label htmlFor="bulk-division-value">Division</Label>
-                     <Input
+                   <Input
                        id="bulk-division-value"
                        value={bulkEditValues.division || ''}
                        onChange={(e) => handleBulkEditValueChange('division', e.target.value)}
                        placeholder="Enter new division"
-                     />
-                   </div>
+                   />
+                 </div>
                  )}
                </div>
              )}
-             
-             <div className="flex justify-end gap-3 pt-4 border-t">
-               <Button 
-                 variant="outline" 
+               
+               <div className="flex justify-end gap-3 pt-4 border-t">
+                 <Button 
+                   variant="outline" 
                  onClick={() => {
                    setBulkEditOpen(false);
                    setBulkEditFields(new Set());
@@ -2016,17 +2016,17 @@ export default function ProductCatalog() {
                  }}
                  disabled={bulkEditLoading}
                >
-                 Cancel
-               </Button>
-               <Button 
+                   Cancel
+                 </Button>
+                 <Button 
                  onClick={handleBulkEditSave}
                  disabled={bulkEditLoading || bulkEditFields.size === 0}
-                 className="bg-primary hover:bg-primary/90"
-               >
+                   className="bg-primary hover:bg-primary/90"
+                 >
                  {bulkEditLoading ? "Updating..." : "Update Changes"}
-               </Button>
+                 </Button>
+               </div>
              </div>
-           </div>
          </DialogContent>
         </Dialog>
       </div>

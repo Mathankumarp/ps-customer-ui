@@ -15,6 +15,7 @@ export interface AdAnalyticsData {
   sku: string;
   salesVelocity: string;
   revenue: string;
+  unitSold: string; // Add this new field
   adSpend: string;
   acos: string;
   roas: string;
