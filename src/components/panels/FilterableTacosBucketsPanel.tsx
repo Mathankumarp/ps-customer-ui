@@ -9,6 +9,7 @@ interface FilterableTacosBucketsPanelProps {
   buckets: TacosBucket[];
   onFilterChange?: (filter: string | null) => void;
   selectedFilter?: string | null;
+  tacosPanelBadge?: string; // Add this prop for the panel-level badge
 }
 
 const getBucketColor = (color: string) => {
@@ -27,8 +28,11 @@ const getBucketColor = (color: string) => {
 const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
 const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
 
-export function FilterableTacosBucketsPanel({ buckets, onFilterChange, selectedFilter: externalSelectedFilter }: FilterableTacosBucketsPanelProps) {
+export function FilterableTacosBucketsPanel({ buckets, onFilterChange, selectedFilter: externalSelectedFilter, tacosPanelBadge }: FilterableTacosBucketsPanelProps) {
   const [internalSelectedFilter, setInternalSelectedFilter] = useState<string | null>(null);
+  
+  // Debug logging
+  console.log('FilterableTacosBucketsPanel - tacosPanelBadge:', tacosPanelBadge);
   
   // Use external selectedFilter if provided, otherwise use internal state
   const selectedFilter = externalSelectedFilter !== undefined ? externalSelectedFilter : internalSelectedFilter;
@@ -59,15 +63,22 @@ export function FilterableTacosBucketsPanel({ buckets, onFilterChange, selectedF
               TACOS Buckets
             </CardTitle>
           </div>
-          {displaySelectedFilter && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleFilterClick(displaySelectedFilter)}
-            >
-              Clear Filter
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {tacosPanelBadge && (
+              <div className="text-xs text-muted-foreground bg-background/50 px-2 py-1 rounded border">
+                {tacosPanelBadge}
+              </div>
+            )}
+            {displaySelectedFilter && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleFilterClick(displaySelectedFilter)}
+              >
+                Clear Filter
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">

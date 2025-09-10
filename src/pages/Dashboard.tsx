@@ -542,6 +542,9 @@ export function Dashboard() {
   // Debug the data structure
   console.log('Dashboard data:', data);
   console.log('Data metrics:', data?.metrics);
+  console.log('Dashboard data received:', data);
+  console.log('Issue panel badge:', data?.issue_panel_badge);
+  console.log('TACOS panel badge:', data?.tacos_panel_badge);
 
   if (isLoading || !data) {
     return (
@@ -745,11 +748,13 @@ export function Dashboard() {
                     issues={data.issues} 
                     onFilterChange={handleFilterChange}
                     selectedFilter={activeFilter}
+                    issuePanelBadge={data.issue_panel_badge}
                   />
                   <FilterableTacosBucketsPanel 
                     buckets={data.tacosBuckets}
                     onFilterChange={handleFilterChange}
                     selectedFilter={activeFilter}
+                    tacosPanelBadge={data.tacos_panel_badge}
                   />
                 </div>
 

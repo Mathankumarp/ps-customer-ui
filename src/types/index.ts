@@ -119,4 +119,7 @@ export interface DashboardData {
   subClassPerformanceData?: any[];
   // Flag to indicate if data is live or offline
   isLiveData?: boolean;
+  // Panel badges
+  issue_panel_badge?: string;
+  tacos_panel_badge?: string;
 }
