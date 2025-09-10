@@ -5,6 +5,7 @@ import { AlertTriangle, TrendingDown, Zap, DollarSign, AlertCircle } from "lucid
 
 interface IssuesPanelProps {
   issues: Issue[];
+  issuePanelBadge?: string; // Add this prop for the panel-level badge
 }
 
 const issueConfig = {
@@ -35,11 +36,18 @@ const issueConfig = {
   },
 };
 
-export function IssuesPanel({ issues }: IssuesPanelProps) {
+export function IssuesPanel({ issues, issuePanelBadge }: IssuesPanelProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Issues Overview</CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle>Issues Overview</CardTitle>
+          {issuePanelBadge && (
+            <div className="text-xs text-muted-foreground bg-background/50 px-2 py-1 rounded border">
+              {issuePanelBadge}
+            </div>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {issues.map((issue) => {

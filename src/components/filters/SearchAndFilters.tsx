@@ -108,19 +108,54 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
 
   // Sync internal state with currentFilters prop changes - but only when currentFilters actually changes
   useEffect(() => {
+    console.log('🔄 Sync useEffect triggered', {
+      currentFilters,
+      searchValue,
+      selectedCategories,
+      selectedSubCategories,
+      selectedProductTypes,
+      selectedCurrency,
+      dateRange
+    });
+    
     if (currentFilters) {
-      setSearchValue(currentFilters.search || '');
-      setSelectedCategories(currentFilters.categories || []);
-      setSelectedSubCategories(currentFilters.subCategories || []);
-      setSelectedProductTypes(currentFilters.productTypes || []);
-      setSelectedCurrency(currentFilters.currency?.[0] || null);
-      setDateRange(currentFilters.dateRange);
+      // Only update if values are actually different to prevent flickering
+      if (currentFilters.search !== searchValue) {
+        console.log('📝 Updating searchValue:', currentFilters.search, '->', searchValue);
+        setSearchValue(currentFilters.search || '');
+      }
+      if (JSON.stringify(currentFilters.categories) !== JSON.stringify(selectedCategories)) {
+        console.log('📝 Updating selectedCategories:', currentFilters.categories, '->', selectedCategories);
+        setSelectedCategories(currentFilters.categories || []);
+      }
+      if (JSON.stringify(currentFilters.subCategories) !== JSON.stringify(selectedSubCategories)) {
+        console.log('📝 Updating selectedSubCategories:', currentFilters.subCategories, '->', selectedSubCategories);
+        setSelectedSubCategories(currentFilters.subCategories || []);
+      }
+      if (JSON.stringify(currentFilters.productTypes) !== JSON.stringify(selectedProductTypes)) {
+        console.log('📝 Updating selectedProductTypes:', currentFilters.productTypes, '->', selectedProductTypes);
+        setSelectedProductTypes(currentFilters.productTypes || []);
+      }
+      if (currentFilters.currency?.[0] !== selectedCurrency) {
+        console.log('📝 Updating selectedCurrency:', currentFilters.currency?.[0], '->', selectedCurrency);
+        setSelectedCurrency(currentFilters.currency?.[0] || null);
+      }
+      if (JSON.stringify(currentFilters.dateRange) !== JSON.stringify(dateRange)) {
+        console.log('📝 Updating dateRange:', currentFilters.dateRange, '->', dateRange);
+        setDateRange(currentFilters.dateRange);
+      }
     }
-  }, [currentFilters?.categories, currentFilters?.subCategories, currentFilters?.productTypes, currentFilters?.currency, currentFilters?.dateRange, currentFilters?.search]);
+  }, [currentFilters]); // Remove state variables from dependency array to prevent circular updates
 
   // Ensure currency is always selected - set to first option if none selected
   useEffect(() => {
+    console.log(' Currency useEffect triggered', {
+      selectedCurrency,
+      currencies: filterOptions.currencies
+    });
+    
     if (!selectedCurrency && filterOptions.currencies && filterOptions.currencies.length > 0) {
+      console.log('📝 Setting default currency:', filterOptions.currencies[0]);
       setSelectedCurrency(filterOptions.currencies[0]);
     }
   }, [selectedCurrency, filterOptions.currencies]);
@@ -194,6 +229,22 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
   };
 
   const handleClearAll = () => {
+    // Check if there are any active filters to clear
+    const hasActiveFilters = 
+      searchValue.trim() !== '' ||
+      selectedCategories.length > 0 ||
+      selectedSubCategories.length > 0 ||
+      selectedProductTypes.length > 0 ||
+      dateRange !== undefined;
+    
+    console.log('Clear All clicked - hasActiveFilters:', hasActiveFilters, {
+      searchValue: searchValue.trim(),
+      selectedCategories: selectedCategories.length,
+      selectedSubCategories: selectedSubCategories.length,
+      selectedProductTypes: selectedProductTypes.length,
+      dateRange: dateRange !== undefined
+    });
+    
     // Clear internal state
     setSearchValue('');
     setSelectedCategories([]);
@@ -210,28 +261,30 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
     setTimeout(() => {
       setDateRange(undefined);
       
-      // Apply the cleared filters to Dashboard
-      const clearedFilters = {
-        categories: [],
-        subCategories: [],
-        productTypes: [],
-        currency: [defaultCurrency || ''],
-        dateRange: undefined,
-        search: '',
-      };
-      
-      // Update search term
-      onSearchChange?.('');
-      
-      // Apply cleared filters to Dashboard - this will trigger ONE API call
-      onFiltersChange?.(clearedFilters);
-      
-      // Clear panel filters (Issues and TACOS filters) - this will also clear the activeFilter state
-      // We call this AFTER onFiltersChange to ensure the panel filters are cleared
-      // but we don't need a separate API call since the filters are already cleared
-      setTimeout(() => {
-        onClearPanelFilters?.();
-      }, 50);
+      // Only apply cleared filters to Dashboard if there were active filters
+      // This prevents unnecessary API calls when no filters were active
+      if (hasActiveFilters) {
+        console.log('Clearing SearchAndFilters filters only');
+        const clearedFilters = {
+          categories: [],
+          subCategories: [],
+          productTypes: [],
+          currency: [defaultCurrency || ''],
+          dateRange: undefined,
+          search: '',
+        };
+        
+        // Update search term
+        onSearchChange?.('');
+        
+        // Apply cleared filters to Dashboard - this will trigger ONE API call
+        onFiltersChange?.(clearedFilters);
+        
+        // NOTE: Removed onClearPanelFilters?.() call - Clear All only clears SearchAndFilters filters
+        // Panel filters (Issues and TACOS) are never cleared by this button
+      } else {
+        console.log('No active filters to clear, skipping API call');
+      }
     }, 100);
   };
 
@@ -663,25 +716,22 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
         'Category', 
         'Sub Category',
         'Class',
-        'Sub Class',
+        'Units Sold (C)',
+        'Units Sold (L)',
+        'Sales Velocity (C)',
+        'Sales Velocity (L)',
         'Revenue (C)',
         'Revenue (L)', 
         'Revenue (P)',
-        'Units Sold (C)',
-        'Units Sold (L)',
-        'Units Sold (P)',
         'Ad Spend (C)',
         'Ad Spend (L)',
         'Ad Spend (P)',
         'ROAS (C)',
         'ROAS (L)',
-        'ROAS (P)',
+        'ACOS (C)',
+        'ACOS (L)',
         'TACOS (C)',
-        'TACOS (L)',
-        'TACOS (P)',
-        'Profit (C)',
-        'Profit (L)',
-        'Profit (P)'
+        'TACOS (L)'
       ];
       
       const csvContent = [
@@ -701,25 +751,22 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
             `"${row.category || ''}"`,
             `"${row.subCategory || ''}"`,
             `"${row.class || ''}"`,
-            `"${row.subClass || ''}"`,
+            getValue(row.unitsSold?.current),
+            getValue(row.unitsSold?.last),
+            getValue(row.salesVelocity?.current),
+            getValue(row.salesVelocity?.last),
             getValue(row.revenue?.current),
             getValue(row.revenue?.last),
             getValue(row.revenue?.projected),
-            getValue(row.unitsSold?.current),
-            getValue(row.unitsSold?.last),
-            getValue(row.unitsSold?.projected),
             getValue(row.adSpend?.current),
             getValue(row.adSpend?.last),
             getValue(row.adSpend?.projected),
             getValue(row.roas?.current),
             getValue(row.roas?.last),
-            getValue(row.roas?.projected),
+            getValue(row.acos?.current),
+            getValue(row.acos?.last),
             getValue(row.tacos?.current),
-            getValue(row.tacos?.last),
-            getValue(row.tacos?.projected),
-            getValue(row.profit?.current),
-            getValue(row.profit?.last),
-            getValue(row.profit?.projected)
+            getValue(row.tacos?.last)
           ].join(',');
         })
       ].join('\n');
@@ -817,10 +864,6 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={downloadPDF}>
-                <FileText className="h-4 w-4 mr-2" />
-                Download PDF
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={downloadCSV}>
                 <FileSpreadsheet className="h-4 w-4 mr-2" />
                 Download CSV

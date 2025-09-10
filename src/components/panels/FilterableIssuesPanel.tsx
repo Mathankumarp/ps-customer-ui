@@ -9,6 +9,7 @@ interface FilterableIssuesPanelProps {
   issues: Issue[];
   onFilterChange?: (filter: string | null) => void;
   selectedFilter?: string | null;
+  issuePanelBadge?: string; // Add this prop for the panel-level badge
 }
 
 const getIssueColor = (color: string) => {
@@ -37,7 +38,7 @@ const getIssueLabel = (type: string) => {
 const ISSUE_FILTERS = ['high_tacos', 'zero_sales', 'low_roas', 'declining_sales', 'spend_without_sales'];
 const TACOS_FILTERS = ['No Spend', 'Up to 15%', '15% to 25%', '25% to 40%', '40% to 60%', 'TACOS 60+'];
 
-export function FilterableIssuesPanel({ issues, onFilterChange, selectedFilter: externalSelectedFilter }: FilterableIssuesPanelProps) {
+export function FilterableIssuesPanel({ issues, onFilterChange, selectedFilter: externalSelectedFilter, issuePanelBadge }: FilterableIssuesPanelProps) {
   const [internalSelectedFilter, setInternalSelectedFilter] = useState<string | null>(null);
   
   // Use external selectedFilter if provided, otherwise use internal state
@@ -69,15 +70,22 @@ export function FilterableIssuesPanel({ issues, onFilterChange, selectedFilter: 
               Issues Overview
             </CardTitle>
           </div>
-          {displaySelectedFilter && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleFilterClick(displaySelectedFilter)}
-            >
-              Clear Filter
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {issuePanelBadge && (
+              <div className="text-xs text-muted-foreground bg-background/50 px-2 py-1 rounded border">
+                {issuePanelBadge}
+              </div>
+            )}
+            {displaySelectedFilter && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleFilterClick(displaySelectedFilter)}
+              >
+                Clear Filter
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">

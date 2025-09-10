@@ -425,7 +425,7 @@ export function EnhancedPerformanceTable({
               </p>
             </div>
           ) : (
-            <Table className="w-full min-w-[1800px]">
+            <Table className="w-full" style={{ minWidth: '1800px', tableLayout: 'fixed' }}>
               <TableHeader>
                 <TableRow>
                   {type === 'sku' && renderSortableHeader("SKU", "sku", "w-28")}
@@ -443,7 +443,7 @@ export function EnhancedPerformanceTable({
                   {renderSortableHeader("ROAS", "roas", "w-24")}
                   {renderSortableHeader("ACOS", "acos", "w-24")}
                   {renderSortableHeader("TACOS", "tacos", "w-24")}
-                  <TableHead className="w-20 font-bold text-foreground bg-muted/50 border-b-2 border-border py-3">
+                  <TableHead className="font-bold text-foreground bg-muted/50 border-b-2 border-border py-3" style={{ width: '80px', minWidth: '80px' }}>
                     <div className="flex items-center justify-center">
                       <span className="font-semibold">Issues</span>
                     </div>
@@ -455,7 +455,7 @@ export function EnhancedPerformanceTable({
                 {currentData.map((item, index) => (
                   <TableRow key={index}>
                     {type === 'sku' && (
-                      <TableCell className="font-medium text-center">
+                      <TableCell className="font-medium text-center" style={{ width: '112px', minWidth: '112px' }}>
                         <div className="flex flex-col gap-1 items-center">
                           <div className="flex items-center gap-2 group">
                             <span 
@@ -486,11 +486,11 @@ export function EnhancedPerformanceTable({
                         </div>
                       </TableCell>
                     )}
-                     {type === 'sku' && <TableCell className="text-center">{item.category}</TableCell>}
-                     {type === 'sku' && <TableCell className="text-center">{item.subCategory}</TableCell>}
-                     {type === 'sku' && <TableCell className="text-center">{item.class}</TableCell>}
+                     {type === 'sku' && <TableCell className="text-center" style={{ width: '80px', minWidth: '80px' }}>{item.category}</TableCell>}
+                     {type === 'sku' && <TableCell className="text-center" style={{ width: '112px', minWidth: '112px' }}>{item.subCategory}</TableCell>}
+                     {type === 'sku' && <TableCell className="text-center" style={{ width: '80px', minWidth: '80px' }}>{item.class}</TableCell>}
                      {type === 'category' && (
-                       <TableCell className="font-medium text-center">
+                       <TableCell className="font-medium text-center" style={{ width: '128px', minWidth: '128px' }}>
                          <div className="flex flex-col gap-1 items-center">
                            <span className="font-bold text-foreground">{item.category}</span>
                            {item.tacos_badge && (
@@ -504,7 +504,7 @@ export function EnhancedPerformanceTable({
                        </TableCell>
                      )}
                      {type === 'subcategory' && (
-                       <TableCell className="font-medium text-center">
+                       <TableCell className="font-medium text-center" style={{ width: '128px', minWidth: '128px' }}>
                          <div className="flex flex-col gap-1 items-center">
                            <span className="font-bold text-foreground">{item.subCategory}</span>
                            {item.tacos_badge && (
@@ -518,7 +518,7 @@ export function EnhancedPerformanceTable({
                        </TableCell>
                      )}
                      {type === 'class' && (
-                       <TableCell className="font-medium text-center">
+                       <TableCell className="font-medium text-center" style={{ width: '96px', minWidth: '96px' }}>
                          <div className="flex flex-col gap-1 items-center">
                            <span className="font-bold text-foreground">{item.class}</span>
                            {item.tacos_badge && (
@@ -532,7 +532,7 @@ export function EnhancedPerformanceTable({
                        </TableCell>
                      )}
                      {type === 'subclass' && (
-                       <TableCell className="font-medium text-center">
+                       <TableCell className="font-medium text-center" style={{ width: '96px', minWidth: '96px' }}>
                          <div className="flex flex-col gap-1 items-center">
                            <span className="font-bold text-foreground">{item.subClass || item.class}</span>
                            {item.tacos_badge && (
@@ -545,30 +545,30 @@ export function EnhancedPerformanceTable({
                          </div>
                        </TableCell>
                      )}
-                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
-                     <TableCell className="text-sm text-center pr-20 border-r border-border/30">{item.salesVelocity || "0 units/day"}</TableCell>
-                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
-                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
-                     <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.roas, (val) => {
+                     <TableCell className="text-right pr-20 border-r border-border/30" style={{ width: '112px', minWidth: '112px' }}>{renderTrendCell(item.unitsSold, (val) => val.toString())}</TableCell>
+                     <TableCell className="text-sm text-center pr-20 border-r border-border/30" style={{ width: '144px', minWidth: '144px' }}>{item.salesVelocity || "0 units/day"}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30" style={{ width: '112px', minWidth: '112px' }}>{renderTrendCell(item.revenue, formatCurrency)}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30" style={{ width: '112px', minWidth: '112px' }}>{renderTrendCell(item.adSpend, formatCurrency)}</TableCell>
+                     <TableCell className="text-right pr-20 border-r border-border/30" style={{ width: '96px', minWidth: '96px' }}>{renderTrendCell(item.roas, (val) => {
                        if (typeof val === 'string') {
                          return val; // Return as-is if it's already formatted
                        }
                        return `${val.toFixed(2)}x`;
                      })}</TableCell>
-                     <TableCell className="text-right pr-20 border-r border-border/30">{item.acos ? renderTrendCell(item.acos, (val) => {
+                     <TableCell className="text-right pr-20 border-r border-border/30" style={{ width: '96px', minWidth: '96px' }}>{item.acos ? renderTrendCell(item.acos, (val) => {
                        if (typeof val === 'string') {
                          return val; // Return as-is if it's already formatted
                        }
                        return formatPercentage(val);
                      }) : <span className="text-muted-foreground">-</span>}</TableCell>
-                   <TableCell className="text-right pr-20 border-r border-border/30">{renderTrendCell(item.tacos, (val) => {
+                   <TableCell className="text-right pr-20 border-r border-border/30" style={{ width: '96px', minWidth: '96px' }}>{renderTrendCell(item.tacos, (val) => {
                      if (typeof val === 'string') {
                        return val; // Return as-is if it's already formatted
                      }
                      return formatPercentage(val);
                    })}</TableCell>
-                   <TableCell className="text-sm text-center">{item.issues || "-"}</TableCell>
-                   <TableCell className="text-sm text-center">{item.stock || "-"}</TableCell>
+                   <TableCell className="text-sm text-center" style={{ width: '80px', minWidth: '80px' }}>{item.issues || "-"}</TableCell>
+                   <TableCell className="text-sm text-center" style={{ width: '80px', minWidth: '80px' }}>{item.stock || "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
