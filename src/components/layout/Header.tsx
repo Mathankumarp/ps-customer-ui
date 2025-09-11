@@ -1,15 +1,18 @@
-import { Bell, LogOut, Menu, User, Settings, Sun, Moon, AlignJustify } from "lucide-react";
+import { Bell, LogOut, Menu, User, Settings, Sun, Moon, AlignJustify, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuthStore } from "@/store/auth";
 import { useTheme } from "next-themes";
+import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   onMenuClick?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function Header({ onMenuClick }: HeaderProps) {
+export function Header({ onMenuClick, isCollapsed = false, onToggleCollapse }: HeaderProps) {
   const { user, logout } = useAuthStore();
   const { theme, setTheme } = useTheme();
 
@@ -19,7 +22,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">{/* ... keep existing code (header content) */}
+    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-14 items-center gap-4 px-6">
         <Button
           variant="ghost"
@@ -34,9 +37,36 @@ export function Header({ onMenuClick }: HeaderProps) {
           <img 
             src={theme === "dark" ? "/logo-dark.svg" : "/logo-light.svg"} 
             alt="ProfitStory Logo" 
-            className="h-8 w-8" 
+            className="h-8 w-8 flex-shrink-0" 
           />
-          <h1 className="text-xl font-bold">ProfitStory.AI</h1>
+          <div className={cn(
+            "transition-all duration-300 overflow-hidden",
+            isCollapsed ? "max-w-0" : "max-w-xs"
+          )}>
+            <h1 className={cn(
+              "text-xl font-bold transition-all duration-300 whitespace-nowrap",
+              isCollapsed ? "opacity-0 -translate-x-2 delay-0" : "opacity-100 translate-x-0 delay-150"
+            )}>
+              ProfitStory.AI
+            </h1>
+          </div>
+          
+          {/* Sidebar toggle button - only show on desktop */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleCollapse}
+            className={cn(
+              "hidden md:flex h-8 w-8 transition-all duration-300",
+              "hover:bg-muted dark:hover:bg-profit-yellow/20 dark:hover:text-profit-yellow"
+            )}
+          >
+            {isCollapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </Button>
         </div>
 
         <div className="ml-auto flex items-center gap-2">

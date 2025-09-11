@@ -549,7 +549,11 @@ export function Dashboard() {
   if (isLoading || !data) {
     return (
       <div className="min-h-screen bg-background pt-14">
-        <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+        <Header 
+          onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+          isCollapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        />
         
         <Sidebar 
           isOpen={sidebarOpen} 
@@ -588,7 +592,11 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background pt-14">{/* Add pt-14 to account for fixed header */}
-      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+      <Header 
+        onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
       
         <Sidebar 
           isOpen={sidebarOpen} 
