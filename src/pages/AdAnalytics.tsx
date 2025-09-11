@@ -552,7 +552,12 @@ export function AdAnalytics() {
   };
 
   // Helper function to format Revenue with Units Sold
-  const formatRevenueWithUnits = (revenue: string, unitSold: string) => {
+  const formatRevenueWithUnits = (revenue: string | undefined | null, unitSold: string | undefined | null) => {
+    // Add null/undefined checks
+    if (!revenue || !unitSold) {
+      return <div className="text-sm text-muted-foreground">No data available</div>;
+    }
+    
     const revenueLines = revenue.split('\n');
     const unitLines = unitSold.split('\n');
     
@@ -887,7 +892,11 @@ export function AdAnalytics() {
 
   return (
     <div className="min-h-screen bg-background pt-14">
-      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+      <Header 
+        onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
       
       <Sidebar 
         isOpen={sidebarOpen} 

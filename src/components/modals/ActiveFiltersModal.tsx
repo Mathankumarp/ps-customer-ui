@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 
 interface FilterData {
@@ -59,6 +60,9 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
               <Filter className="h-5 w-5 text-profit-yellow" />
               Active Filters
             </DialogTitle>
+            <DialogDescription>
+              View and manage your currently applied filters
+            </DialogDescription>
           </DialogHeader>
           <div className="text-center py-8">
             <Filter className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
@@ -78,6 +82,9 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
             <Filter className="h-6 w-6 text-profit-yellow" />
             Active Filters
           </DialogTitle>
+          <DialogDescription>
+            View and manage your currently applied filters. Click the X button to remove filters.
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
@@ -159,7 +166,7 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
                           variant="ghost"
                           size="sm"
                           onClick={() => onRemoveFilter('categories', category)}
-                          className="h-4 w-4 p-0 hover:bg-profit-green/20 -ml-1"
+                          className="h-4 w-4 p-0 hover:bg-profit-green/20 dark:hover:bg-profit-yellow/20 dark:hover:text-profit-yellow -ml-1"
                         >
                           <X className="h-2 w-2" />
                         </Button>
@@ -172,7 +179,7 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
                 variant="ghost"
                 size="sm"
                 onClick={() => onRemoveFilter('categories')}
-                className="h-6 w-6 p-0 hover:bg-profit-green/20"
+                className="h-6 w-6 p-0 hover:bg-profit-green/20 dark:hover:bg-profit-yellow/20 dark:hover:text-profit-yellow"
                 title="Remove all category filters"
               >
                 <X className="h-3 w-3" />
@@ -197,7 +204,7 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
                           variant="ghost"
                           size="sm"
                           onClick={() => onRemoveFilter('subCategories', subCategory)}
-                          className="h-4 w-4 p-0 hover:bg-profit-purple/20 -ml-1"
+                          className="h-4 w-4 p-0 hover:bg-profit-purple/20 dark:hover:bg-profit-yellow/20 dark:hover:text-profit-yellow -ml-1"
                         >
                           <X className="h-2 w-2" />
                         </Button>
@@ -235,7 +242,7 @@ export function ActiveFiltersModal({ isOpen, onClose, filters, onRemoveFilter, o
                           variant="ghost"
                           size="sm"
                           onClick={() => onRemoveFilter('productTypes', type)}
-                          className="h-4 w-4 p-0 hover:bg-profit-orange/20 -ml-1"
+                          className="h-4 w-4 p-0 hover:bg-profit-orange/20 dark:hover:bg-profit-yellow/20 dark:hover:text-profit-yellow -ml-1"
                         >
                           <X className="h-2 w-2" />
                         </Button>

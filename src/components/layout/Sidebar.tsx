@@ -2,6 +2,7 @@ import { Home, BarChart3, Package, Settings, Users, ChevronLeft, ChevronRight, S
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -53,6 +54,7 @@ const sidebarItems = [
 
 export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed = false, onToggleCollapse }: SidebarProps) {
   const navigate = useNavigate();
+  const [isHovered, setIsHovered] = useState(false);
   
   const handleTabClick = (tabId: string) => {
     const item = sidebarItems.find(item => item.id === tabId);
@@ -67,42 +69,23 @@ export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed =
       onClose();
     }
   };
+
+  // Determine if sidebar should show expanded content (either not collapsed or hovered when collapsed)
+  const shouldShowExpanded = !isCollapsed || (isCollapsed && isHovered);
+
   return (
-    <div className={cn(
-      "fixed left-0 top-14 z-40 h-[calc(100vh-3.5rem)] border-r bg-background/95 backdrop-blur transition-all duration-300 ease-in-out",
-      isCollapsed ? "w-16" : "w-64",
-      isOpen ? "translate-x-0" : "-translate-x-full",
-      "md:translate-x-0"
-    )}>
+    <div 
+      className={cn(
+        "fixed left-0 top-14 z-40 h-[calc(100vh-3.5rem)] border-r bg-background/95 backdrop-blur transition-all duration-500 ease-in-out",
+        // Expand width on hover when collapsed, otherwise use normal width logic
+        isCollapsed && isHovered ? "w-64" : (isCollapsed ? "w-16" : "w-64"),
+        isOpen ? "translate-x-0" : "-translate-x-full",
+        "md:translate-x-0"
+      )}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="flex h-full flex-col">
-        {/* Header with collapse button - only show on desktop */}
-        {!isCollapsed && (
-          <div className="hidden md:flex items-center justify-end p-3 border-b border-border/50">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onToggleCollapse}
-              className="h-8 w-8 hover:bg-muted transition-colors"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-        
-        {/* Collapsed state toggle */}
-        {isCollapsed && (
-          <div className="hidden md:flex items-center justify-center p-3 border-b border-border/50">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onToggleCollapse}
-              className="h-8 w-8 hover:bg-muted transition-colors"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-        
         {/* Navigation */}
         <nav className="flex-1 p-3 space-y-2">
           {sidebarItems.map((item) => {
@@ -114,24 +97,28 @@ export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed =
                 key={item.id}
                 variant="ghost"
                 className={cn(
-                  "w-full h-11 transition-all duration-200 group relative rounded-lg",
-                  isCollapsed ? "justify-center px-0" : "justify-start px-3",
+                  "w-full h-11 transition-all duration-300 group relative rounded-lg flex items-center",
+                  shouldShowExpanded ? "justify-start px-3" : "justify-center px-2",
                   isActive 
                     ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90" 
                     : "hover:bg-muted text-muted-foreground hover:text-foreground"
                 )}
                 onClick={() => handleTabClick(item.id)}
-                title={isCollapsed ? item.label : undefined}
+                title={!shouldShowExpanded ? item.label : undefined}
               >
-                <Icon className={cn(
-                  "h-5 w-5 transition-all duration-200", 
-                  isCollapsed ? "mr-0" : "mr-3"
-                )} />
-                {!isCollapsed && (
-                  <span className="font-medium text-sm">{item.label}</span>
-                )}
-                {isActive && !isCollapsed && (
-                  <div className="absolute right-3 w-1.5 h-6 bg-primary-foreground/30 rounded-full" />
+                <div className="flex items-center w-full">
+                  <Icon className="h-5 w-5 flex-shrink-0" />
+                  <span className={cn(
+                    "font-medium text-sm transition-all duration-300 whitespace-nowrap ml-3",
+                    shouldShowExpanded 
+                      ? "opacity-100 translate-x-0 delay-150" 
+                      : "opacity-0 -translate-x-2 delay-0"
+                  )}>
+                    {item.label}
+                  </span>
+                </div>
+                {isActive && shouldShowExpanded && (
+                  <div className="absolute right-3 w-1.5 h-6 bg-primary-foreground/30 rounded-full transition-opacity duration-300 delay-150" />
                 )}
               </Button>
             );
@@ -140,8 +127,8 @@ export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed =
 
         {/* Footer */}
         <div className="p-3 border-t border-border/50">
-          {!isCollapsed ? (
-            <div className="text-center">
+          {shouldShowExpanded ? (
+            <div className="text-center transition-all duration-300 delay-150">
               <p className="text-xs text-muted-foreground">
                 ©2025 ProfitStory.ai
               </p>
