@@ -150,7 +150,11 @@ export function ConnectedApps() {
 
   return (
     <div className="min-h-screen bg-background pt-14">
-      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+      <Header 
+        onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
       
       <Sidebar 
         isOpen={sidebarOpen} 

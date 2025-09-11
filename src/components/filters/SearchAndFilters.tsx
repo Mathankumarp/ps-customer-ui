@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Download, Filter, ChevronDown, CalendarIcon, FileText, FileSpreadsheet } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -106,54 +106,36 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
     }
   }, [externalFilterOptions, selectedCurrency]);
 
-  // Sync internal state with currentFilters prop changes - but only when currentFilters actually changes
+  // Add a ref to track if we're updating internally vs externally
+  const isInternalUpdate = useRef(false);
+  const prevCurrentFilters = useRef(currentFilters);
+  const isInitialized = useRef(false);
+
+  // Only sync with currentFilters on initial load or when externally controlled
   useEffect(() => {
-    console.log('🔄 Sync useEffect triggered', {
-      currentFilters,
-      searchValue,
-      selectedCategories,
-      selectedSubCategories,
-      selectedProductTypes,
-      selectedCurrency,
-      dateRange
-    });
-    
-    if (currentFilters) {
-      // Only update if values are actually different to prevent flickering
-      if (currentFilters.search !== searchValue) {
-        console.log('📝 Updating searchValue:', currentFilters.search, '->', searchValue);
-        setSearchValue(currentFilters.search || '');
-      }
-      if (JSON.stringify(currentFilters.categories) !== JSON.stringify(selectedCategories)) {
-        console.log('📝 Updating selectedCategories:', currentFilters.categories, '->', selectedCategories);
-        setSelectedCategories(currentFilters.categories || []);
-      }
-      if (JSON.stringify(currentFilters.subCategories) !== JSON.stringify(selectedSubCategories)) {
-        console.log('📝 Updating selectedSubCategories:', currentFilters.subCategories, '->', selectedSubCategories);
-        setSelectedSubCategories(currentFilters.subCategories || []);
-      }
-      if (JSON.stringify(currentFilters.productTypes) !== JSON.stringify(selectedProductTypes)) {
-        console.log('📝 Updating selectedProductTypes:', currentFilters.productTypes, '->', selectedProductTypes);
-        setSelectedProductTypes(currentFilters.productTypes || []);
-      }
-      if (currentFilters.currency?.[0] !== selectedCurrency) {
-        console.log('📝 Updating selectedCurrency:', currentFilters.currency?.[0], '->', selectedCurrency);
-        setSelectedCurrency(currentFilters.currency?.[0] || null);
-      }
-      if (JSON.stringify(currentFilters.dateRange) !== JSON.stringify(dateRange)) {
-        console.log('📝 Updating dateRange:', currentFilters.dateRange, '->', dateRange);
-        setDateRange(currentFilters.dateRange);
-      }
+    // Skip sync if this is an internal update (user is actively making changes)
+    if (isInternalUpdate.current) {
+      isInternalUpdate.current = false;
+      return;
     }
-  }, [currentFilters]); // Remove state variables from dependency array to prevent circular updates
+
+    // Only sync if currentFilters actually changed from external source
+    if (currentFilters && JSON.stringify(currentFilters) !== JSON.stringify(prevCurrentFilters.current)) {
+      console.log('🔄 External sync triggered - updating from currentFilters');
+      
+      setSearchValue(currentFilters.search || '');
+      setSelectedCategories(currentFilters.categories || []);
+      setSelectedSubCategories(currentFilters.subCategories || []);
+      setSelectedProductTypes(currentFilters.productTypes || []);
+      setSelectedCurrency(currentFilters.currency?.[0] || null);
+      setDateRange(currentFilters.dateRange);
+      
+      prevCurrentFilters.current = currentFilters;
+    }
+  }, [currentFilters]);
 
   // Ensure currency is always selected - set to first option if none selected
   useEffect(() => {
-    console.log(' Currency useEffect triggered', {
-      selectedCurrency,
-      currencies: filterOptions.currencies
-    });
-    
     if (!selectedCurrency && filterOptions.currencies && filterOptions.currencies.length > 0) {
       console.log('📝 Setting default currency:', filterOptions.currencies[0]);
       setSelectedCurrency(filterOptions.currencies[0]);
@@ -161,6 +143,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
   }, [selectedCurrency, filterOptions.currencies]);
 
   const handleSearchChange = (value: string) => {
+    isInternalUpdate.current = true; // Mark as internal update
     setSearchValue(value);
     // Don't trigger API call on change, only on apply
   };
@@ -170,6 +153,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
     value: string,
     checked: boolean
   ) => {
+    isInternalUpdate.current = true; // Mark as internal update
     let updatedSelection: string[];
     
     switch (type) {
@@ -201,6 +185,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
   };
 
   const handleApplyFilters = () => {
+    isInternalUpdate.current = true; // Mark as internal update
     const safeDateRange =
       dateRange?.from
         ? { from: dateRange.from, to: dateRange?.to }
@@ -245,11 +230,13 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
       dateRange: dateRange !== undefined
     });
     
-    // Clear internal state
+    // Clear internal state immediately - no setTimeout needed
     setSearchValue('');
     setSelectedCategories([]);
     setSelectedSubCategories([]);
     setSelectedProductTypes([]);
+    setDateRange(undefined);
+    
     // Don't clear currency - keep the first option selected
     const defaultCurrency = filterOptions.currencies && filterOptions.currencies.length > 0 ? filterOptions.currencies[0] : null;
     setSelectedCurrency(defaultCurrency);
@@ -257,35 +244,30 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
     // Reset the open filter state to ensure calendar closes
     setOpenFilter(null);
     
-    // Clear date range after closing the popover to avoid conflicts
-    setTimeout(() => {
-      setDateRange(undefined);
+    // Only apply cleared filters to Dashboard if there were active filters
+    // This prevents unnecessary API calls when no filters were active
+    if (hasActiveFilters) {
+      console.log('Clearing SearchAndFilters filters only');
+      const clearedFilters = {
+        categories: [],
+        subCategories: [],
+        productTypes: [],
+        currency: [defaultCurrency || ''],
+        dateRange: undefined,
+        search: '',
+      };
       
-      // Only apply cleared filters to Dashboard if there were active filters
-      // This prevents unnecessary API calls when no filters were active
-      if (hasActiveFilters) {
-        console.log('Clearing SearchAndFilters filters only');
-        const clearedFilters = {
-          categories: [],
-          subCategories: [],
-          productTypes: [],
-          currency: [defaultCurrency || ''],
-          dateRange: undefined,
-          search: '',
-        };
-        
-        // Update search term
-        onSearchChange?.('');
-        
-        // Apply cleared filters to Dashboard - this will trigger ONE API call
-        onFiltersChange?.(clearedFilters);
-        
-        // NOTE: Removed onClearPanelFilters?.() call - Clear All only clears SearchAndFilters filters
-        // Panel filters (Issues and TACOS) are never cleared by this button
-      } else {
-        console.log('No active filters to clear, skipping API call');
-      }
-    }, 100);
+      // Update search term
+      onSearchChange?.('');
+      
+      // Apply cleared filters to Dashboard - this will trigger ONE API call
+      onFiltersChange?.(clearedFilters);
+      
+      // NOTE: Removed onClearPanelFilters?.() call - Clear All only clears SearchAndFilters filters
+      // Panel filters (Issues and TACOS) are never cleared by this button
+    } else {
+      console.log('No active filters to clear, skipping API call');
+    }
   };
 
   // Helper function to get total selected count for each filter type
@@ -457,14 +439,14 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
     const [tempDateRange, setTempDateRange] = useState<{ from: Date; to?: Date } | undefined>(dateRange);
     const [isSelecting, setIsSelecting] = useState(false);
     
-    // Initialize calendar to show the first selected date or current month
+    // Initialize calendar to show the first selected date or current month - only once
     React.useEffect(() => {
       if (dateRange?.from) {
         setCalendarDate(dateRange.from);
       } else {
         setCalendarDate(new Date());
       }
-    }, [dateRange?.from]);
+    }, []); // Empty dependency array - only run once
     
     // Update temp date range when the actual dateRange changes, but only if the popover is closed
     React.useEffect(() => {
@@ -506,6 +488,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
       });
     }, []);
 
+    // Fix: Remove dateRange dependency to prevent recreation on every date change
     const handlePopoverChange = React.useCallback((open: boolean) => {
       if (open) {
         setOpenFilter('dateRange');
@@ -524,7 +507,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
         // Reset temp date range to current values when closing
         setTempDateRange(dateRange);
       }
-    }, [dateRange]);
+    }, []); // Remove dateRange dependency
 
     return (
       <Popover open={isOpen} onOpenChange={handlePopoverChange}>
@@ -573,7 +556,8 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
               </Button>
             </div>
             <Calendar
-              key={`calendar-${dateRange?.from?.getTime() || 'no-date'}`}
+              // Fix: Use a stable key to prevent unnecessary re-renders
+              key="date-range-calendar"
               mode="range"
               selected={tempDateRange}
               onSelect={handleDateSelect}
@@ -711,6 +695,9 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
         return;
       }
       
+      // Debug: Log the first row to see the actual data structure
+      console.log('🔍 First SKU row data structure:', dashboardData.skuPerformance[0]);
+      
       const headers = [
         'SKU',
         'Category', 
@@ -718,8 +705,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
         'Class',
         'Units Sold (C)',
         'Units Sold (L)',
-        'Sales Velocity (C)',
-        'Sales Velocity (L)',
+        'Sales Velocity',
         'Revenue (C)',
         'Revenue (L)', 
         'Revenue (P)',
@@ -746,6 +732,48 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
             return parseFloat(obj) || fallback;
           };
 
+          // Enhanced helper function to get sales velocity - try ALL possible field names
+          const getSalesVelocity = (row: any) => {
+            // Debug: Log what we're trying to find
+            console.log('🔍 Looking for sales velocity in row:', Object.keys(row));
+            
+            // Try all possible field name variations
+            const possibleFields = [
+              'salesVelocity',
+              'sales_velocity', 
+              'velocity',
+              'salesVelocityUnits',
+              'salesVelocityUnitsPerDay',
+              'unitsPerDay',
+              'units_per_day',
+              'salesVelocityCurrent',
+              'salesVelocityValue',
+              'dailySales',
+              'daily_sales'
+            ];
+            
+            for (const field of possibleFields) {
+              if (row[field] !== undefined && row[field] !== null) {
+                console.log(`✅ Found sales velocity in field '${field}':`, row[field]);
+                
+                if (typeof row[field] === 'number') {
+                  return `${row[field]} units/day`;
+                }
+                if (typeof row[field] === 'object' && row[field] !== null) {
+                  const value = row[field].current || row[field].value || row[field].units;
+                  if (value !== undefined) return `${value} units/day`;
+                }
+                if (typeof row[field] === 'string') {
+                  const parsed = parseFloat(row[field]);
+                  if (!isNaN(parsed)) return `${parsed} units/day`;
+                }
+              }
+            }
+            
+            console.log('❌ No sales velocity found, returning 0');
+            return '0 units/day';
+          };
+
           return [
             `"${row.sku || ''}"`,
             `"${row.category || ''}"`,
@@ -753,8 +781,7 @@ export function SearchAndFilters({ onSearchChange, onFiltersChange, onClearPanel
             `"${row.class || ''}"`,
             getValue(row.unitsSold?.current),
             getValue(row.unitsSold?.last),
-            getValue(row.salesVelocity?.current),
-            getValue(row.salesVelocity?.last),
+            getSalesVelocity(row),
             getValue(row.revenue?.current),
             getValue(row.revenue?.last),
             getValue(row.revenue?.projected),
