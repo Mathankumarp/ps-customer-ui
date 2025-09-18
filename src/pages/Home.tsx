@@ -8,7 +8,7 @@ import {
   TrendingUp, 
   Package, 
   ArrowRight,
-  Users,
+  Brain,
   Smartphone,
   Target
 } from "lucide-react";
@@ -50,6 +50,14 @@ const quickActions = [
     route: "/connected-apps",
     icon: <Smartphone className="h-6 w-6" />,
     color: "from-profit-orange to-profit-orange/80"
+  },
+  {
+    title: "AI Recommendations",
+    description: "Comprehensive AI-powered recommendations hub for all your optimization needs",
+    route: "/recommendations",
+    icon: <Brain className="h-5 w-5" />,
+    gradient: "from-indigo-500 to-purple-600",
+    category: "AI Insights"
   }
 ];
 

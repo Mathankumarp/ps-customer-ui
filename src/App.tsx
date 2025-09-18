@@ -17,6 +17,11 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuthStore } from "./store/auth";
 import { checkAuthToken } from "./lib/api";
 import NotFound from "./pages/NotFound";
+import Recommendations from "./pages/Recommendations";
+import { InventoryRecommendations } from "./pages/InventoryRecommendations";
+import { CampaignRecommendations } from "./pages/CampaignRecommendations";
+import { PromotionRecommendations } from "./pages/PromotionRecommendations";
+import { PricingRecommendations } from "./pages/PricingRecommendations";
 import { useTokenValidation } from "./hooks/useTokenValidation";
 
 const queryClient = new QueryClient();
@@ -119,6 +124,46 @@ const App = () => {
               element={
                 <ProtectedRoute>
                   <ConnectedApps />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/recommendations" 
+              element={
+                <ProtectedRoute>
+                  <Recommendations />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/inventory-recommendations" 
+              element={
+                <ProtectedRoute>
+                  <InventoryRecommendations />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/campaign-recommendations" 
+              element={
+                <ProtectedRoute>
+                  <CampaignRecommendations />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/promotion-recommendations" 
+              element={
+                <ProtectedRoute>
+                  <PromotionRecommendations />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/pricing-recommendations" 
+              element={
+                <ProtectedRoute>
+                  <PricingRecommendations />
                 </ProtectedRoute>
               } 
             />
