@@ -1,4 +1,4 @@
-import { Home, BarChart3, Package, Settings, Users, ChevronLeft, ChevronRight, Smartphone, TrendingUp, Target } from "lucide-react";
+import { Home, BarChart3, Package, Settings, ChevronUp, ChevronDown, Brain, Smartphone, TrendingUp, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -50,11 +50,41 @@ const sidebarItems = [
     icon: Smartphone,
     route: '/connected-apps'
   },
+  {
+    id: 'recommendations',
+    label: 'Recommendations',
+    icon: Brain,
+    route: '/recommendations'
+  },
+];
+
+const recommendationItems = [
+  {
+    id: 'inventory-recommendations',
+    label: 'Inventory Recommendations',
+    route: '/inventory-recommendations'
+  },
+  {
+    id: 'campaign-recommendations',
+    label: 'Campaign Recommendations',
+    route: '/campaign-recommendations'
+  },
+  {
+    id: 'promotion-recommendations', 
+    label: 'Promotion Recommendations',
+    route: '/promotion-recommendations'
+  },
+  {
+    id: 'pricing-recommendations',
+    label: 'Pricing Recommendations', 
+    route: '/pricing-recommendations'
+  }
 ];
 
 export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed = false, onToggleCollapse }: SidebarProps) {
   const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
+  const [recommendationsOpen, setRecommendationsOpen] = useState(false);
   
   const handleTabClick = (tabId: string) => {
     const item = sidebarItems.find(item => item.id === tabId);

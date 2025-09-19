@@ -45,8 +45,6 @@ export function ConnectedApps() {
     setLoading(true);
     try {
       const response = await dashboardApi.getConnectedApps();
-      // console.log("app data",stringify(response))
-      console.log("app data",response)
       
       // Transform API data to match our component interface
       const transformedApps = response.data.apps.map((app: any) => ({
