@@ -42,7 +42,7 @@ export function PricingRecommendations() {
       setData(result);
       
       if (!result.isLiveData) {
-        console.warn('💰 Pricing recommendations loaded with offline data - Live API unavailable');
+        console.warn('Pricing recommendations did not loaded with data - Live API unavailable');
       }
     } catch (error) {
       console.error('Failed to load pricing recommendations:', error);

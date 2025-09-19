@@ -48,32 +48,6 @@ export function RecommendationFilters({
     return filters.category.length + filters.priority.length + filters.sku.length;
   };
 
-  const handleDownloadCSV = async () => {
-    try {
-      // In a real app, this would call an API to generate and download CSV
-      toast({
-        title: "Export Started",
-        description: `${type.charAt(0).toUpperCase() + type.slice(1)} recommendations export will begin shortly.`,
-      });
-      
-      // Mock CSV download
-      const csvContent = `data:text/csv;charset=utf-8,SKU,ASIN,Recommendation,Priority,Status\nSKU-001,B07XYZ123,Sample Recommendation,High,Not Implemented`;
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `${type}-recommendations.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      toast({
-        title: "Export Failed",
-        description: "Failed to export data. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
   if (isLoading) {
     return (
       <Card>
@@ -98,14 +72,14 @@ export function RecommendationFilters({
           <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Category Filter */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Category</Label>
+              <Label className="text-sm font-medium">Inventory Category</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="w-full justify-start text-left font-normal">
                     <Filter className="mr-2 h-4 w-4" />
                     {filters.category.length > 0 
                       ? `${filters.category.length} selected` 
-                      : "All categories"
+                      : "All inventory categories"
                     }
                   </Button>
                 </PopoverTrigger>
