@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download, RefreshCw } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { RecommendationFilters } from "@/components/recommendations/RecommendationFilters";
@@ -83,6 +83,58 @@ export function PromotionRecommendations() {
     }
   };
 
+  const handleExport = () => {
+    if (!data?.recommendations || data.recommendations.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No promotion recommendations to export.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Create CSV content - adjust headers based on promotion data structure
+    const headers = ['SKU', 'ASIN', 'Recommendation', 'Priority', 'Promotion Sales','Last 30 Days Units', 'Last 30 Days Revenue', 'Last 7 Days Units', 'Last 7 Days Revenue','Inbound Quantity','Available','Days Of Supply','isImplemented'];
+    
+    const csvContent = [
+      headers.join(','),
+      ...data.recommendations.map(item => [
+        item.sku,
+        item.asin,
+        `"${item.recommendation}"`,
+        item.priority.urgencyLevel,
+        item.promotionSales.last30Days.units || 'N/A',
+        item.promotionSales.last30Days.revenue || 'N/A',
+        item.promotionSales.last7Days.units || 'N/A',
+        item.promotionSales.last7Days.revenue || 'N/A',
+        item.inventoryStatus.inbound || 'N/A',
+        item.inventoryStatus.available || 'N/A',
+        item.inventoryStatus.daysOfSupply || 'N/A',
+        item.isImplemented ? 'Implemented' : 'Not Implemented'
+      ].join(','))
+    ].join('\n');
+
+    // Download CSV
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `promotion-recommendations-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: "Export Successful",
+      description: "Promotion recommendations have been exported successfully.",
+    });
+  };
+
+  const handleRefresh = async () => {
+    await loadPromotionData();
+  };
+
   return (
     <div className="min-h-screen bg-background pt-14">
      <Header 
@@ -114,21 +166,44 @@ export function PromotionRecommendations() {
       )}>
         <div className="p-4 sm:p-6 space-y-6">
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate('/recommendations')}
-                className="shrink-0"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
-              <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Promotion Recommendations</h1>
-                <p className="text-muted-foreground text-sm sm:text-base">
-                  Smart promotion strategies and deal optimization insights
-                </p>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/recommendations')}
+                  className="shrink-0"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back
+                </Button>
+                <div className="min-w-0">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Promotion Recommendations</h1>
+                  <p className="text-muted-foreground text-sm sm:text-base">
+                    Smart promotion strategies and deal optimization insights
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExport}
+                  disabled={!data?.recommendations || data.recommendations.length === 0}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRefresh}
+                  disabled={isLoading}
+                >
+                  <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </Button>
               </div>
             </div>
           </div>
@@ -141,8 +216,8 @@ export function PromotionRecommendations() {
           />
 
           {/* Keep existing code commented out for future use */}
-          {/* 
-          <RecommendationFilters 
+          
+          {/* <RecommendationFilters 
             filters={filters}
             onFiltersChange={handleFiltersChange}
             filterOptions={data?.filterOptions}
@@ -158,8 +233,8 @@ export function PromotionRecommendations() {
             data={data?.recommendations || []}
             isLoading={isLoading}
             onMarkAsImplemented={handleMarkAsImplemented}
-          />
-          */}
+          /> */}
+         
         </div>
       </main>
     </div>

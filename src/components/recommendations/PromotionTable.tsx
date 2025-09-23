@@ -5,76 +5,83 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SortableHeader } from "@/components/ui/sortable-header";
-import { Eye, CheckCircle2, Circle, Percent, Package } from "lucide-react";
+import { Eye, CheckCircle2, Circle, Percent, Package, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSorting } from "@/hooks/useSorting";
 import { PromotionRecommendation } from "@/types/recommendations";
+import Pagination from '@/components/ui/pagination';
 
 interface PromotionTableProps {
   data: PromotionRecommendation[];
   isLoading: boolean;
   onMarkAsImplemented: (id: string) => void;
+  // Add pagination props
+  currentPage?: number;
+  totalPages?: number;
+  totalItems?: number;
+  itemsPerPage?: number;
+  onPageChange?: (page: number) => void;
 }
 
-interface DetailedViewProps {
-  recommendation: PromotionRecommendation;
-  onClose: () => void;
-}
+const ITEMS_PER_PAGE = 5;
 
-function DetailedView({ recommendation, onClose }: DetailedViewProps) {
-  return (
-    <Card className="mt-6 border-primary/20">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">Promotion Details - {recommendation.sku}</CardTitle>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Close Details
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <h4 className="font-medium text-muted-foreground">Product Info</h4>
-            <div className="space-y-1 text-sm">
-              <p><span className="font-medium">SKU:</span> {recommendation.sku}</p>
-              <p><span className="font-medium">ASIN:</span> {recommendation.asin}</p>
-              <p><span className="font-medium">Date:</span> {new Date(recommendation.date).toLocaleDateString()}</p>
-            </div>
-          </div>
-          
-          <div className="space-y-2">
-            <h4 className="font-medium text-muted-foreground">Sales Performance (30 Days)</h4>
-            <div className="space-y-1 text-sm">
-              <p><span className="font-medium">Sales:</span> {recommendation.salesRevenue.last30Days.sales}</p>
-              <p><span className="font-medium">Revenue:</span> ${recommendation.salesRevenue.last30Days.revenue.toLocaleString()}</p>
-              <p><span className="font-medium">Promo Sales:</span> {recommendation.promotionSales.last30Days.sales}</p>
-              <p><span className="font-medium">Promo Revenue:</span> ${recommendation.promotionSales.last30Days.revenue.toLocaleString()}</p>
-            </div>
-          </div>
-          
-          <div className="space-y-2">
-            <h4 className="font-medium text-muted-foreground">Inventory Status</h4>
-            <div className="space-y-1 text-sm">
-              <p><span className="font-medium">Inbound:</span> {recommendation.inventoryStatus.inbound}</p>
-              <p><span className="font-medium">Available:</span> {recommendation.inventoryStatus.available}</p>
-              <p><span className="font-medium">Days of Supply:</span> {recommendation.inventoryStatus.daysOfSupply} days</p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="border-t pt-4">
-          <h4 className="font-medium mb-2">Recommendation</h4>
-          <p className="text-muted-foreground">{recommendation.recommendation}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function PromotionTable({ data, isLoading, onMarkAsImplemented }: PromotionTableProps) {
+export function PromotionTable({ 
+  data, 
+  isLoading, 
+  onMarkAsImplemented,
+  currentPage: externalCurrentPage = 1,
+  totalPages: externalTotalPages,
+  totalItems = 0,
+  itemsPerPage = ITEMS_PER_PAGE,
+  onPageChange
+}: PromotionTableProps) {
   const [selectedRecommendation, setSelectedRecommendation] = useState<PromotionRecommendation | null>(null);
+  const [copiedSku, setCopiedSku] = useState<string | null>(null);
+  const [copiedAsin, setCopiedAsin] = useState<string | null>(null);
   const { sortedData, sortConfig, handleSort } = useSorting(data, 'sku');
+
+  // Use external pagination if provided, otherwise use internal pagination
+  const currentPage = externalCurrentPage || 1;
+  const totalPages = externalTotalPages || Math.ceil(sortedData.length / ITEMS_PER_PAGE);
+  
+  // Calculate pagination
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedData = sortedData.slice(startIndex, endIndex);
+
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    if (onPageChange) {
+      onPageChange(page);
+    }
+  };
+
+  // Handle SKU copy
+  const handleSkuCopy = async (sku: string) => {
+    try {
+      await navigator.clipboard.writeText(sku);
+      setCopiedSku(sku);
+      
+      setTimeout(() => {
+        setCopiedSku(null);
+      }, 2000);
+    } catch (err) {
+      console.error('Failed to copy SKU:', err);
+    }
+  };
+
+  const handleAsinCopy = async (asin: string) => {
+    try {
+      await navigator.clipboard.writeText(asin);
+      setCopiedAsin(asin);
+      
+      setTimeout(() => {
+        setCopiedAsin(null);
+      }, 2000);
+    } catch (err) {
+      console.error('Failed to copy ASIN:', err);
+    }
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -87,16 +94,6 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
       default:
         return 'bg-profit-gray text-profit-gray-foreground';
     }
-  };
-
-  const handleViewDetails = (recommendation: PromotionRecommendation) => {
-    setSelectedRecommendation(recommendation);
-    setTimeout(() => {
-      const detailsElement = document.getElementById('recommendation-details');
-      if (detailsElement) {
-        detailsElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 100);
   };
 
   if (isLoading) {
@@ -150,6 +147,17 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
             Promotion Recommendations Summary
           </CardTitle>
         </CardHeader>
+        
+        {/* Pagination at top */}
+        <CardContent className="pt-0">
+          <Pagination
+            total={totalItems || sortedData.length}
+            current={currentPage}
+            itemsPerPage={ITEMS_PER_PAGE}
+            onPageChange={handlePageChange}
+          />
+        </CardContent>
+        
         <CardContent>
           <div className="overflow-x-auto">
             <Table>
@@ -164,7 +172,7 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
                     Product Info
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="salesRevenue" 
+                    sortKey="unitsRevenue" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -207,13 +215,39 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedData.map((recommendation) => (
+                {paginatedData.map((recommendation) => (
                   <TableRow key={recommendation.id} className="hover:bg-muted/50">
                     <TableCell>
                       <div className="space-y-1">
-                        <div className="font-bold text-sm">{recommendation.sku}</div>
-                        <div className="text-xs text-muted-foreground">{recommendation.asin}</div>
-                        <Badge variant="outline" className="text-xs">ASIN</Badge>
+                        {/* SKU with Copy */}
+                        <div className="flex items-center gap-2 group">
+                          <div className="font-bold text-sm">{recommendation.sku}</div>
+                          <button
+                            onClick={() => handleSkuCopy(recommendation.sku)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                            title="Copy SKU to clipboard"
+                          >
+                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                          </button>
+                          {copiedSku === recommendation.sku && (
+                            <span className="text-xs text-green-600 font-medium">Copied!</span>
+                          )}
+                        </div>
+
+                        {/* ASIN with Copy */}
+                        <div className="flex items-center gap-2 group">
+                          <div className="text-xs text-muted-foreground">{recommendation.asin}</div>
+                          <button
+                            onClick={() => handleAsinCopy(recommendation.asin)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                            title="Copy ASIN to clipboard"
+                          >
+                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                          </button>
+                          {copiedAsin === recommendation.asin && (
+                            <span className="text-xs text-green-600 font-medium">Copied!</span>
+                          )}
+                        </div>
                       </div>
                     </TableCell>
                     
@@ -221,13 +255,13 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
                       <div className="space-y-2 text-xs">
                         <div>
                           <span className="text-muted-foreground">Last 30 days</span>
-                          <div>Sales: <span className="font-medium">{recommendation.salesRevenue.last30Days.sales}</span></div>
-                          <div>Revenue: <span className="font-medium">${recommendation.salesRevenue.last30Days.revenue.toLocaleString()}</span></div>
+                          <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last30Days.units}</span></div>
+                          <div>Revenue: <span className="font-medium">${recommendation.unitsRevenue.last30Days.revenue.toLocaleString()}</span></div>
                         </div>
                         <div>
                           <span className="text-muted-foreground">Last 7 days</span>
-                          <div>Sales: <span className="font-medium">{recommendation.salesRevenue.last7Days.sales}</span></div>
-                          <div>Revenue: <span className="font-medium">${recommendation.salesRevenue.last7Days.revenue.toLocaleString()}</span></div>
+                          <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last7Days.units}</span></div>
+                          <div>Revenue: <span className="font-medium">${recommendation.unitsRevenue.last7Days.revenue.toLocaleString()}</span></div>
                         </div>
                       </div>
                     </TableCell>
@@ -236,12 +270,12 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
                       <div className="space-y-2 text-xs">
                         <div>
                           <span className="text-muted-foreground">Last 30 days</span>
-                          <div>Sales: <span className="font-medium">{recommendation.promotionSales.last30Days.sales}</span></div>
+                          <div>Units: <span className="font-medium">{recommendation.promotionSales.last30Days.units}</span></div>
                           <div>Revenue: <span className="font-medium">${recommendation.promotionSales.last30Days.revenue.toLocaleString()}</span></div>
                         </div>
                         <div>
                           <span className="text-muted-foreground">Last 7 days</span>
-                          <div>Sales: <span className="font-medium">{recommendation.promotionSales.last7Days.sales}</span></div>
+                          <div>Units: <span className="font-medium">{recommendation.promotionSales.last7Days.units}</span></div>
                           <div>Revenue: <span className="font-medium">${recommendation.promotionSales.last7Days.revenue.toLocaleString()}</span></div>
                         </div>
                       </div>
@@ -260,32 +294,27 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
                     </TableCell>
                     
                     <TableCell>
-                      <Badge className={cn("text-xs", getPriorityColor(recommendation.priority))}>
-                        {recommendation.priority}
+                      <Badge className={cn("text-xs", getPriorityColor(recommendation.priority.urgencyLevel))}>
+                        {recommendation.priority.urgencyLevel}
                       </Badge>
                     </TableCell>
                     
                     <TableCell>
-                      <div className="flex gap-2">
+                      <div className="flex items-center gap-2">
                         <Button
                           size="sm"
-                          variant="outline"
-                          onClick={() => handleViewDetails(recommendation)}
-                        >
-                          <Eye className="h-3 w-3 mr-1" />
-                          View
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={recommendation.isImplemented ? "secondary" : "outline"}
+                          variant="ghost"
                           onClick={() => onMarkAsImplemented(recommendation.id)}
+                          className={cn(
+                            "h-8 text-xs",
+                            recommendation.isImplemented ? "text-green-600 hover:text-green-700" : ""
+                          )}
                         >
                           {recommendation.isImplemented ? (
-                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                            <CheckCircle2 className="h-3 w-3" />
                           ) : (
-                            <Circle className="h-3 w-3 mr-1" />
+                            <Circle className="h-3 w-3" />
                           )}
-                          {recommendation.isImplemented ? "Implemented" : "Mark Done"}
                         </Button>
                       </div>
                     </TableCell>
@@ -295,17 +324,17 @@ export function PromotionTable({ data, isLoading, onMarkAsImplemented }: Promoti
             </Table>
           </div>
         </CardContent>
-      </Card>
-
-      {/* Detailed View */}
-      {selectedRecommendation && (
-        <div id="recommendation-details">
-          <DetailedView 
-            recommendation={selectedRecommendation}
-            onClose={() => setSelectedRecommendation(null)}
+        
+        {/* Pagination at bottom */}
+        <CardContent className="pt-0">
+          <Pagination
+            total={totalItems || sortedData.length}
+            current={currentPage}
+            itemsPerPage={ITEMS_PER_PAGE}
+            onPageChange={handlePageChange}
           />
-        </div>
-      )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

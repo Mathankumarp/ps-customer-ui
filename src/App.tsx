@@ -22,6 +22,8 @@ import { InventoryRecommendations } from "./pages/InventoryRecommendations";
 import { CampaignRecommendations } from "./pages/CampaignRecommendations";
 import { PromotionRecommendations } from "./pages/PromotionRecommendations";
 import { PricingRecommendations } from "./pages/PricingRecommendations";
+import { Order5Days } from "./pages/Order5Days";
+import { OrderSummary } from "./pages/OrderSummary";
 import { useTokenValidation } from "./hooks/useTokenValidation";
 
 const queryClient = new QueryClient();
@@ -164,6 +166,22 @@ const App = () => {
               element={
                 <ProtectedRoute>
                   <PricingRecommendations />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/order-5days" 
+              element={
+                <ProtectedRoute>
+                  <Order5Days />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/order-summary" 
+              element={
+                <ProtectedRoute>
+                  <OrderSummary />
                 </ProtectedRoute>
               } 
             />

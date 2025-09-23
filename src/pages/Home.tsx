@@ -51,13 +51,28 @@ const quickActions = [
     icon: <Smartphone className="h-6 w-6" />,
     color: "from-profit-orange to-profit-orange/80"
   },
+  // {
+  //   title: "Order 5 Days Analytics",
+  //   description: "Advanced order insights with machine learning",
+  //   route: "/order-5days",
+  //   icon: <BarChart3 className="h-5 w-5" />,
+  //   gradient: "from-blue-500 to-cyan-600",
+  //   category: "Analytics"
+  // },
+  // {
+  //   title: "Order Summary Dashboard",
+  //   description: "Comprehensive order intelligence and forecasting",
+  //   route: "/order-summary",
+  //   icon: <TrendingUp className="h-5 w-5" />,
+  //   gradient: "from-violet-500 to-purple-600",
+  //   category: "Performance"
+  // },
   {
-    title: "AI Recommendations",
+    title: "Recommendations",
     description: "Comprehensive AI-powered recommendations hub for all your optimization needs",
     route: "/recommendations",
     icon: <Brain className="h-5 w-5" />,
     gradient: "from-indigo-500 to-purple-600",
-    category: "AI Insights"
   }
 ];
 
@@ -115,7 +130,7 @@ export function Home() {
             </h1>
             <p className="text-lg text-muted-foreground flex items-center justify-center gap-2">
               <div className="w-2 h-2 rounded-full bg-profit-green animate-pulse" />
-              Your comprehensive e-commerce analytics hub
+              Your comprehensive Amazon analytics hub
             </p>
           </div>
 

@@ -5,10 +5,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Calendar, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown, ChevronsLeft, ChevronsRight, X, Copy, Package } from "lucide-react";
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { cn, getBadgeVariant, getColorByTACOS } from "@/lib/utils";
 import { SKUPerformanceData, CategoryPerformanceData } from "@/types/skuPerformance";
 import { EnhancedPerformanceData } from "@/lib/enhancedMockData";
+import Pagination from '@/components/ui/pagination';
 
 interface EnhancedPerformanceTableProps {
   data: SKUPerformanceData[] | CategoryPerformanceData[] | EnhancedPerformanceData[];
@@ -576,98 +576,13 @@ export function EnhancedPerformanceTable({
           )}
         </div>
 
-        {/* Pagination */}
-        <div className="flex items-center justify-between pt-4">
-          <div className="text-sm text-muted-foreground">
-            {total || sortedData.length} total {type.toUpperCase()}s
-          </div>
-          
-          <Pagination>
-            <PaginationContent>
-              {/* First page button */}
-              <PaginationItem>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handlePageChange(1)}
-                  disabled={(externalCurrentPage || currentPage) === 1}
-                  className="h-8 w-8 p-0"
-                >
-                  <ChevronsLeft className="h-3 w-3" />
-                </Button>
-              </PaginationItem>
-
-              {/* Previous button */}
-              <PaginationItem>
-                <PaginationPrevious 
-                  onClick={() => handlePageChange(Math.max(1, (externalCurrentPage || currentPage) - 1))}
-                  className={cn(
-                    "h-8 px-2 text-xs",
-                    (externalCurrentPage || currentPage) === 1 && "pointer-events-none opacity-50"
-                  )}
-                />
-              </PaginationItem>
-
-              {/* Page numbers */}
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const activePage = externalCurrentPage || currentPage;
-                let pageNumber;
-                if (totalPages <= 5) {
-                  pageNumber = i + 1;
-                } else if (activePage <= 3) {
-                  pageNumber = i + 1;
-                } else if (activePage >= totalPages - 2) {
-                  pageNumber = totalPages - 4 + i;
-                } else {
-                  pageNumber = activePage - 2 + i;
-                }
-                
-                return (
-                  <PaginationItem key={pageNumber}>
-                    <PaginationLink
-                      onClick={() => handlePageChange(pageNumber)}
-                      isActive={activePage === pageNumber}
-                      className="h-8 w-8 text-xs"
-                    >
-                      {pageNumber}
-                    </PaginationLink>
-                  </PaginationItem>
-                );
-              })}
-
-              {/* Ellipsis if needed */}
-              {totalPages > 5 && (externalCurrentPage || currentPage) < totalPages - 2 && (
-                <PaginationItem>
-                  <PaginationEllipsis />
-                </PaginationItem>
-              )}
-
-              {/* Next button */}
-              <PaginationItem>
-                <PaginationNext 
-                  onClick={() => handlePageChange(Math.min(totalPages, (externalCurrentPage || currentPage) + 1))}
-                  className={cn(
-                    "h-8 px-2 text-xs",
-                    (externalCurrentPage || currentPage) === totalPages && "pointer-events-none opacity-50"
-                  )}
-                />
-              </PaginationItem>
-
-              {/* Last page button */}
-              <PaginationItem>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handlePageChange(totalPages)}
-                  disabled={(externalCurrentPage || currentPage) === totalPages}
-                  className="h-8 w-8 p-0"
-                >
-                  <ChevronsRight className="h-3 w-3" />
-                </Button>
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </div>
+        {/* Replace the existing pagination with the Pagination component */}
+        <Pagination
+          total={total || sortedData.length}
+          current={externalCurrentPage || currentPage}
+          itemsPerPage={ITEMS_PER_PAGE}
+          onPageChange={handlePageChange}
+        />
       </CardContent>
     </Card>
   );

@@ -1,25 +1,37 @@
 export interface InventoryRecommendation {
   id: string;
-  date: string;
   sku: string;
   asin: string;
-  productName: string;
   category: string;
-  actionType: 'Restock' | 'Reduce' | 'Monitor' | 'Discontinue';
   description: string;
-  priority: 'High' | 'Medium' | 'Low';
-  last7Days: {
-    units: number;
-    revenue: number;
+  priority: {'urgencyLevel':string,'urgencyColor':string};
+  velocityUnits: {
+    last30Days: {
+      units: number;
+      salesVelocity: number;
+    };
+    last7Days: {
+      units: number;
+      salesVelocity: number;
+    };
+    last1Days:{
+      units: number;
+      salesVelocity: number;
+    }
+  };
+  inventoryRecommendaton:{
+    min:number;
+    max:number;
   };
   inventoryStatus: {
-    current: number;
     available: number;
     inbound: number;
+    toShip:number;
+    daysOfSupply:number;
   };
-  agedStock: {
-    days: number;
-    percentage: number;
+  metrics: {
+    adSpend: number;
+    adRevenue: number;
   };
   isImplemented: boolean;
   campaignId?: string;

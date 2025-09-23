@@ -580,6 +580,832 @@ export const dashboardApi = {
       throw error;
     }
   },
+
+  getOrder5DaysData: async (filters?: any) => {
+    try {
+      console.log('📊 API: Fetching Order 5 Days data from backend');
+      
+      // Prepare API request parameters
+      const apiParams = {
+        filters: filters || {},
+        dateRange: '5days',
+        includeMetrics: true,
+        includeCharts: true,
+        includePerformanceTables: true
+      };
+      
+      // Make actual API call to backend
+      const response = await api.get('/api/order_5day_dashboard', { params: apiParams });
+      
+      console.log('✅ API: Order 5 Days data received from backend');
+      console.log('📊 Response structure:', JSON.stringify(response.data, null, 2));
+      
+      // Handle triple nested response structure from backend
+      // response.data.data.data contains the actual data
+      const responseData = response.data.data?.data || response.data.data || response.data;
+      const message = response.data.data?.message || response.data.message || 'Order 5-day data fetched successfully';
+      
+      console.log('📊 Processed response data:', JSON.stringify(responseData, null, 2));
+      
+      return {
+        ...responseData,
+        isLiveData: true,
+        message: message
+      };
+    } catch (error) {
+      console.error('❌ API: Failed to fetch Order 5 Days data from backend:', error);
+      console.log('🔄 API: Error details:', error.response?.data || error.message);
+      
+      // Fallback to mock data if backend is unavailable
+      console.log('🔄 API: Falling back to mock data');
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      return {
+        // Weekly Key Metrics (Current, Last, 2 weeks ago, 3 weeks ago, Projected, Target)
+        metrics: {
+          grossSales: {
+            title: "Gross Sales",
+            current: { value: "$125,640", period: "Current Week" },
+            last: { value: "$118,230", period: "Last Week" },
+            twoWeeksAgo: { value: "$112,890", period: "2 Weeks Ago" },
+            threeWeeksAgo: { value: "$108,450", period: "3 Weeks Ago" },
+            projected: { value: "$132,000", period: "Projected" },
+            target: { value: "$140,000", period: "Target" },
+            change: "+6.3%",
+            trend: "up" as const
+          },
+          revenue: {
+            title: "Revenue",
+            current: { value: "$98,420", period: "Current Week" },
+            last: { value: "$92,180", period: "Last Week" },
+            twoWeeksAgo: { value: "$88,650", period: "2 Weeks Ago" },
+            threeWeeksAgo: { value: "$85,320", period: "3 Weeks Ago" },
+            projected: { value: "$105,000", period: "Projected" },
+            target: { value: "$110,000", period: "Target" },
+            change: "+6.8%",
+            trend: "up" as const
+          },
+          orders: {
+            title: "Orders",
+            current: { value: "1,284", period: "Current Week" },
+            last: { value: "1,198", period: "Last Week" },
+            twoWeeksAgo: { value: "1,156", period: "2 Weeks Ago" },
+            threeWeeksAgo: { value: "1,089", period: "3 Weeks Ago" },
+            projected: { value: "1,350", period: "Projected" },
+            target: { value: "1,400", period: "Target" },
+            change: "+7.2%",
+            trend: "up" as const
+          },
+          unitsSold: {
+            title: "Units Sold",
+            current: { value: "3,845", period: "Current Week" },
+            last: { value: "3,654", period: "Last Week" },
+            twoWeeksAgo: { value: "3,421", period: "2 Weeks Ago" },
+            threeWeeksAgo: { value: "3,298", period: "3 Weeks Ago" },
+            projected: { value: "4,000", period: "Projected" },
+            target: { value: "4,200", period: "Target" },
+            change: "+5.2%",
+            trend: "up" as const
+          },
+          avgUnitPrice: {
+            title: "Avg Unit Price",
+            current: { value: "$32.67", period: "Current Week" },
+            last: { value: "$31.95", period: "Last Week" },
+            twoWeeksAgo: { value: "$32.12", period: "2 Weeks Ago" },
+            threeWeeksAgo: { value: "$32.89", period: "3 Weeks Ago" },
+            projected: { value: "$33.00", period: "Projected" },
+            target: { value: "$35.00", period: "Target" },
+            change: "+2.3%",
+            trend: "up" as const
+          }
+        },
+        
+        // Order Summary Table with C/L/P format
+        orderSummaryTable: [
+          {
+            sku: "SKU-A1203",
+            unitsSold: { current: 245, last: 228, projected: 268 },
+            grossSale: { current: 12890.50, last: 11640.20, projected: 14235.80 },
+            revenue: { current: 10312.40, last: 9312.16, projected: 11388.64 },
+            orders: 89,
+            avgUnitPrice: 52.61,
+            roas: 3.2,
+            tacos: 31.25,
+            acos: 28.50
+          },
+          {
+            sku: "SKU-B7821", 
+            unitsSold: { current: 189, last: 176, projected: 203 },
+            grossSale: { current: 9876.30, last: 9184.80, projected: 10612.95 },
+            revenue: { current: 7901.04, last: 7347.84, projected: 8490.36 },
+            orders: 67,
+            avgUnitPrice: 52.25,
+            roas: 2.8,
+            tacos: 35.71,
+            acos: 32.14
+          },
+          {
+            sku: "SKU-C4567",
+            unitsSold: { current: 156, last: 142, projected: 171 },
+            grossSale: { current: 8234.40, last: 7508.00, projected: 9030.48 },
+            revenue: { current: 6587.52, last: 6006.40, projected: 7224.38 },
+            orders: 52,
+            avgUnitPrice: 52.78,
+            roas: 4.1,
+            tacos: 24.39,
+            acos: 21.95
+          },
+          {
+            sku: "SKU-D9012",
+            unitsSold: { current: 298, last: 267, projected: 328 },
+            grossSale: { current: 7456.20, last: 6678.75, projected: 8203.68 },
+            revenue: { current: 5964.96, last: 5343.00, projected: 6562.94 },
+            orders: 124,
+            avgUnitPrice: 25.02,
+            roas: 2.5,
+            tacos: 40.00,
+            acos: 36.00
+          },
+          {
+            sku: "SKU-E3456",
+            unitsSold: { current: 87, last: 79, projected: 96 },
+            grossSale: { current: 10434.00, last: 9481.00, projected: 11516.40 },
+            revenue: { current: 8347.20, last: 7584.80, projected: 9213.12 },
+            orders: 34,
+            avgUnitPrice: 119.93,
+            roas: 5.2,
+            tacos: 19.23,
+            acos: 16.35
+          }
+        ],
+        
+        // Chart data for visualizations
+        chartData: {
+          dailyData: [
+            { date: "Dec 13", orders: 3120, revenue: 485000, unitsSold: 12450 },
+            { date: "Dec 14", orders: 3280, revenue: 512000, unitsSold: 13120 },
+            { date: "Dec 15", orders: 3420, revenue: 528000, unitsSold: 13680 },
+            { date: "Dec 16", orders: 3680, revenue: 571000, unitsSold: 14720 },
+            { date: "Dec 17", orders: 3890, revenue: 602000, unitsSold: 15560 },
+            { date: "Dec 18", orders: 3760, revenue: 585000, unitsSold: 15040 },
+            { date: "Dec 19", orders: 3412, revenue: 561000, unitsSold: 13648 }
+          ],
+
+          hourlyData: [
+            { hour: "0", orders: 27, revenue: 27000, unitsSold: 108 },
+            { hour: "1", orders: 47, revenue: 47000, unitsSold: 188 },
+            { hour: "2", orders: 124, revenue: 124000, unitsSold: 496 },
+            { hour: "3", orders: 131, revenue: 131000, unitsSold: 524 },
+            { hour: "4", orders: 152, revenue: 152000, unitsSold: 608 },
+            { hour: "5", orders: 148, revenue: 148000, unitsSold: 592 },
+            { hour: "13", orders: 136, revenue: 136000, unitsSold: 544 },
+            { hour: "14", orders: 139, revenue: 139000, unitsSold: 556 },
+            { hour: "15", orders: 136, revenue: 136000, unitsSold: 544 },
+            { hour: "16", orders: 156, revenue: 156000, unitsSold: 624 },
+            { hour: "17", orders: 155, revenue: 155000, unitsSold: 620 },
+            { hour: "18", orders: 116, revenue: 116000, unitsSold: 464 },
+            { hour: "19", orders: 48, revenue: 48000, unitsSold: 192 },
+            { hour: "20", orders: 41, revenue: 41000, unitsSold: 164 },
+            { hour: "21", orders: 17, revenue: 17000, unitsSold: 68 },
+            { hour: "22", orders: 12, revenue: 12000, unitsSold: 48 },
+            { hour: "23", orders: 12, revenue: 12000, unitsSold: 48 }
+          ],
+
+          weeklyData: [
+            { date: "Dec 13", orders: 3120, revenue: 485000 },
+            { date: "Dec 14", orders: 3280, revenue: 512000 },
+            { date: "Dec 15", orders: 3420, revenue: 528000 },
+            { date: "Dec 16", orders: 3680, revenue: 571000 },
+            { date: "Dec 17", orders: 3890, revenue: 602000 },
+            { date: "Dec 18", orders: 3760, revenue: 585000 },
+            { date: "Dec 19", orders: 3412, revenue: 561000 }
+          ]
+        },
+        
+        // Performance Analysis Tables with C/L/P data
+        performanceTables: {
+          categoryPerformance: [
+            {
+              name: "Electronics",
+              unitsSold: { current: 1243, last: 1081, projected: 1350 },
+              grossSales: { current: 1561250.00, last: 1351250.00, projected: 1687500.00 },
+              revenue: { current: 1249000, last: 1084000, projected: 1420000 },
+              orders: 756,
+              avgUnitPrice: 1004.83,
+              roas: 3.8,
+              tacos: 26.32,
+              acos: 23.68
+            },
+            {
+              name: "Apparel",
+              unitsSold: { current: 2108, last: 1940, projected: 2285 },
+              grossSales: { current: 1043150.00, last: 959750.00, projected: 1130625.00 },
+              revenue: { current: 834520, last: 767800, projected: 904200 },
+              orders: 1024,
+              avgUnitPrice: 396.01,
+              roas: 2.9,
+              tacos: 34.48,
+              acos: 31.03
+            },
+            {
+              name: "Home & Garden",
+              unitsSold: { current: 892, last: 911, projected: 875 },
+              grossSales: { current: 654862.50, last: 668750.00, projected: 641875.00 },
+              revenue: { current: 523890, last: 535000, projected: 513500 },
+              orders: 445,
+              avgUnitPrice: 587.25,
+              roas: 2.1,
+              tacos: 47.62,
+              acos: 42.86
+            },
+            {
+              name: "Sports",
+              unitsSold: { current: 567, last: 452, projected: 710 },
+              grossSales: { current: 299776.25, last: 239000.00, projected: 375500.00 },
+              revenue: { current: 239821, last: 191200, projected: 300400 },
+              orders: 289,
+              avgUnitPrice: 422.93,
+              roas: 4.2,
+              tacos: 23.81,
+              acos: 21.43
+            }
+          ],
+          subCategoryPerformance: [
+            {
+              name: "Smartphones",
+              unitsSold: { current: 423, last: 378, projected: 468 },
+              grossSales: { current: 531250.00, last: 472500.00, projected: 587500.00 },
+              revenue: { current: 425000, last: 378000, projected: 471000 },
+              orders: 284,
+              avgUnitPrice: 1004.73,
+              roas: 3.9,
+              tacos: 25.64,
+              acos: 23.08
+            },
+            {
+              name: "Laptops", 
+              unitsSold: { current: 312, last: 289, projected: 340 },
+              grossSales: { current: 483750.00, last: 445875.00, projected: 526500.00 },
+              revenue: { current: 387000, last: 356700, projected: 421200 },
+              orders: 198,
+              avgUnitPrice: 1240.38,
+              roas: 3.7,
+              tacos: 27.03,
+              acos: 24.32
+            },
+            {
+              name: "T-Shirts",
+              unitsSold: { current: 1245, last: 1156, projected: 1334 },
+              grossSales: { current: 306250.00, last: 284500.00, projected: 328000.00 },
+              revenue: { current: 245000, last: 227600, projected: 262400 },
+              orders: 623,
+              avgUnitPrice: 196.79,
+              roas: 2.8,
+              tacos: 35.71,
+              acos: 32.14
+            },
+            {
+              name: "Running Shoes",
+              unitsSold: { current: 189, last: 167, projected: 210 },
+              grossSales: { current: 236900.00, last: 209250.00, projected: 263250.00 },
+              revenue: { current: 189520, last: 167400, projected: 210600 },
+              orders: 156,
+              avgUnitPrice: 1002.75,
+              roas: 4.3,
+              tacos: 23.26,
+              acos: 20.93
+            }
+          ],
+          classPerformance: [
+            {
+              name: "Consumer Electronics",
+              unitsSold: { current: 856, last: 743, projected: 945 },
+              grossSales: { current: 1070000.00, last: 928750.00, projected: 1181250.00 },
+              revenue: { current: 856000, last: 743000, projected: 945000 },
+              orders: 428,
+              avgUnitPrice: 1000.00,
+              roas: 3.8,
+              tacos: 26.32,
+              acos: 23.68
+            },
+            {
+              name: "Fashion Apparel",
+              unitsSold: { current: 1678, last: 1543, projected: 1812 },
+              grossSales: { current: 839000.00, last: 771500.00, projected: 906000.00 },
+              revenue: { current: 671200, last: 617200, projected: 724800 },
+              orders: 839,
+              avgUnitPrice: 400.00,
+              roas: 2.9,
+              tacos: 34.48,
+              acos: 31.03
+            },
+            {
+              name: "Outdoor Gear", 
+              unitsSold: { current: 445, last: 398, projected: 489 },
+              grossSales: { current: 333750.00, last: 298500.00, projected: 366750.00 },
+              revenue: { current: 267000, last: 238800, projected: 293400 },
+              orders: 223,
+              avgUnitPrice: 600.00,
+              roas: 4.1,
+              tacos: 24.39,
+              acos: 21.95
+            },
+            {
+              name: "Home Appliances",
+              unitsSold: { current: 234, last: 267, projected: 201 },
+              grossSales: { current: 175500.00, last: 200250.00, projected: 150750.00 },
+              revenue: { current: 140400, last: 160200, projected: 120600 },
+              orders: 117,
+              avgUnitPrice: 600.00,
+              roas: 2.1,
+              tacos: 47.62,
+              acos: 42.86
+            }
+          ],
+          subClassPerformance: [
+            {
+              name: "Gaming Laptops",
+              unitsSold: { current: 156, last: 134, projected: 178 },
+              grossSales: { current: 292500.00, last: 251250.00, projected: 333750.00 },
+              revenue: { current: 234000, last: 201000, projected: 267000 },
+              orders: 78,
+              avgUnitPrice: 1500.00,
+              roas: 3.6,
+              tacos: 27.78,
+              acos: 25.00
+            },
+            {
+              name: "Business Laptops",
+              unitsSold: { current: 156, last: 155, projected: 162 },
+              grossSales: { current: 195000.00, last: 193750.00, projected: 202500.00 },
+              revenue: { current: 156000, last: 155000, projected: 162000 },
+              orders: 120,
+              avgUnitPrice: 1000.00,
+              roas: 3.8,
+              tacos: 26.32,
+              acos: 23.68
+            },
+            {
+              name: "Casual T-Shirts",
+              unitsSold: { current: 823, last: 756, projected: 890 },
+              grossSales: { current: 205750.00, last: 189000.00, projected: 222500.00 },
+              revenue: { current: 164600, last: 151200, projected: 178000 },
+              orders: 412,
+              avgUnitPrice: 200.00,
+              roas: 2.8,
+              tacos: 35.71,
+              acos: 32.14
+            },
+            {
+              name: "Performance T-Shirts",
+              unitsSold: { current: 422, last: 400, projected: 444 },
+              grossSales: { current: 105500.00, last: 100000.00, projected: 111000.00 },
+              revenue: { current: 84400, last: 80000, projected: 88800 },
+              orders: 211,
+              avgUnitPrice: 200.00,
+              roas: 2.8,
+              tacos: 35.71,
+              acos: 32.14
+            }
+          ]
+        },
+        
+        // Product performance overview
+        productPerformance: [
+          {
+            type: "Electronics",
+            totalSales: "$1,249,000",
+            unitsSold: 1243,
+            avgPrice: "$89.50",
+            growth: "+15.2%",
+            orders: 756,
+            trend: "up" as const
+          },
+          {
+            type: "Apparel",
+            totalSales: "$834,520",
+            unitsSold: 2108,
+            avgPrice: "$39.60",
+            growth: "+8.7%",
+            orders: 1024,
+            trend: "up" as const
+          },
+          {
+            type: "Home & Garden",
+            totalSales: "$523,890",
+            unitsSold: 892,
+            avgPrice: "$58.70",
+            growth: "-2.1%",
+            orders: 445,
+            trend: "down" as const
+          },
+          {
+            type: "Sports",
+            totalSales: "$239,821",
+            unitsSold: 567,
+            avgPrice: "$42.30",
+            growth: "+25.4%",
+            orders: 289,
+            trend: "up" as const
+          }
+        ],
+        
+        isLiveData: false,
+        message: 'Using offline data - Live API unavailable'
+      };
+    }
+  },
+
+  getOrderSummaryData: async (filters?: any) => {
+    try {
+      console.log('📊 API: Fetching Order Summary data');
+      
+      // Prepare API request parameters
+      const apiParams = {
+        filters: filters || {},
+        dateRange: 'monthly',
+        includeMetrics: true,
+        includeCharts: true,
+        includePerformanceTables: true
+      };
+      
+      // Mock API call - in production, replace with actual API endpoint
+      // const response = await api.get('/api/order_summary', { params: apiParams });
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      return {
+        // Summary Metrics (Units Sold, Revenue, No of Orders, Avg Unit Price, Promotion Cost)
+        metrics: {
+          unitsSold: {
+            title: "Units Sold",
+            current: { value: "12,456", period: "Current Month" },
+            last: { value: "11,234", period: "Last Month" },
+            twoMonthsAgo: { value: "10,890", period: "2 Months Ago" },
+            threeMonthsAgo: { value: "9,876", period: "3 Months Ago" },
+            change: "+10.9%",
+            trend: "up" as const
+          },
+          revenue: {
+            title: "Revenue",
+            current: { value: "$425,680", period: "Current Month" },
+            last: { value: "$398,450", period: "Last Month" },
+            twoMonthsAgo: { value: "$376,230", period: "2 Months Ago" },
+            threeMonthsAgo: { value: "$345,890", period: "3 Months Ago" },
+            change: "+6.8%",
+            trend: "up" as const
+          },
+          noOfOrders: {
+            title: "No of Orders",
+            current: { value: "3,892", period: "Current Month" },
+            last: { value: "3,654", period: "Last Month" },
+            twoMonthsAgo: { value: "3,421", period: "2 Months Ago" },
+            threeMonthsAgo: { value: "3,198", period: "3 Months Ago" },
+            change: "+6.5%",
+            trend: "up" as const
+          },
+          avgUnitPrice: {
+            title: "Avg Unit Price",
+            current: { value: "$34.18", period: "Current Month" },
+            last: { value: "$35.47", period: "Last Month" },
+            twoMonthsAgo: { value: "$34.56", period: "2 Months Ago" },
+            threeMonthsAgo: { value: "$35.02", period: "3 Months Ago" },
+            change: "-3.6%",
+            trend: "down" as const
+          },
+          promotionCost: {
+            title: "Promotion Cost",
+            current: { value: "$18,450", period: "Current Month" },
+            last: { value: "$21,230", period: "Last Month" },
+            twoMonthsAgo: { value: "$19,890", period: "2 Months Ago" },
+            threeMonthsAgo: { value: "$22,180", period: "3 Months Ago" },
+            change: "-13.1%",
+            trend: "down" as const
+          }
+        },
+        
+        // Order Details Table with C/L/P format
+        orderDetailsTable: [
+          {
+            sku: "SKU-M4567",
+            unitsSold: { current: 1845, last: 1728, projected: 2023 },
+            grossSales: { current: 92890.50, last: 86640.20, projected: 101235.80 },
+            revenue: { current: 74312.40, last: 69312.16, projected: 81388.64 },
+            orders: 589,
+            avgUnitPrice: 50.37,
+            roas: 3.5,
+            tacos: 28.57,
+            acos: 25.71
+          },
+          {
+            sku: "SKU-L8901",
+            unitsSold: { current: 1289, last: 1176, projected: 1403 },
+            grossSales: { current: 67876.30, last: 61584.80, projected: 73612.95 },
+            revenue: { current: 54301.04, last: 49267.84, projected: 58890.36 },
+            orders: 467,
+            avgUnitPrice: 52.65,
+            roas: 3.1,
+            tacos: 32.26,
+            acos: 29.03
+          },
+          {
+            sku: "SKU-K2345",
+            unitsSold: { current: 956, last: 842, projected: 1071 },
+            grossSales: { current: 58234.40, last: 51308.00, projected: 65530.48 },
+            revenue: { current: 46587.52, last: 41046.40, projected: 52424.38 },
+            orders: 352,
+            avgUnitPrice: 60.91,
+            roas: 4.2,
+            tacos: 23.81,
+            acos: 21.43
+          },
+          {
+            sku: "SKU-J6789",
+            unitsSold: { current: 2398, last: 2167, projected: 2628 },
+            grossSales: { current: 47456.20, last: 42878.75, projected: 52003.68 },
+            revenue: { current: 37964.96, last: 34303.00, projected: 41602.94 },
+            orders: 824,
+            avgUnitPrice: 19.79,
+            roas: 2.7,
+            tacos: 37.04,
+            acos: 33.33
+          },
+          {
+            sku: "SKU-H1234",
+            unitsSold: { current: 587, last: 579, projected: 596 },
+            grossSales: { current: 70434.00, last: 69481.00, projected: 71516.40 },
+            revenue: { current: 56347.20, last: 55584.80, projected: 57213.12 },
+            orders: 234,
+            avgUnitPrice: 119.93,
+            roas: 5.8,
+            tacos: 17.24,
+            acos: 15.52
+          }
+        ],
+        
+        // Product performance overview
+        productPerformance: [
+          {
+            type: "Electronics",
+            totalSales: "$5,249,000",
+            unitsSold: 5243,
+            avgPrice: "$189.50",
+            growth: "+22.2%",
+            orders: 2756,
+            trend: "up" as const
+          },
+          {
+            type: "Apparel",
+            totalSales: "$3,834,520",
+            unitsSold: 12108,
+            avgPrice: "$31.68",
+            growth: "+18.7%",
+            orders: 6024,
+            trend: "up" as const
+          },
+          {
+            type: "Home & Garden",
+            totalSales: "$2,523,890",
+            unitsSold: 4892,
+            avgPrice: "$51.58",
+            growth: "+12.1%",
+            orders: 2445,
+            trend: "up" as const
+          },
+          {
+            type: "Sports",
+            totalSales: "$1,239,821",
+            unitsSold: 2567,
+            avgPrice: "$48.30",
+            growth: "+35.4%",
+            orders: 1289,
+            trend: "up" as const
+          }
+        ],
+        
+        // Chart data for visualizations
+        chartData: {
+          monthlyTrendData: [
+            { month: "Aug", value: 8500000 },
+            { month: "Sep", value: 9200000 },
+            { month: "Oct", value: 10800000 },
+            { month: "Nov", value: 11600000 },
+            { month: "Dec", value: 12847231 }
+          ],
+          weeklyData: [
+            { week: "Week 1", value: 3200000 },
+            { week: "Week 2", value: 3450000 },
+            { week: "Week 3", value: 3100000 },
+            { week: "Week 4", value: 3097231 }
+          ],
+          hourlyData: [
+            { hour: "00-06", value: 245000 },
+            { hour: "06-12", value: 567000 },
+            { hour: "12-18", value: 890000 },
+            { hour: "18-24", value: 432000 }
+          ],
+          unitPriceData: [
+            { category: "Electronics", avgPrice: 189.50 },
+            { category: "Home & Garden", avgPrice: 51.58 },
+            { category: "Sports", avgPrice: 48.30 },
+            { category: "Apparel", avgPrice: 31.68 }
+          ]
+        },
+        
+        // Performance Analysis Tables with C/L/P data
+        performanceTables: {
+          categoryPerformance: [
+            {
+              name: "Electronics",
+              unitsSold: { current: 5243, last: 4681, projected: 5800 },
+              grossSales: { current: 6553750.00, last: 5851250.00, projected: 7250000.00 },
+              revenue: { current: 5249000, last: 4684000, projected: 5820000 },
+              orders: 2756,
+              avgUnitPrice: 1001.33,
+              roas: 4.1,
+              tacos: 24.39,
+              acos: 21.95
+            },
+            {
+              name: "Apparel",
+              unitsSold: { current: 12108, last: 10240, projected: 13285 },
+              grossSales: { current: 4793150.00, last: 4059750.00, projected: 5355625.00 },
+              revenue: { current: 3834520, last: 3247800, projected: 4204200 },
+              orders: 6024,
+              avgUnitPrice: 316.80,
+              roas: 3.2,
+              tacos: 31.25,
+              acos: 28.13
+            },
+            {
+              name: "Home & Garden",
+              unitsSold: { current: 4892, last: 4371, projected: 5238 },
+              grossSales: { current: 3154862.50, last: 2818750.00, projected: 3387500.00 },
+              revenue: { current: 2523890, last: 2255000, projected: 2700500 },
+              orders: 2445,
+              avgUnitPrice: 515.83,
+              roas: 2.8,
+              tacos: 35.71,
+              acos: 32.14
+            },
+            {
+              name: "Sports",
+              unitsSold: { current: 2567, last: 1952, projected: 3472 },
+              grossSales: { current: 1549776.25, last: 1178750.00, projected: 2090000.00 },
+              revenue: { current: 1239821, last: 943000, projected: 1678000 },
+              orders: 1289,
+              avgUnitPrice: 483.02,
+              roas: 4.5,
+              tacos: 22.22,
+              acos: 20.00
+            }
+          ],
+          subCategoryPerformance: [
+            {
+              name: "Smartphones",
+              unitsSold: { current: 1823, last: 1378, projected: 2168 },
+              grossSales: { current: 3031250.00, last: 2347500.00, projected: 3588750.00 },
+              revenue: { current: 2425000, last: 1878000, projected: 2871000 },
+              orders: 1284,
+              avgUnitPrice: 1330.39,
+              roas: 4.2,
+              tacos: 23.81,
+              acos: 21.43
+            },
+            {
+              name: "Laptops",
+              unitsSold: { current: 1312, last: 1189, projected: 1440 },
+              grossSales: { current: 2483750.00, last: 2195875.00, projected: 2776500.00 },
+              revenue: { current: 1987000, last: 1756700, projected: 2221200 },
+              orders: 698,
+              avgUnitPrice: 1514.79,
+              roas: 3.9,
+              tacos: 25.64,
+              acos: 23.08
+            },
+            {
+              name: "T-Shirts",
+              unitsSold: { current: 6245, last: 5156, projected: 7334 },
+              grossSales: { current: 1556250.00, last: 1284500.00, projected: 1833500.00 },
+              revenue: { current: 1245000, last: 1027600, projected: 1466800 },
+              orders: 3123,
+              avgUnitPrice: 199.36,
+              roas: 3.1,
+              tacos: 32.26,
+              acos: 29.03
+            },
+            {
+              name: "Running Shoes",
+              unitsSold: { current: 889, last: 667, projected: 1210 },
+              grossSales: { current: 986900.00, last: 709250.00, projected: 1358250.00 },
+              revenue: { current: 789520, last: 567400, projected: 1086600 },
+              orders: 456,
+              avgUnitPrice: 888.43,
+              roas: 4.8,
+              tacos: 20.83,
+              acos: 18.75
+            }
+          ],
+          classPerformance: [
+            {
+              name: "Consumer Electronics",
+              unitsSold: { current: 3856, last: 2743, projected: 4945 },
+              grossSales: { current: 5445000.00, last: 3878750.00, projected: 6931250.00 },
+              revenue: { current: 4356000, last: 3143000, projected: 5445000 },
+              orders: 1928,
+              avgUnitPrice: 1129.67,
+              roas: 4.0,
+              tacos: 25.00,
+              acos: 22.50
+            },
+            {
+              name: "Fashion Apparel",
+              unitsSold: { current: 8678, last: 7543, projected: 9812 },
+              grossSales: { current: 3339000.00, last: 2896500.00, projected: 3781500.00 },
+              revenue: { current: 2671200, last: 2317200, projected: 3025200 },
+              orders: 4339,
+              avgUnitPrice: 307.84,
+              roas: 3.3,
+              tacos: 30.30,
+              acos: 27.27
+            },
+            {
+              name: "Outdoor Gear",
+              unitsSold: { current: 1445, last: 1398, projected: 1589 },
+              grossSales: { current: 1833750.00, last: 1548500.00, projected: 1991750.00 },
+              revenue: { current: 1467000, last: 1238800, projected: 1593400 },
+              orders: 723,
+              avgUnitPrice: 1015.22,
+              roas: 4.6,
+              tacos: 21.74,
+              acos: 19.57
+            },
+            {
+              name: "Home Appliances",
+              unitsSold: { current: 2234, last: 2067, projected: 2301 },
+              grossSales: { current: 1675500.00, last: 1575250.00, projected: 1725750.00 },
+              revenue: { current: 1340400, last: 1260200, projected: 1380600 },
+              orders: 1117,
+              avgUnitPrice: 600.00,
+              roas: 2.9,
+              tacos: 34.48,
+              acos: 31.03
+            }
+          ],
+          subClassPerformance: [
+            {
+              name: "Gaming Laptops",
+              unitsSold: { current: 656, last: 534, projected: 778 },
+              grossSales: { current: 1218750.00, last: 1001250.00, projected: 1446250.00 },
+              revenue: { current: 975000, last: 801000, projected: 1157000 },
+              orders: 328,
+              avgUnitPrice: 1487.80,
+              roas: 3.8,
+              tacos: 26.32,
+              acos: 23.68
+            },
+            {
+              name: "Business Laptops",
+              unitsSold: { current: 656, last: 655, projected: 662 },
+              grossSales: { current: 975000.00, last: 968750.00, projected: 981250.00 },
+              revenue: { current: 780000, last: 775000, projected: 785200 },
+              orders: 370,
+              avgUnitPrice: 1189.02,
+              roas: 4.0,
+              tacos: 25.00,
+              acos: 22.50
+            },
+            {
+              name: "Casual T-Shirts",
+              unitsSold: { current: 4123, last: 3756, projected: 4490 },
+              grossSales: { current: 1030750.00, last: 939000.00, projected: 1122500.00 },
+              revenue: { current: 824600, last: 751200, projected: 898000 },
+              orders: 2062,
+              avgUnitPrice: 200.02,
+              roas: 3.0,
+              tacos: 33.33,
+              acos: 30.00
+            },
+            {
+              name: "Performance T-Shirts",
+              unitsSold: { current: 2122, last: 1400, projected: 2844 },
+              grossSales: { current: 530500.00, last: 350000.00, projected: 711000.00 },
+              revenue: { current: 424400, last: 280000, projected: 568800 },
+              orders: 1061,
+              avgUnitPrice: 200.00,
+              roas: 3.2,
+              tacos: 31.25,
+              acos: 28.13
+            }
+          ]
+        },
+        
+        isLiveData: false
+      };
+    } catch (error) {
+      console.error('❌ API: Failed to fetch Order Summary data:', error);
+      throw error;
+    }
+  },
 };
 
 // Utility function to apply filters to mock data

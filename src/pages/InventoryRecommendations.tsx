@@ -86,6 +86,64 @@ export function InventoryRecommendations() {
     }
   };
 
+  const handleExport = () => {
+    if (!data?.recommendations || data.recommendations.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No inventory recommendations to export.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Create CSV content - using correct properties from InventoryRecommendation type
+    const headers = ['SKU', 'ASIN', 'Category', 'Description', 'Priority', 'Last 30 Days Units', 'Last 30 Days Sales Velocity', 'Last 7 Days Units', 'Last 7 Days Sales Velocity', 'Last 1 Day Units', 'Last 1 Day Sales Velocity', 'Min Inventory', 'Max Inventory', 'Available', 'Inbound', 'To Ship', 'Days of Supply', 'Ad Spend', 'Ad Revenue', 'Campaign ID', 'Campaign Name', 'Status'];
+    
+    const csvContent = [
+      headers.join(','),
+      ...data.recommendations.map(item => [
+        item.sku,
+        item.asin,
+        item.category,
+        `"${item.description}"`,
+        item.priority.urgencyLevel,
+        item.velocityUnits.last30Days.units,
+        item.velocityUnits.last30Days.salesVelocity,
+        item.velocityUnits.last7Days.units,
+        item.velocityUnits.last7Days.salesVelocity,
+        item.velocityUnits.last1Days.units,
+        item.velocityUnits.last1Days.salesVelocity,
+        item.inventoryRecommendaton.min,
+        item.inventoryRecommendaton.max,
+        item.inventoryStatus.available,
+        item.inventoryStatus.inbound,
+        item.inventoryStatus.toShip,
+        item.inventoryStatus.daysOfSupply,
+        item.metrics.adSpend,
+        item.metrics.adRevenue,
+        item.campaignId || 'N/A',
+        item.campaignName || 'N/A',
+        item.isImplemented ? 'Implemented' : 'Not Implemented'
+      ].join(','))
+    ].join('\n');
+
+    // Download CSV
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `inventory-recommendations-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: "Export Successful",
+      description: "Inventory recommendations have been exported successfully.",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-background pt-14">
       <Header 

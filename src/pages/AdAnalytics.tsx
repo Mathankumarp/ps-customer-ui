@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CampaignDetailsModal } from "@/components/modals/CampaignDetailsModal";
-import { Pagination, CustomPagination } from "@/components/ui/pagination";
+import Pagination from "@/components/ui/pagination";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Download, RefreshCw, TrendingUp, TrendingDown, IndianRupee, Package, Target, Zap, AlertTriangle, BarChart3, Search, X, Check, ChevronsUpDown, Info, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
@@ -91,11 +91,9 @@ export function AdAnalytics() {
   const [loading, setLoading] = useState(false);
   const [campaignLoading, setCampaignLoading] = useState<string | null>(null); // Track which SKU is loading
   const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   
   // Frontend pagination state
   const [allData, setAllData] = useState<AdAnalyticsData[]>([]);
-  const [currentPageData, setCurrentPageData] = useState<AdAnalyticsData[]>([]);
   
   // Dynamic filter options from backend data
   const [filterOptions, setFilterOptions] = useState({
@@ -212,10 +210,8 @@ export function AdAnalytics() {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const pageData = sortedData.slice(startIndex, endIndex);
-    setCurrentPageData(pageData);
-    setTotalItems(sortedData.length);
-    setTotalPages(Math.ceil(sortedData.length / itemsPerPage));
-  }, [allData, currentPage, itemsPerPage, sortBy, sortDirection]);
+    setTotalItems(sortedData.length);;
+  }, [allData, sortBy, sortDirection]);
 
   // Load dashboard currencies on component mount
   const loadDashboardCurrencies = async () => {
@@ -277,10 +273,6 @@ export function AdAnalytics() {
       setAllData(dataArray);
       setAdAnalyticsMetrics(response.metrics || []);
       setTotalItems(dataArray.length);
-      
-      // Calculate total pages based on local data
-      const calculatedTotalPages = Math.ceil(dataArray.length / itemsPerPage);
-      setTotalPages(calculatedTotalPages);
       
       // Use filter data from backend response
       if (response.filters && Array.isArray(response.filters)) {
@@ -1611,17 +1603,12 @@ export function AdAnalytics() {
                 </Table>
 
                 {/* Enhanced Pagination */}
-                {totalPages > 1 && (
-                  <div className="p-2 sm:p-4 lg:p-6">
-                    <CustomPagination
-                      currentPage={currentPage}
-                      totalPages={totalPages}
-                      onPageChange={handlePageChange}
-                      itemsPerPage={itemsPerPage}
-                      totalItems={totalItems}
-                    />
-                  </div>
-                )}
+                <Pagination
+                  total={totalItems}
+                  current={currentPage}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={handlePageChange}
+                />
                 </div>
               </div>
             </CardContent>
