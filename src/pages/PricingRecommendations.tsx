@@ -113,7 +113,7 @@ export function PricingRecommendations() {
     }
 
     // Create CSV content
-    const headers = ['SKU', 'ASIN', 'Recommendation', 'Priority', 'Last 30 Days Units', 'Last 30 Days Revenue', 'Last 7 Days Units', 'Last 7 Days Revenue', 'Ranking', 'Available', 'Days of Supply', 'Inbound Quantity', 'Inbound Working', 'Inbound Shipped', 'Inbound Received', 'Status'];
+    const headers = ['SKU', 'ASIN', 'Recommendation', 'Priority', 'Last 30 Days Units', 'Last 30 Days Revenue', 'Last 7 Days Units', 'Last 7 Days Revenue','Last 1 Day Units', 'Last 1 Day Revenue', 'Ranking', 'Available', 'Days of Supply', 'Inbound Quantity', 'Inbound Working', 'Inbound Shipped', 'Inbound Received', 'Status'];
     
     const csvContent = [
       headers.join(','),
@@ -126,6 +126,8 @@ export function PricingRecommendations() {
         item.unitsRevenue.last30Days.revenue,
         item.unitsRevenue.last7Days.units,
         item.unitsRevenue.last7Days.revenue,
+        item.unitsRevenue.last1Day.units,
+        item.unitsRevenue.last1Day.revenue,
         item.ranking,
         item.inventoryStatus.available,
         item.inventoryStatus.daysOfSupply,

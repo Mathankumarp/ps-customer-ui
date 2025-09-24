@@ -232,8 +232,8 @@ export function CampaignRecommendations() {
           />
 
           {/* Keep existing code commented out for future use */}
-          {/*
-          <RecommendationFilters 
+          
+          {/* <RecommendationFilters 
             filters={filters}
             onFiltersChange={handleFiltersChange}
             filterOptions={data?.filterOptions}
@@ -249,8 +249,8 @@ export function CampaignRecommendations() {
             data={data?.recommendations || []}
             isLoading={isLoading}
             onMarkAsImplemented={handleMarkAsImplemented}
-          />
-          */}
+          /> */}
+         
         </div>
       </main>
     </div>

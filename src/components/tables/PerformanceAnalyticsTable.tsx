@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { SortableHeader } from "@/components/ui/sortable-header";
 
 interface PerformanceRow {
   name: string;
@@ -26,6 +27,8 @@ interface PerformanceAnalyticsTableProps {
   type: 'category' | 'subcategory' | 'class' | 'subclass';
   currentPage?: number;
   itemsPerPage?: number;
+  sortConfig?: { key: string; direction: 'asc' | 'desc' };
+  onSort?: (key: string) => void;
 }
 
 export function PerformanceAnalyticsTable({ 
@@ -33,7 +36,9 @@ export function PerformanceAnalyticsTable({
   title, 
   type, 
   currentPage = 1, 
-  itemsPerPage = 10 
+  itemsPerPage = 10,
+  sortConfig,
+  onSort
 }: PerformanceAnalyticsTableProps) {
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -125,7 +130,18 @@ export function PerformanceAnalyticsTable({
             <thead>
               <tr className="border-b border-border/50">
                 <th className="text-left py-3 px-2 text-sm font-semibold text-muted-foreground">
-                  {getColumnName()}
+                  {sortConfig && onSort ? (
+                    <SortableHeader
+                      sortKey="name"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
+                      {getColumnName()}
+                    </SortableHeader>
+                  ) : (
+                    getColumnName()
+                  )}
                 </th>
                 <th className="text-center py-3 px-2 text-sm font-semibold text-muted-foreground">
                   Units Sold
@@ -134,10 +150,32 @@ export function PerformanceAnalyticsTable({
                   Revenue
                 </th>
                 <th className="text-center py-3 px-2 text-sm font-semibold text-muted-foreground">
-                  Avg Unit Price
+                  {sortConfig && onSort ? (
+                    <SortableHeader
+                      sortKey="avgUnitPrice"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
+                      Avg Unit Price
+                    </SortableHeader>
+                  ) : (
+                    "Avg Unit Price"
+                  )}
                 </th>
                 <th className="text-center py-3 px-2 text-sm font-semibold text-muted-foreground">
-                  Orders
+                  {sortConfig && onSort ? (
+                    <SortableHeader
+                      sortKey="orders"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
+                      Orders
+                    </SortableHeader>
+                  ) : (
+                    "Orders"
+                  )}
                 </th>
               </tr>
             </thead>

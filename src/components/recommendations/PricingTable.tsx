@@ -166,7 +166,7 @@ export function PricingTable({
                     Units / Revenue
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="promotionSales" 
+                    sortKey="ranking" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -182,7 +182,7 @@ export function PricingTable({
                     Inventory Status
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="inbound" 
+                    sortKey="inbound.inboundQuantity" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -216,30 +216,38 @@ export function PricingTable({
                         {/* SKU with Copy */}
                         <div className="flex items-center gap-2 group">
                           <div className="font-bold text-sm">{recommendation.sku}</div>
-                          <button
-                            onClick={() => handleSkuCopy(recommendation.sku)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
-                            title="Copy SKU to clipboard"
-                          >
-                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
-                          </button>
-                          {copiedSku === recommendation.sku && (
-                            <span className="text-xs text-green-600 font-medium">Copied!</span>
+                          {recommendation.sku && (
+                            <>
+                              <button
+                                onClick={() => handleSkuCopy(recommendation.sku)}
+                                className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                                title="Copy SKU to clipboard"
+                              >
+                                <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                              </button>
+                              {copiedSku === recommendation.sku && (
+                                <span className="text-xs text-green-600 font-medium">Copied!</span>
+                              )}
+                            </>
                           )}
                         </div>
 
                         {/* ASIN with Copy */}
                         <div className="flex items-center gap-2 group">
-                          <div className="text-xs text-muted-foreground">{recommendation.asin}</div>
-                          <button
-                            onClick={() => handleAsinCopy(recommendation.asin)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
-                            title="Copy ASIN to clipboard"
-                          >
-                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
-                          </button>
-                          {copiedAsin === recommendation.asin && (
-                            <span className="text-xs text-green-600 font-medium">Copied!</span>
+                          <div className="text-xs text-muted-foreground">{recommendation.asin || 'N/A'}</div>
+                          {recommendation.asin && (
+                            <>
+                              <button
+                                onClick={() => handleAsinCopy(recommendation.asin)}
+                                className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                                title="Copy ASIN to clipboard"
+                              >
+                                <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                              </button>
+                              {copiedAsin === recommendation.asin && (
+                                <span className="text-xs text-green-600 font-medium">Copied!</span>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
@@ -258,7 +266,7 @@ export function PricingTable({
                           <div>Revenue: <span className="font-medium">{recommendation.unitsRevenue.last7Days.revenue.toLocaleString()}</span></div>
                         </div>
                         <div>
-                          <span className="font-medium">Last 1 days</span>
+                          <span className="font-medium">Last 1 day</span>
                           <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last1Day.units}</span></div>
                           <div>Revenue: <span className="font-medium">{recommendation.unitsRevenue.last1Day.revenue.toLocaleString()}</span></div>
                         </div>

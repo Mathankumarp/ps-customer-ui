@@ -93,13 +93,27 @@ export function OrderDetailsTable({
                     </SortableHeader>
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
-                    Units Sold 
+                  <SortableHeader
+                      sortKey="orders"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
+                      Units Sold 
+                    </SortableHeader>
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
                     Gross Sale
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
+                  <SortableHeader
+                      sortKey="Revenue"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
                     Revenue
+                    </SortableHeader>
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
                     <SortableHeader
@@ -122,34 +136,13 @@ export function OrderDetailsTable({
                     </SortableHeader>
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
-                    <SortableHeader
-                      sortKey="roas"
-                      currentSortKey={sortConfig.key}
-                      sortDirection={sortConfig.direction}
-                      onSort={onSort}
-                    >
                       ROAS
-                    </SortableHeader>
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
-                    <SortableHeader
-                      sortKey="tacos"
-                      currentSortKey={sortConfig.key}
-                      sortDirection={sortConfig.direction}
-                      onSort={onSort}
-                    >
                       TACOS
-                    </SortableHeader>
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
-                    <SortableHeader
-                      sortKey="acos"
-                      currentSortKey={sortConfig.key}
-                      sortDirection={sortConfig.direction}
-                      onSort={onSort}
-                    >
                       ACOS
-                    </SortableHeader>
                   </th>
                 </tr>
               </thead>

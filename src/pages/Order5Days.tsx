@@ -72,9 +72,34 @@ export function Order5Days() {
 
   // Add sorting functionality
   const { sortedData: sortedOrderDetails, sortConfig, handleSort } = useSorting(
-    data.orderDetails || [],
-    'date',
-    'desc'
+    (data.orderSummaryTable || []) as any[],
+    'sku',
+    'asc'
+  );
+
+  // Sorting for Performance Analysis tables
+  const { sortedData: sortedCategoryPerformance, sortConfig: categorySortConfig, handleSort: handleCategorySort } = useSorting(
+    (data.performanceTables?.categoryPerformance || []) as any[],
+    'name',
+    'asc'
+  );
+
+  const { sortedData: sortedSubCategoryPerformance, sortConfig: subCategorySortConfig, handleSort: handleSubCategorySort } = useSorting(
+    (data.performanceTables?.subCategoryPerformance || []) as any[],
+    'name',
+    'asc'
+  );
+
+  const { sortedData: sortedClassPerformance, sortConfig: classSortConfig, handleSort: handleClassSort } = useSorting(
+    (data.performanceTables?.classPerformance || []) as any[],
+    'name',
+    'asc'
+  );
+
+  const { sortedData: sortedSubClassPerformance, sortConfig: subClassSortConfig, handleSort: handleSubClassSort } = useSorting(
+    (data.performanceTables?.subClassPerformance || []) as any[],
+    'name',
+    'asc'
   );
 
   // Load data on component mount
@@ -455,16 +480,16 @@ export function Order5Days() {
           <div className="mb-6 md:mb-8 space-y-6">
             {/* Order Summary Table with C/L/P Format */}
           <OrderDetailsTable
-            data={data.orderSummaryTable || []}
+            data={sortedOrderDetails}
             title="SKU Level Performance"
             sortConfig={sortConfig}
             onSort={handleSort}
             currentPage={orderTablePage}
             itemsPerPage={itemsPerPage}
           />
-          {(data.orderSummaryTable || []).length > itemsPerPage && (
+          {sortedOrderDetails.length > itemsPerPage && (
             <Pagination
-              total={(data.orderSummaryTable || []).length}
+              total={sortedOrderDetails.length}
               current={orderTablePage}
               itemsPerPage={itemsPerPage}
               onPageChange={handleOrderTablePageChange}
@@ -479,60 +504,68 @@ export function Order5Days() {
 
             <div className="space-y-6">
               <PerformanceAnalyticsTable 
-                data={data.performanceTables?.categoryPerformance || []}
+                data={sortedCategoryPerformance}
                 title="Category Performance"
                 type="category"
                 currentPage={categoryTablePage}
                 itemsPerPage={itemsPerPage}
+                sortConfig={categorySortConfig}
+                onSort={handleCategorySort}
               />
-              {(data.performanceTables?.categoryPerformance || []).length > itemsPerPage && (
+              {sortedCategoryPerformance.length > itemsPerPage && (
                 <Pagination
-                  total={(data.performanceTables?.categoryPerformance || []).length}
+                  total={sortedCategoryPerformance.length}
                   current={categoryTablePage}
                   itemsPerPage={itemsPerPage}
                   onPageChange={handleCategoryTablePageChange}
                 />
               )}
               <PerformanceAnalyticsTable 
-                data={data.performanceTables?.subCategoryPerformance || []}
+                data={sortedSubCategoryPerformance}
                 title="Sub Category Performance"
                 type="subcategory"
                 currentPage={subCategoryTablePage}
                 itemsPerPage={itemsPerPage}
+                sortConfig={subCategorySortConfig}
+                onSort={handleSubCategorySort}
               />
-              {(data.performanceTables?.subCategoryPerformance || []).length > itemsPerPage && (
+              {sortedSubCategoryPerformance.length > itemsPerPage && (
                 <Pagination
-                  total={(data.performanceTables?.subCategoryPerformance || []).length}
+                  total={sortedSubCategoryPerformance.length}
                   current={subCategoryTablePage}
                   itemsPerPage={itemsPerPage}
                   onPageChange={handleSubCategoryTablePageChange}
                 />
               )}
               <PerformanceAnalyticsTable 
-                data={data.performanceTables?.classPerformance || []}
+                data={sortedClassPerformance}
                 title="Class Performance"
                 type="class"
                 currentPage={classTablePage}
                 itemsPerPage={itemsPerPage}
+                sortConfig={classSortConfig}
+                onSort={handleClassSort}
               />
-              {(data.performanceTables?.classPerformance || []).length > itemsPerPage && (
+              {sortedClassPerformance.length > itemsPerPage && (
                 <Pagination
-                  total={(data.performanceTables?.classPerformance || []).length}
+                  total={sortedClassPerformance.length}
                   current={classTablePage}
                   itemsPerPage={itemsPerPage}
                   onPageChange={handleClassTablePageChange}
                 />
               )}
               <PerformanceAnalyticsTable 
-                data={data.performanceTables?.subClassPerformance || []}
+                data={sortedSubClassPerformance}
                 title="Sub Class Performance"
                 type="subclass"
                 currentPage={subClassTablePage}
                 itemsPerPage={itemsPerPage}
+                sortConfig={subClassSortConfig}
+                onSort={handleSubClassSort}
               />
-              {(data.performanceTables?.subClassPerformance || []).length > itemsPerPage && (
+              {sortedSubClassPerformance.length > itemsPerPage && (
                 <Pagination
-                  total={(data.performanceTables?.subClassPerformance || []).length}
+                  total={sortedSubClassPerformance.length}
                   current={subClassTablePage}
                   itemsPerPage={itemsPerPage}
                   onPageChange={handleSubClassTablePageChange}
