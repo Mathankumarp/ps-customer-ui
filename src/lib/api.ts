@@ -629,8 +629,6 @@ export const dashboardApi = {
             last: { value: "$118,230", period: "Last Week" },
             twoWeeksAgo: { value: "$112,890", period: "2 Weeks Ago" },
             threeWeeksAgo: { value: "$108,450", period: "3 Weeks Ago" },
-            projected: { value: "$132,000", period: "Projected" },
-            target: { value: "$140,000", period: "Target" },
             change: "+6.3%",
             trend: "up" as const
           },
@@ -651,8 +649,6 @@ export const dashboardApi = {
             last: { value: "1,198", period: "Last Week" },
             twoWeeksAgo: { value: "1,156", period: "2 Weeks Ago" },
             threeWeeksAgo: { value: "1,089", period: "3 Weeks Ago" },
-            projected: { value: "1,350", period: "Projected" },
-            target: { value: "1,400", period: "Target" },
             change: "+7.2%",
             trend: "up" as const
           },
@@ -673,8 +669,6 @@ export const dashboardApi = {
             last: { value: "$31.95", period: "Last Week" },
             twoWeeksAgo: { value: "$32.12", period: "2 Weeks Ago" },
             threeWeeksAgo: { value: "$32.89", period: "3 Weeks Ago" },
-            projected: { value: "$33.00", period: "Projected" },
-            target: { value: "$35.00", period: "Target" },
             change: "+2.3%",
             trend: "up" as const
           }
@@ -772,13 +766,10 @@ export const dashboardApi = {
           ],
 
           weeklyData: [
-            { date: "Dec 13", orders: 3120, revenue: 485000 },
-            { date: "Dec 14", orders: 3280, revenue: 512000 },
-            { date: "Dec 15", orders: 3420, revenue: 528000 },
-            { date: "Dec 16", orders: 3680, revenue: 571000 },
-            { date: "Dec 17", orders: 3890, revenue: 602000 },
-            { date: "Dec 18", orders: 3760, revenue: 585000 },
-            { date: "Dec 19", orders: 3412, revenue: 561000 }
+            { week: "Week 17-23", orders: 22120, revenue: 3442000, unitsSold: 88480 },
+            { week: "Week 10-16", orders: 19850, revenue: 3085000, unitsSold: 79400 },
+            { week: "Week 03-09", orders: 18560, revenue: 2892000, unitsSold: 74240 },
+            { week: "Week 24-30", orders: 17230, revenue: 2681000, unitsSold: 68920 }
           ]
         },
         

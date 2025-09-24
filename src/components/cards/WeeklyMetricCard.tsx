@@ -91,7 +91,6 @@ export function WeeklyMetricCard({ metric, icon, variant = 'revenue' }: WeeklyMe
 
           {/* Week-wise data in vertical layout */}
           <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border/50">
-            {/* Left side - Projected, Last Week, Target */}
             <div className="space-y-2">
               <div className="text-center">
                 <div className="text-xs text-muted-foreground mb-1">Projected</div>
@@ -290,11 +289,11 @@ export function WeeklyPerformanceTable({ data, title }: WeeklyPerformanceTablePr
                     <div className="grid grid-cols-5 gap-2 text-xs">
                       <div className="font-medium text-muted-foreground">Ad Spend</div>
                       <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right pr-2">
-                        {product.currentAdSpend || (adCostPerUnit > 0 ? `₹${(adCostPerUnit * unitsSold).toLocaleString()}` : 'N/A')}
+                        {product.currentAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold).toLocaleString()}` : 'N/A')}
                       </div>
-                      <div className="text-right pr-2">{product.lastAdSpend || (adCostPerUnit > 0 ? `₹${(adCostPerUnit * unitsSold * 0.85).toLocaleString()}` : 'N/A')}</div>
-                      <div className="text-right pr-2">{product.twoWeeksAgoAdSpend || (adCostPerUnit > 0 ? `₹${(adCostPerUnit * unitsSold * 0.70).toLocaleString()}` : 'N/A')}</div>
-                      <div className="text-right pr-2">{product.threeWeeksAgoAdSpend || (adCostPerUnit > 0 ? `₹${(adCostPerUnit * unitsSold * 0.60).toLocaleString()}` : 'N/A')}</div>
+                      <div className="text-right pr-2">{product.lastAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.85).toLocaleString()}` : 'N/A')}</div>
+                      <div className="text-right pr-2">{product.twoWeeksAgoAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.70).toLocaleString()}` : 'N/A')}</div>
+                      <div className="text-right pr-2">{product.threeWeeksAgoAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.60).toLocaleString()}` : 'N/A')}</div>
                     </div>
                     
                     {/* TACOS */}
