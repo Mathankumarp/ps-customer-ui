@@ -8,7 +8,7 @@ import { Brain, Layers3, Sparkles, Zap } from 'lucide-react';
 const recommendationCards = [
   {
     title: "Campaign Recommendations",
-    description: "AI-driven campaign optimization and bid management insights",
+    description: "Campaign optimization and bid management insights",
     route: "/campaign-recommendations",
     icon: <Brain className="h-8 w-8" />,
     gradient: "from-indigo-500 to-purple-600",
@@ -16,7 +16,7 @@ const recommendationCards = [
   },
   // {
   //   title: "Inventory Recommendations",
-  //   description: "AI-powered inventory management and restock recommendations", 
+  //   description: "Inventory management and restock recommendations", 
   //   route: "/inventory-recommendations",
   //   icon: <Layers3 className="h-8 w-8" />,
   //   gradient: "from-teal-500 to-green-600",
@@ -92,16 +92,16 @@ export default function Recommendations() {
             <div className="text-center space-y-4 sm:space-y-6">
               <div className="space-y-3 sm:space-y-4">
                 <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold bg-gradient-to-r from-primary via-primary/80 to-accent bg-clip-text text-transparent px-2">
-                  AI Recommendations
+                 Recommendations
                 </h1>
                 <p className="text-base sm:text-lg lg:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed px-4">
-                  Harness the power of artificial intelligence to optimize your business operations with intelligent recommendations across campaigns, inventory, promotions, and pricing.
+                 To optimize your business operations with intelligent recommendations across campaigns, inventory, promotions, and pricing.
                 </p>
               </div>
               
               <div className="inline-flex items-center px-3 sm:px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
                 <div className="w-2 h-2 rounded-full bg-primary mr-2 animate-pulse" />
-                <span className="text-xs sm:text-sm font-medium text-primary">AI-Powered Insights</span>
+                <span className="text-xs sm:text-sm font-medium text-primary">Insights</span>
               </div>
             </div>
           </div>

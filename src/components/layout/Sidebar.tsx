@@ -56,6 +56,18 @@ const sidebarItems = [
     icon: Brain,
     route: '/recommendations'
   },
+  // {
+  //   id: 'order-5days',
+  //   label: 'Order 5 Days',
+  //   icon: BarChart3,
+  //   route: '/order-5days'
+  // },
+  // {
+  //   id: 'order-summary',
+  //   label: 'Order Summary',
+  //   icon: TrendingUp,
+  //   route: '/order-summary'
+  // },
 ];
 
 const recommendationItems = [
@@ -120,7 +132,9 @@ export function Sidebar({ isOpen, activeTab, onTabChange, onClose, isCollapsed =
         <nav className="flex-1 p-3 space-y-2">
           {sidebarItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const isActive = item.id === 'recommendations' 
+              ? (activeTab === 'recommendations' || activeTab.includes('recommendations'))
+              : activeTab === item.id;
             
             return (
               <Button

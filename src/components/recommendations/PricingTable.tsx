@@ -5,9 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SortableHeader } from "@/components/ui/sortable-header";
-import { Eye, CheckCircle2, Circle, DollarSign, Copy, ChevronLeft, ChevronRight } from "lucide-react";
+import { Eye, CheckCircle2, Circle, DollarSign, Copy } from "lucide-react";
 import { useSorting } from "@/hooks/useSorting";
 import { PricingRecommendation } from "@/types/recommendations";
+import Pagination from '@/components/ui/pagination';
 
 interface PricingTableProps {
   data: PricingRecommendation[];
@@ -21,19 +22,16 @@ interface PricingTableProps {
   onPageChange?: (page: number) => void;
 }
 
-interface DetailedViewProps {
-  recommendation: PricingRecommendation;
-  onClose: () => void;
-}
+const ITEMS_PER_PAGE = 10;
 
 export function PricingTable({ 
   data, 
   isLoading, 
   onMarkAsImplemented,
-  currentPage = 1,
-  totalPages = 1,
+  currentPage: externalCurrentPage = 1,
+  totalPages: externalTotalPages,
   totalItems = 0,
-  itemsPerPage = 10,
+  itemsPerPage = ITEMS_PER_PAGE,
   onPageChange
 }: PricingTableProps) {
   const [selectedRecommendation, setSelectedRecommendation] = useState<PricingRecommendation | null>(null);
@@ -41,12 +39,28 @@ export function PricingTable({
   const [copiedAsin, setCopiedAsin] = useState<string | null>(null);
   const { sortedData, sortConfig, handleSort } = useSorting(data, 'sku');
 
+  // Use external pagination if provided, otherwise use internal pagination
+  const currentPage = externalCurrentPage || 1;
+  const totalPages = externalTotalPages || Math.ceil(sortedData.length / ITEMS_PER_PAGE);
+  
+  // Calculate pagination
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedData = sortedData.slice(startIndex, endIndex);
+
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    if (onPageChange) {
+      onPageChange(page);
+    }
+  };
+
   // Handle SKU copy
   const handleSkuCopy = async (sku: string) => {
     try {
       await navigator.clipboard.writeText(sku);
       setCopiedSku(sku);
-
+      
       setTimeout(() => {
         setCopiedSku(null);
       }, 2000);
@@ -60,102 +74,12 @@ export function PricingTable({
       await navigator.clipboard.writeText(asin);
       setCopiedAsin(asin);
       
-      // Reset copied state after 2 seconds
       setTimeout(() => {
         setCopiedAsin(null);
       }, 2000);
     } catch (err) {
-      console.error('Failed to copy SKU:', err);
+      console.error('Failed to copy ASIN:', err);
     }
-  };
-
-  // Pagination component
-  const PaginationComponent = () => {
-    if (totalPages <= 1) return null;
-
-    return (
-      <div className="px-6 py-4 border-t border-border/50 bg-muted/20">
-        <div className="flex items-center justify-center">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange?.(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              className="bg-background/60"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </Button>
-            
-            <div className="flex items-center gap-1">
-              {/* Show first page */}
-              {currentPage > 3 && (
-                <>
-                  <Button
-                    key={1}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onPageChange?.(1)}
-                    className="w-8 h-8 p-0"
-                  >
-                    1
-                  </Button>
-                  {currentPage > 4 && <span className="px-2 text-muted-foreground">...</span>}
-                </>
-              )}
-              
-              {/* Show pages around current page */}
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const startPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
-                const page = startPage + i;
-                if (page > totalPages) return null;
-                return (
-                  <Button
-                    key={page}
-                    variant={currentPage === page ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => onPageChange?.(page)}
-                    className={`w-8 h-8 p-0 ${
-                      currentPage === page ? "bg-primary text-primary-foreground" : ""
-                    }`}
-                  >
-                    {page}
-                  </Button>
-                );
-              })}
-              
-              {/* Show last page */}
-              {currentPage < totalPages - 2 && (
-                <>
-                  {currentPage < totalPages - 3 && <span className="px-2 text-muted-foreground">...</span>}
-                  <Button
-                    key={totalPages}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onPageChange?.(totalPages)}
-                    className="w-8 h-8 p-0"
-                  >
-                    {totalPages}
-                  </Button>
-                </>
-              )}
-            </div>
-            
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange?.(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-              className="bg-background/60"
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
   };
 
   if (isLoading) {
@@ -210,8 +134,15 @@ export function PricingTable({
           </CardTitle>
         </CardHeader>
         
-        {/* Top Pagination */}
-        <PaginationComponent />
+        {/* Pagination at top */}
+        <CardContent className="pt-0">
+          <Pagination
+            total={totalItems || sortedData.length}
+            current={currentPage}
+            itemsPerPage={ITEMS_PER_PAGE}
+            onPageChange={handlePageChange}
+          />
+        </CardContent>
         
         <CardContent>
           <div className="overflow-x-auto">
@@ -278,7 +209,7 @@ export function PricingTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedData.map((recommendation) => (
+                {paginatedData.map((recommendation) => (
                   <TableRow key={recommendation.id} className="hover:bg-muted/50">
                     <TableCell>
                       <div className="space-y-1">
@@ -325,6 +256,11 @@ export function PricingTable({
                           <span className="font-medium">Last 7 days</span>
                           <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last7Days.units}</span></div>
                           <div>Revenue: <span className="font-medium">{recommendation.unitsRevenue.last7Days.revenue.toLocaleString()}</span></div>
+                        </div>
+                        <div>
+                          <span className="font-medium">Last 1 days</span>
+                          <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last1Day.units}</span></div>
+                          <div>Revenue: <span className="font-medium">{recommendation.unitsRevenue.last1Day.revenue.toLocaleString()}</span></div>
                         </div>
                       </div>
                     </TableCell>
@@ -384,8 +320,15 @@ export function PricingTable({
           </div>
         </CardContent>
         
-        {/* Bottom Pagination */}
-        <PaginationComponent />
+        {/* Pagination at bottom */}
+        <CardContent className="pt-0">
+          <Pagination
+            total={totalItems || sortedData.length}
+            current={currentPage}
+            itemsPerPage={ITEMS_PER_PAGE}
+            onPageChange={handlePageChange}
+          />
+        </CardContent>
       </Card>
     </div>
   );

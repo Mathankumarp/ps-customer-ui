@@ -56,13 +56,6 @@ export function PricingRecommendations() {
     }
   };
 
-  // Pagination calculations
-  const totalItems = data?.recommendations.length || 0;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedData = data?.recommendations.slice(startIndex, endIndex) || [];
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -75,10 +68,17 @@ export function PricingRecommendations() {
 
   const handleMarkAsImplemented = async (itemId: string) => {
     try {
-      console.log('Marking pricing recommendation as implemented:', itemId);
+      // Find the current item to get its current status
+      const currentItem = data?.recommendations.find(item => item.id === itemId);
+      if (!currentItem) {
+        console.error('Item not found:', itemId);
+        return;
+      }
+
+      console.log('Toggling pricing recommendation status:', itemId, 'from', currentItem.isImplemented, 'to', !currentItem.isImplemented);
       
-      // Call the API to mark as implemented
-      await pricingRecommendationsApi.markAsImplemented(itemId);
+      // Call the API with current status
+      await pricingRecommendationsApi.markAsImplemented(itemId, currentItem.isImplemented);
       
       // Update local state
       if (data) {
@@ -243,12 +243,12 @@ export function PricingRecommendations() {
           )}
 
           <PricingTable 
-            data={paginatedData} // Use paginated data instead of all data
+            data={data?.recommendations || []} // Pass all data, not paginated
             isLoading={isLoading}
             onMarkAsImplemented={handleMarkAsImplemented}
             currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalItems}
+            totalPages={Math.ceil((data?.recommendations.length || 0) / itemsPerPage)}
+            totalItems={data?.recommendations.length || 0}
             itemsPerPage={itemsPerPage}
             onPageChange={handlePageChange}
           />
