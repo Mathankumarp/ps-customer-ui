@@ -1,27 +1,30 @@
 // Campaign Recommendations Types
 export interface CampaignRecommendation {
   id: string;
-  date: string;
   sku: string;
   asin: string;
-  campaignName: string;
-  campaignId: string;
   recommendation: string;
-  priority: 'High' | 'Medium' | 'Low';
-  adSpend: {
-    last7Days: number;
+  priority:{'urgencyLevel':string,'urgencyColor':string};
+  campaigns:{
+    campaignName:string;
+    campaignId:string;
+    adGroup:string;
+  }; 
+  adspendRevenue: {
+    adspend: number;
     adRevenue: number;
+    unitsSoldAd:number;
+    overAllUnits:number;
   };
-  metrics: {
+  days7Metrics: {
     acos: number;
     tacos: number;
     roas: number;
   };
-  campaignMetrics: {
-    impressions: number;
-    clicks: number;
-    conversions: number;
-    ctr: number;
+  inventoryStatus: {
+    velocity: number;
+    available: number;
+    daysOfSupply: number;
   };
   isImplemented: boolean;
 }
@@ -33,24 +36,24 @@ export interface PromotionRecommendation {
   sku: string;
   asin: string;
   recommendation: string;
-  priority: 'High' | 'Medium' | 'Low';
-  salesRevenue: {
+  priority:{'urgencyLevel':string,'urgencyColor':string} ;
+  unitsRevenue: {
     last30Days: {
-      sales: number;
+      units: number;
       revenue: number;
     };
     last7Days: {
-      sales: number;
+      units: number;
       revenue: number;
     };
   };
   promotionSales: {
     last30Days: {
-      sales: number;
+      units: number;
       revenue: number;
     };
     last7Days: {
-      sales: number;
+      units: number;
       revenue: number;
     };
   };
@@ -75,6 +78,10 @@ export interface PricingRecommendation {
       revenue: number;
     };
     last7Days: {
+      units: number;
+      revenue: number;
+    };
+    last1Day: {
       units: number;
       revenue: number;
     };
