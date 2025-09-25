@@ -46,14 +46,6 @@ export function OrderDetailsTable({
   currentPage = 1, 
   itemsPerPage = 10 
 }: OrderDetailsTableProps) {
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
 
   const formatNumber = (value: number) => {
     return new Intl.NumberFormat('en-US').format(value);
@@ -125,7 +117,7 @@ export function OrderDetailsTable({
                       Orders
                     </SortableHeader>
                   </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-muted-foreground">
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-muted-foreground">
                     <SortableHeader
                       sortKey="avgUnitPrice"
                       currentSortKey={sortConfig.key}
@@ -178,13 +170,10 @@ export function OrderDetailsTable({
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-center gap-1">
                         <div className="text-xs font-medium text-foreground">
-                            C: {formatCurrency(row.grossSale.current)}
+                            C: {formatNumber(row.grossSale.current)}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          L: {formatCurrency(row.grossSale.last)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          P: {formatCurrency(row.grossSale.projected)}
+                          L: {formatNumber(row.grossSale.last)}
                         </div>
                       </div>
                     </td>
@@ -193,13 +182,13 @@ export function OrderDetailsTable({
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-center gap-1">
                         <div className="text-xs font-medium text-foreground">
-                            C: {formatCurrency(row.revenue.current)}
+                            C: {formatNumber(row.revenue.current)}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          L: {formatCurrency(row.revenue.last)}
+                          L: {formatNumber(row.revenue.last)}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          P: {formatCurrency(row.revenue.projected)}
+                          P: {formatNumber(row.revenue.projected)}
                         </div>
                       </div>
                     </td>
@@ -212,9 +201,9 @@ export function OrderDetailsTable({
                     </td>
                     
                     {/* Avg Unit Price */}
-                    <td className="px-4 py-3 text-center">
+                    <td className="px-4 py-3 text-right">
                       <span className="text-sm font-medium text-foreground">
-                        {formatCurrency(row.avgUnitPrice)}
+                        {formatNumber(row.avgUnitPrice)}
                       </span>
                     </td>
                     

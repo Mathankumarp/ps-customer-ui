@@ -206,7 +206,11 @@ export function Order5Days() {
 
   return (
     <div className="min-h-screen bg-background pt-14">
-      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+      <Header 
+          onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+          isCollapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        />
       
       <Sidebar 
         isOpen={sidebarOpen} 
@@ -360,7 +364,9 @@ export function Order5Days() {
                     <BarChart data={data.chartData?.dailyData || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted))" />
                       <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis dataKey="orders" stroke="hsl(var(--muted-foreground))" 
+                      tickFormatter={(value) => value.toLocaleString()}
+                      label={{ value: "Orders", angle: -90, position: "insideLeft" }} />
                       <Tooltip 
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -370,7 +376,7 @@ export function Order5Days() {
                         formatter={(value, name) => [
                           name === 'orders' ? `${value} orders` : 
                           name === 'unitsSold' ? `${value} units` : 
-                          `$${value.toLocaleString()}`,
+                          `${value.toLocaleString()}`,
                           name === 'orders' ? 'Orders' : 
                           name === 'unitsSold' ? 'Units Sold' : 
                           'Revenue'
@@ -378,7 +384,7 @@ export function Order5Days() {
                       />
                       <Bar dataKey="orders" fill="hsl(var(--profit-green))" radius={4} />
                       <Bar dataKey="revenue" fill="hsl(var(--profit-blue))" radius={4} />
-                      <Bar dataKey="unitsSold" fill="hsl(var(--profit-orange))" radius={4} />
+                      <Bar dataKey="unitsSold" fill="hsl(var(--profit-purple))" radius={4} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -396,7 +402,9 @@ export function Order5Days() {
                     <BarChart data={data.chartData?.hourlyData || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted))" />
                       <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={10} />
-                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis  dataKey="orders" stroke="hsl(var(--muted-foreground))" 
+                      tickFormatter={(value) => value.toLocaleString()}
+                      label={{ value: "Orders", angle: -90, position: "insideLeft" }}/>
                       <Tooltip 
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -406,14 +414,14 @@ export function Order5Days() {
                         formatter={(value, name) => [
                           name === 'orders' ? `${value} orders` : 
                           name === 'unitsSold' ? `${value} units` : 
-                          `$${value.toLocaleString()}`,
+                          `${value.toLocaleString()}`,
                           name === 'orders' ? 'Orders' : 
                           name === 'unitsSold' ? 'Units Sold' : 
                           'Revenue'
                         ]}
                       />
-                      <Bar dataKey="orders" fill="hsl(var(--profit-orange))" radius={2} />
-                      <Bar dataKey="revenue" fill="hsl(var(--profit-purple))" radius={2} />
+                      <Bar dataKey="orders" fill="hsl(var(--profit-purple))" radius={2} />
+                      <Bar dataKey="revenue" fill="hsl(var(--profit-blue))" radius={2} />
                       <Bar dataKey="unitsSold" fill="hsl(var(--profit-green))" radius={2} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -432,7 +440,9 @@ export function Order5Days() {
                     <LineChart data={data.chartData?.weeklyData || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted))" />
                       <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis  dataKey="unitsSold" stroke="hsl(var(--muted-foreground))" 
+                      tickFormatter={(value) => value.toLocaleString()}
+                      label={{ value: "Units", angle: -90, position: "insideLeft" }}/>
                       <Tooltip 
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -442,7 +452,7 @@ export function Order5Days() {
                         formatter={(value, name) => [
                           name === 'orders' ? `${value} orders` : 
                           name === 'unitsSold' ? `${value} units` : 
-                          `$${value.toLocaleString()}`,
+                          `${value.toLocaleString()}`,
                           name === 'orders' ? 'Orders' : 
                           name === 'unitsSold' ? 'Units Sold' : 
                           'Revenue'
@@ -465,9 +475,9 @@ export function Order5Days() {
                       <Line 
                         type="monotone" 
                         dataKey="unitsSold" 
-                        stroke="hsl(var(--profit-blue))" 
+                        stroke="hsl(var(--profit-purple))" 
                         strokeWidth={3}
-                        dot={{ fill: "hsl(var(--profit-blue))", strokeWidth: 2, r: 4 }}
+                        dot={{ fill: "hsl(var(--profit-purple))", strokeWidth: 2, r: 4 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>

@@ -4,8 +4,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
-  BarChart3, 
-  TrendingUp, 
+  BarChart3, TrendingUp, Layers3,
   Package, 
   ArrowRight,
   Brain,
@@ -16,6 +15,14 @@ import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 
 const quickActions = [
+  {
+    title: "CEO Dashboard",
+    description: "Executive-level insights with comprehensive business metrics",
+    route: "/ceo-dashboard",
+    icon: <Layers3 className="h-5 w-5" />,
+    gradient: "from-blue-500 to-purple-600",
+    category: "Executive"
+  },
   {
     title: "Momentum Dashboard",
     description: "Track sales momentum and product performance metrics",
