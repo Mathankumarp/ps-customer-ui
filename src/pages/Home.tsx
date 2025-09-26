@@ -16,19 +16,19 @@ import { useNavigate } from "react-router-dom";
 
 const quickActions = [
   {
+    title: "Momentum Dashboard",
+    description: "Track sales momentum and product performance metrics",
+    route: "/dashboard",
+    icon: <BarChart3 className="h-6 w-6" />,
+    color: "from-profit-green to-profit-green/80"
+  },
+  {
     title: "CEO Dashboard",
     description: "Executive-level insights with comprehensive business metrics",
     route: "/ceo-dashboard",
     icon: <Layers3 className="h-5 w-5" />,
     gradient: "from-blue-500 to-purple-600",
     category: "Executive"
-  },
-  {
-    title: "Momentum Dashboard",
-    description: "Track sales momentum and product performance metrics",
-    route: "/dashboard",
-    icon: <BarChart3 className="h-6 w-6" />,
-    color: "from-profit-green to-profit-green/80"
   },
   {
     title: "Ad Analytics Dashboard",

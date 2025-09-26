@@ -27,11 +27,6 @@ export const decodeToken = (token: string): TokenPayload | null => {
 
 // Check if token is expired
 export const isTokenExpired = (token: string): boolean => {
-  // Handle mock tokens for testing/demo purposes
-  if (token.startsWith('mock-jwt-token-')) {
-    return false; // Mock tokens never expire for demo
-  }
-  
   const payload = decodeToken(token);
   if (!payload || !payload.exp) {
     return true; // Consider invalid tokens as expired
@@ -43,11 +38,6 @@ export const isTokenExpired = (token: string): boolean => {
 
 // Get time until token expires (in milliseconds)
 export const getTimeUntilExpiration = (token: string): number => {
-  // Handle mock tokens for testing/demo purposes
-  if (token.startsWith('mock-jwt-token-')) {
-    return 24 * 60 * 60 * 1000; // Mock tokens last 24 hours for demo
-  }
-  
   const payload = decodeToken(token);
   if (!payload || !payload.exp) {
     return 0;

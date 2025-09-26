@@ -1000,10 +1000,19 @@ export const dashboardApi = {
   },
 
   // CEO Dashboard APIs
-  getCEODashboardFilters: async () => {
+  getCEODashboardFilters: async (currency?: string) => {
     try {
       console.log('📊 API: Fetching CEO Dashboard filters');
-      const response = await retryRequest(() => api.get('/api/ceo_dashboard_filters'));
+      
+      // Build query parameters if currency is provided
+      const queryParams = new URLSearchParams();
+      if (currency) {
+        queryParams.append('currency', currency);
+      }
+      
+      const response = await retryRequest(() => 
+        api.get(`/api/ceo_dashboard_filters?${queryParams.toString()}`)
+      );
       
       // Extract filterOptions from the nested response structure
       const filterOptions = response.data.data?.filterOptions || response.data.filterOptions;

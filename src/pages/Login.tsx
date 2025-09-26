@@ -1,31 +1,14 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuthStore } from "@/store/auth";
+import { LoginCredentials } from "@/types";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-// Secure input validation schema
-const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .nonempty({ message: "Email is required" })
-    .email({ message: "Invalid email address" })
-    .max(255, { message: "Email must be less than 255 characters" }),
-  password: z
-    .string()
-    .nonempty({ message: "Password is required" })
-    .min(6, { message: "Password must be at least 6 characters" })
-    .max(128, { message: "Password must be less than 128 characters" })
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
+import { authApi } from "@/lib/api";
 
 export function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -36,44 +19,28 @@ export function Login() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema)
-  });
+  } = useForm<LoginCredentials>();
 
-  const onSubmit = async (data: LoginFormData) => {
+  const onSubmit = async (data: LoginCredentials) => {
     try {
       setLoading(true);
       
-      // Hardcoded credentials for demo/testing
-      if (data.email === "admin@profitstory.com" && data.password === "password") {
-        // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        // Mock user data and token
-        const mockUser = {
-          id: "1",
-          email: "admin@profitstory.com",
-          name: "Admin User",
-          role: "admin"
-        };
-        
-        const mockToken = "mock-jwt-token-" + Date.now();
-        
-        login(mockUser, mockToken);
-        
-        toast({
-          title: "Login successful",
-          description: "Welcome to ProfitStory!",
-        });
-      } else {
-        throw new Error("Invalid credentials");
-      }
+      // Use the configured API client that points to localhost:5000
+      const result = await authApi.login(data);
+      
+      // Use the actual user data and token from API response
+      login(result.user, result.token);
+      
+      toast({
+        title: "Login successful",
+        description: "Welcome to ProfitStory!",
+      });
       
       // Redirect will happen automatically via App.tsx routing
     } catch (error) {
       toast({
         title: "Login failed",
-        description: "Invalid email or password. Use admin@profitstory.com / password",
+        description: "Invalid email or password",
         variant: "destructive",
       });
     } finally {
@@ -103,7 +70,13 @@ export function Login() {
                 id="email"
                 type="email"
                 placeholder="admin@profitstory.com"
-                {...register("email")}
+                {...register("email", {
+                  required: "Email is required",
+                  pattern: {
+                    value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                    message: "Invalid email address",
+                  },
+                })}
               />
               {errors.email && (
                 <p className="text-sm text-destructive">{errors.email.message}</p>
@@ -117,7 +90,13 @@ export function Login() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
-                  {...register("password")}
+                  {...register("password", {
+                    required: "Password is required",
+                    minLength: {
+                      value: 6,
+                      message: "Password must be at least 6 characters",
+                    },
+                  })}
                 />
                 <Button
                   type="button"

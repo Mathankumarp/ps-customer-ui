@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ComposedChart, LabelList } from 'recharts';
 import { TrendingUp, TrendingDown, DollarSign, Package, Target, Zap, Search, X, Check, ChevronsUpDown, RefreshCw, Download, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, CalendarIcon } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -19,6 +19,7 @@ import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { dashboardApi } from '@/lib/api';
 import Pagination from '@/components/ui/pagination';
+import { exportToCSV } from '@/lib/exportUtils';
 
 // Enhanced metric interface for CEO dashboard
 interface CEOMetric {
@@ -142,6 +143,16 @@ export default function CEODashboard() {
   const [isLoadingFilters, setIsLoadingFilters] = useState(true);
   const [apiError, setApiError] = useState(false);
   
+  // Refs to prevent duplicate API calls
+  const isInitialLoad = useRef(true);
+  const lastFiltersRef = useRef<string>('');
+  const lastCurrencyRef = useRef<string>('');
+  
+  // Currency states
+  const [availableCurrencies, setAvailableCurrencies] = useState<string[]>([]);
+  const [currency, setCurrency] = useState("");
+  const [currencySelected, setCurrencySelected] = useState(false);
+  
   // Smart filter states
   const [productType, setProductType] = useState("All Types");
   const [category, setCategory] = useState("All Categories");
@@ -177,13 +188,47 @@ export default function CEODashboard() {
   
   const { toast } = useToast();
 
+  // Load dashboard currencies
+  const loadDashboardCurrencies = async () => {
+    try {
+      console.log('🔄 Loading dashboard currencies...');
+      const response = await dashboardApi.getDashboardCurrency();
+      console.log('📊 Currency API response:', response);
+      
+      if (response.currencies && response.currencies.length > 0) {
+        setAvailableCurrencies(response.currencies);
+        if (response.defaultCurrency) {
+          console.log('📊 Setting default currency:', response.defaultCurrency);
+          setCurrency(response.defaultCurrency);
+          setCurrencySelected(true);
+        }
+      } else {
+        console.log('📊 No currencies available');
+        setAvailableCurrencies([]);
+        setCurrency("");
+        setCurrencySelected(false);
+      }
+    } catch (error) {
+      console.error('❌ Failed to load dashboard currencies:', error);
+      setAvailableCurrencies([]);
+      setCurrency("");
+      setCurrencySelected(false);
+    }
+  };
+
   // API data fetching functions
   const fetchDashboardData = async (filters?: any) => {
     try {
       setIsLoadingData(true);
       setApiError(false);
       
-      const response = await dashboardApi.getCEODashboardData(filters);
+      // Add currency to filters if available
+      const filtersWithCurrency = {
+        ...filters,
+        currency: currency ? currency.toLowerCase() : undefined
+      };
+      
+      const response = await dashboardApi.getCEODashboardData(filtersWithCurrency);
       
       if (response.success && response.data) {
         setDashboardData({
@@ -220,61 +265,72 @@ export default function CEODashboard() {
   };
 
   const fetchFilterOptions = async () => {
-    try {
-      setIsLoadingFilters(true);
-      
-      const response = await dashboardApi.getCEODashboardFilters();
-      
-      if (response.success && response.data) {
-        // Map API response structure to frontend expected structure
-        const mappedFilterOptions = {
-          productTypes: ['All Types', ...(response.data.productType || [])],
-          categories: ['All Categories', ...(response.data.categories || [])],
-          subCategories: ['All Sub Categories', ...(response.data.subCategory || [])],
-          classes: ['All Classes', ...(response.data.class || [])],
-          subClasses: ['All Sub Classes', ...(response.data.subClass || [])],
-          skus: ['All SKUs', ...(response.data.sku || [])],
-          timeframes: response.data.timeframe || ['Last 7 Days', 'Last 30 Days', 'Last 4 Months', 'Quarter-to-Date', 'Year-to-Date']
-        };
-        
-        setFilterOptions(mappedFilterOptions);
-        console.log('✅ CEO Dashboard filters loaded from API:', mappedFilterOptions);
-      } else {
-        throw new Error(response.message || 'Failed to fetch filter options');
-      }
-    } catch (error) {
-      console.error('❌ Error fetching filter options:', error);
-      
-      // Show error toast and set filter options to null
-      toast({
-        title: "Filter Options Unavailable",
-        description: "Unable to load filter options. Please try again later.",
-        variant: "destructive",
-      });
-      
-      // Set filter options to null when API fails
-      setFilterOptions(null);
-    } finally {
-      setIsLoadingFilters(false);
-    }
-  };
+   console.log('🔄 Fetching filter options for currency:', currency);
+   setIsLoadingFilters(true);
+   try {
+     const response = await dashboardApi.getCEODashboardFilters(currency?.toLowerCase());
+     console.log('📊 Filter options API response:', response);
+     
+     if (response.success && response.data) {
+       const mappedFilterOptions = {
+         productTypes: ['All Types', ...(response.data.productType || [])],
+         categories: ['All Categories', ...(response.data.categories || [])],
+         subCategories: ['All Sub Categories', ...(response.data.subCategory || [])],
+         classes: ['All Classes', ...(response.data.class || [])],
+         subClasses: ['All Sub Classes', ...(response.data.subClass || [])],
+         skus: ['All SKUs', ...(response.data.sku || [])],
+         timeframes: response.data.timeframe || ['Last 7 Days', 'Last 30 Days', 'Last 4 Months', 'Quarter-to-Date', 'Year-to-Date']
+       };
+       setFilterOptions(mappedFilterOptions);
+       console.log('✅ CEO Dashboard filters loaded from API');
+     } else {
+       throw new Error(response.message || 'Failed to fetch filter options');
+     }
+   } catch (error) {
+     console.error('❌ Error fetching filter options:', error);
+     toast({
+       title: "Filter Options Unavailable",
+       description: "Unable to load filter options. Please try again later.",
+       variant: "destructive",
+     });
+     setFilterOptions(null);
+   } finally {
+     setIsLoadingFilters(false); // <--- ensure this always resets
+   }
+ };
+
 
   // Load data on component mount
   useEffect(() => {
-    fetchFilterOptions();
-    fetchDashboardData();
+    loadDashboardCurrencies();
   }, []);
 
-  // Debug filter options changes
+  // Load filter options after currency is selected
   useEffect(() => {
-    if (filterOptions) {
-      console.log('🔍 Filter options updated:', filterOptions);
+    if (currencySelected && currency) {
+      // Check if this is the first time we're setting a currency or if currency changed
+      if (lastCurrencyRef.current === '' || currency !== lastCurrencyRef.current) {
+        console.log('🔄 Currency set/changed, fetching filter options');
+        console.log('📊 Previous currency:', lastCurrencyRef.current, 'New currency:', currency);
+        lastCurrencyRef.current = currency;
+        fetchFilterOptions();
+      } else {
+        console.log('⏭️ Currency unchanged, skipping filter options fetch');
+      }
     }
-  }, [filterOptions]);
+  }, [currencySelected, currency]);
 
-  // Fetch data when filters change
+  // Fetch dashboard data when filters change (only after initial load)
   useEffect(() => {
-    if (!isLoadingFilters) {
+    console.log('🔍 Dashboard data useEffect triggered:', {
+      isLoadingFilters,
+      currencySelected,
+      currency,
+      hasFilterOptions: !!filterOptions,
+      isInitialLoad: isInitialLoad.current
+    });
+    
+    if (!isLoadingFilters && currencySelected && currency && filterOptions) {
       const currentFilters = {
         productType,
         category,
@@ -282,27 +338,96 @@ export default function CEODashboard() {
         class: classFilter,
         subClass,
         sku,
-        timeframe: selectedTimeframe
+        timeframe: selectedTimeframe,
+        currency: currency
       };
-      fetchDashboardData(currentFilters);
+      
+      // Create a string representation of filters to compare (including currency)
+      const filtersString = JSON.stringify(currentFilters);
+      
+      // Only make API call if filters actually changed or it's the initial load
+      if (isInitialLoad.current || filtersString !== lastFiltersRef.current) {
+        console.log('🔄 Making API call - filters or currency changed or initial load');
+        console.log('📊 Current filters:', currentFilters);
+        console.log('📊 Previous filters string:', lastFiltersRef.current);
+        console.log('📊 New filters string:', filtersString);
+        lastFiltersRef.current = filtersString;
+        isInitialLoad.current = false;
+        fetchDashboardData(currentFilters);
+      } else {
+        console.log('⏭️ Skipping API call - filters and currency unchanged');
+        console.log('📊 Filters string unchanged:', filtersString);
+      }
+    } else {
+      console.log('⏭️ Conditions not met for dashboard data API call:', {
+        isLoadingFilters,
+        currencySelected,
+        currency,
+        hasFilterOptions: !!filterOptions
+      });
     }
-  }, [productType, category, subCategory, classFilter, subClass, sku, selectedTimeframe, isLoadingFilters]);
+  }, [productType, category, subCategory, classFilter, subClass, sku, selectedTimeframe, isLoadingFilters, currencySelected, currency, filterOptions]);
 
-  const formatCurrency = (value: number) => {
+  // Handle currency change
+  const handleCurrencyChange = (newCurrency: string) => {
+    setCurrency(newCurrency);
+    setCurrencySelected(true);
+  };
+
+  const formatCurrency = (value: number | string | null | undefined) => {
+    // Handle invalid values
+    if (value === null || value === undefined || value === '' || value === '-') {
+      return '-';
+    }
+    
+    // Convert to number if it's a string
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    
+    // Check for invalid numbers
+    if (isNaN(numValue) || !isFinite(numValue)) {
+      return '-';
+    }
+    
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
-    }).format(value);
+    }).format(numValue);
   };
 
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat('en-US').format(value);
+  const formatNumber = (value: number | string | null | undefined) => {
+    // Handle invalid values
+    if (value === null || value === undefined || value === '' || value === '-') {
+      return '-';
+    }
+    
+    // Convert to number if it's a string
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    
+    // Check for invalid numbers
+    if (isNaN(numValue) || !isFinite(numValue)) {
+      return '-';
+    }
+    
+    return new Intl.NumberFormat('en-US').format(numValue);
   };
 
-  const formatDecimal = (value: number) => {
-    return value.toFixed(2);
+  const formatDecimal = (value: number | string | null | undefined) => {
+    // Handle invalid values
+    if (value === null || value === undefined || value === '' || value === '-') {
+      return '-';
+    }
+    
+    // Convert to number if it's a string
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    
+    // Check for invalid numbers
+    if (isNaN(numValue) || !isFinite(numValue)) {
+      return '-';
+    }
+    
+    return numValue.toFixed(2);
   };
 
   // Custom tooltip component for Monthly Financial Trends
@@ -325,10 +450,10 @@ export default function CEODashboard() {
                   {entry.name === 'Revenue' || entry.name === 'Profit' || entry.name === 'Ad Cost'
                     ? formatNumber(entry.value)
                     : entry.name === 'TACOS' 
-                      ? `${entry.value}%`
+                      ? `${formatNumber(entry.value)}%`
                       : entry.name === 'ROAS'
-                        ? `${entry.value}x`
-                        : entry.value
+                        ? `${formatNumber(entry.value)}x`
+                        : formatNumber(entry.value)
                   }
                 </span>
               </div>
@@ -379,13 +504,21 @@ export default function CEODashboard() {
         class: classFilter,
         subClass,
         sku,
-        timeframe: selectedTimeframe
+        timeframe: selectedTimeframe,
+        currency: currency // Include currency in filters
       };
       
-      await Promise.all([
-        fetchDashboardData(currentFilters),
-        fetchFilterOptions()
-      ]);
+      // Reset refs to force API calls
+      isInitialLoad.current = true;
+      lastFiltersRef.current = '';
+      lastCurrencyRef.current = '';
+      
+      // Refresh in sequence: currency -> filters -> dashboard data
+      await loadDashboardCurrencies();
+      if (currency) {
+        await fetchFilterOptions();
+        await fetchDashboardData(currentFilters);
+      }
       
       toast({
         title: "Success",
@@ -418,18 +551,234 @@ export default function CEODashboard() {
     });
   };
 
+
+  const handleExportCSV = async () => {
+    try {
+      if (!dashboardData) {
+        toast({
+          title: "No Data",
+          description: "No data available to export.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Prepare comprehensive data for CSV export
+      const exportData = [];
+      
+      // Add metrics data
+      if (dashboardData.metrics) {
+        dashboardData.metrics.forEach((metric: any) => {
+          exportData.push({
+            Data_Type: 'Metrics',
+            Title: metric.title,
+            Current_Value: metric.current,
+            Previous_Value: metric.last,
+            Change_Percentage: metric.change,
+            Change_Direction: metric.changeType.arrow,
+            Change_Color: metric.changeType.arrowColor
+          });
+        });
+      }
+
+      // Add segment performance data
+      if (dashboardData.segmentPerformance) {
+        dashboardData.segmentPerformance.forEach((segment: any) => {
+          exportData.push({
+            Data_Type: 'Segment Performance',
+            Segment: segment.segment,
+            Revenue: segment.revenue,
+            Ad_Cost: segment.adCost,
+            Profit: segment.profit,
+            Units_Sold: segment.units,
+            ACoS: segment.acos,
+            RoAS: segment.roas,
+            TACoS: segment.tacos
+          });
+        });
+      }
+
+      // Add top states data
+      if (dashboardData.topStates) {
+        dashboardData.topStates.forEach((state: any) => {
+          exportData.push({
+            Data_Type: 'Top States',
+            State: state.state,
+            Units_Sold: state.units
+          });
+        });
+      }
+
+      // Add SKU performance data
+      if (dashboardData.performanceTables?.skuData) {
+        dashboardData.performanceTables.skuData.forEach((sku: any) => {
+          exportData.push({
+            Data_Type: 'SKU Performance',
+            SKU: sku.sku,
+            Revenue: sku.revenue,
+            Ad_Cost: sku.adCost,
+            Profit: sku.profit,
+            Units_Sold: sku.unitsSold,
+            Avg_Selling_Price: sku.avgSellingPrice,
+            ACoS: sku.acos,
+            RoAS: sku.roas,
+            TACoS: sku.tacos
+          });
+        });
+      }
+
+      // Add category performance data
+      if (dashboardData.performanceTables?.categoryData) {
+        dashboardData.performanceTables.categoryData.forEach((category: any) => {
+          exportData.push({
+            Data_Type: 'Category Performance',
+            Category: category.category,
+            Revenue: category.revenue,
+            Ad_Cost: category.adCost,
+            Amazon_Fee: category.amazonFee,
+            COGS: category.cogs,
+            Profit: category.profit,
+            Units_Sold: category.unitsSold,
+            Avg_Selling_Price: category.avgSellingPrice,
+            ACoS: category.acos,
+            RoAS: category.roas,
+            TACoS: category.tacos
+          });
+        });
+      }
+
+      // Add sub-category performance data
+      if (dashboardData.performanceTables?.subCategoryData) {
+        dashboardData.performanceTables.subCategoryData.forEach((subCategory: any) => {
+          exportData.push({
+            Data_Type: 'Sub-Category Performance',
+            Sub_Category: subCategory.subCategory,
+            Revenue: subCategory.revenue,
+            Ad_Cost: subCategory.adCost,
+            Amazon_Fee: subCategory.amazonFee,
+            COGS: subCategory.cogs,
+            Profit: subCategory.profit,
+            Units_Sold: subCategory.unitsSold,
+            Avg_Selling_Price: subCategory.avgSellingPrice,
+            ACoS: subCategory.acos,
+            RoAS: subCategory.roas,
+            TACoS: subCategory.tacos
+          });
+        });
+      }
+
+      // Add class performance data
+      if (dashboardData.performanceTables?.classData) {
+        dashboardData.performanceTables.classData.forEach((classItem: any) => {
+          exportData.push({
+            Data_Type: 'Class Performance',
+            Class: classItem.class,
+            Revenue: classItem.revenue,
+            Ad_Cost: classItem.adCost,
+            Amazon_Fee: classItem.amazonFee,
+            COGS: classItem.cogs,
+            Profit: classItem.profit,
+            Units_Sold: classItem.unitsSold,
+            Avg_Selling_Price: classItem.avgSellingPrice,
+            ACoS: classItem.acos,
+            RoAS: classItem.roas,
+            TACoS: classItem.tacos
+          });
+        });
+      }
+
+      // Add subclass performance data
+      if (dashboardData.performanceTables?.subclassData) {
+        dashboardData.performanceTables.subclassData.forEach((subclass: any) => {
+          exportData.push({
+            Data_Type: 'Subclass Performance',
+            Subclass: subclass.subclass,
+            Revenue: subclass.revenue,
+            Ad_Cost: subclass.adCost,
+            Amazon_Fee: subclass.amazonFee,
+            COGS: subclass.cogs,
+            Profit: subclass.profit,
+            Units_Sold: subclass.unitsSold,
+            Avg_Selling_Price: subclass.avgSellingPrice,
+            ACoS: subclass.acos,
+            RoAS: subclass.roas,
+            TACoS: subclass.tacos
+          });
+        });
+      }
+
+      // Add monthly trends data
+      if (dashboardData.charts?.monthlyTrends) {
+        dashboardData.charts.monthlyTrends.forEach((trend: any) => {
+          exportData.push({
+            Data_Type: 'Monthly Trends',
+            Month: trend.month,
+            Revenue: trend.revenue,
+            Profit: trend.profit,
+            Ad_Cost: trend.adCost,
+            TACoS: trend.tacos,
+            RoAS: trend.roas
+          });
+        });
+      }
+
+      // Add units sold trends data
+      if (dashboardData.charts?.unitsSoldTrends) {
+        dashboardData.charts.unitsSoldTrends.forEach((trend: any) => {
+          exportData.push({
+            Data_Type: 'Units Sold Trends',
+            Month: trend.month,
+            Ad_Driven: trend.adDriven,
+            Deal_Driven: trend.dealDriven,
+            Organic: trend.organic,
+            Total_Units: (trend.adDriven || 0) + (trend.dealDriven || 0) + (trend.organic || 0)
+          });
+        });
+      }
+
+      // Add weekday sales data
+      if (dashboardData.charts?.weekdaySales) {
+        dashboardData.charts.weekdaySales.forEach((day: any) => {
+          exportData.push({
+            Data_Type: 'Weekday Sales',
+            Day: day.day,
+            Units_Sold: day.units
+          });
+        });
+      }
+
+      if (exportData.length === 0) {
+        toast({
+          title: "No Data",
+          description: "No data available to export.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await exportToCSV(exportData, `CEO-Dashboard-Complete-${new Date().toISOString().split('T')[0]}.csv`);
+    } catch (error) {
+      console.error('Export CSV failed:', error);
+      toast({
+        title: "Export Failed",
+        description: "Failed to export CSV. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Column definitions for different tables
   const skuColumns = [
     { key: 'sku', label: 'SKU', className: 'font-medium' },
-    { key: 'productName', label: 'Product Name', className: 'min-w-[200px]' },
+    // { key: 'asin', label: 'ASIN', className: 'font-medium' },
     { key: 'revenue', label: 'Revenue', className: 'text-right' },
     { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
     { key: 'profit', label: 'Profit', className: 'text-right' },
     { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
     { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}%`, className: 'text-right' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
     { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}%`, className: 'text-right' }
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
   ];
 
   const categoryColumns = [
@@ -441,9 +790,9 @@ export default function CEODashboard() {
     { key: 'profit', label: 'Profit', className: 'text-right' },
     { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
     { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}%`, className: 'text-right' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
     { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}%`, className: 'text-right' }
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
   ];
 
   const subCategoryColumns = [
@@ -455,9 +804,9 @@ export default function CEODashboard() {
     { key: 'profit', label: 'Profit', className: 'text-right' },
     { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
     { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}%`, className: 'text-right' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
     { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}%`, className: 'text-right' }
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
   ];
 
   const classColumns = [
@@ -469,9 +818,9 @@ export default function CEODashboard() {
     { key: 'profit', label: 'Profit', className: 'text-right' },
     { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
     { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}%`, className: 'text-right' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
     { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}%`, className: 'text-right' }
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
   ];
 
   const subclassColumns = [
@@ -483,9 +832,9 @@ export default function CEODashboard() {
     { key: 'profit', label: 'Profit', className: 'text-right' },
     { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
     { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}%`, className: 'text-right' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
     { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}%`, className: 'text-right' }
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
   ];
 
   return (
@@ -547,7 +896,7 @@ export default function CEODashboard() {
         )}
         
         <div className="p-4 lg:p-6">
-          <div className="max-w-[1800px] mx-auto space-y-6">
+          <div id="ceo-dashboard-content" className="max-w-[1800px] mx-auto space-y-6">
             {/* Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
               <div>
@@ -572,6 +921,23 @@ export default function CEODashboard() {
               
               {/* Action Buttons */}
               <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
+                <Select value={currency} onValueChange={handleCurrencyChange} disabled={availableCurrencies.length === 0}>
+                  <SelectTrigger className="w-20 sm:w-24 h-10 bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-colors duration-200">
+                    <SelectValue placeholder={availableCurrencies.length === 0 ? "No Currency" : "Select"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableCurrencies.length === 0 ? (
+                      <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                        No Currency Available
+                      </div>
+                    ) : (
+                      availableCurrencies.map(curr => (
+                        <SelectItem key={curr} value={curr}>{curr}</SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                
                 <Button 
                   variant="outline" 
                   onClick={handleRefresh}
@@ -581,13 +947,14 @@ export default function CEODashboard() {
                   <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
                   {isRefreshing ? "Refreshing..." : "Refresh"}
                 </Button>
-                <Button 
+                {/* <Button 
                   variant="outline" 
+                  onClick={handleExportCSV}
                   className="h-10 bg-card/80 backdrop-blur-sm border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/20 transition-all duration-200"
                 >
                   <Download className="h-4 w-4 mr-2" />
-                  Export
-                </Button>
+                  Export Data
+                </Button> */}
               </div>
             </div>
 
@@ -608,15 +975,15 @@ export default function CEODashboard() {
                   <Button 
                     variant="ghost" 
                     onClick={clearAllFilters}
-                    className="h-8 text-sm text-muted-foreground hover:text-foreground"
-                  >
+                    className="h-8 text-sm text-muted-foreground hover:text-foreground">
                     <X className="h-4 w-4 mr-1" />
                     Clear All
                   </Button>
                 </div>
               </CardHeader>
               <CardContent className="relative">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-4">
+                {/* First Row: Product Type, Category, Sub Category, Class */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1 mb-4">
                   <div className="group">
                     <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
                       <div className="w-1 h-3 sm:h-4 bg-chart-1 rounded-full" />
@@ -808,7 +1175,10 @@ export default function CEODashboard() {
                       </PopoverContent>
                     </Popover>
                   </div>
+                  </div>
 
+                {/* Second Row: Sub-Class, SKU, Date Range */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1">
                   <div className="group">
                     <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
                       <div className="w-1 h-3 sm:h-4 bg-chart-5 rounded-full" />
@@ -903,13 +1273,11 @@ export default function CEODashboard() {
                         </Command>
                       </PopoverContent>
                     </Popover>
-                  </div>
                 </div>
 
-                {/* Date Range Filter */}
-                <div className="grid grid-cols-1 gap-4">
                   <div className="group">
-                    <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 block">
+                    <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                      <div className="w-1 h-3 sm:h-4 bg-primary rounded-full" />
                       Date Range
                     </label>
                     <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
@@ -932,7 +1300,7 @@ export default function CEODashboard() {
             {/* Only show dashboard content if we have live data */}
             {dashboardData?.isLiveData ? (
               <>
-                {/* Enhanced Metrics Cards */}
+            {/* Enhanced Metrics Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4 lg:gap-6">
               {!dashboardData?.metrics && !isLoadingData ? (
                 <div className="col-span-full flex items-center justify-center p-8">
@@ -1016,7 +1384,7 @@ export default function CEODashboard() {
             </div>
 
             {/* Charts Section - Enhanced Responsive Grid */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 xl:grid-cols-1 gap-6">
               <Card className="shadow-card">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -1026,8 +1394,16 @@ export default function CEODashboard() {
                   <CardDescription>Revenue, profit, and ad cost trends over time</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  {(!dashboardData?.charts?.monthlyTrends || dashboardData.charts.monthlyTrends.length === 0) ? (
+                    <div className="flex items-center justify-center h-[320px] text-muted-foreground">
+                      <div className="text-center">
+                        <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p className="text-sm">No monthly trend data available</p>
+                      </div>
+                    </div>
+                  ) : dashboardData.charts.monthlyTrends.length === 1 ? (
                   <ResponsiveContainer width="100%" height={320}>
-                    <LineChart data={dashboardData?.charts?.monthlyTrends || []} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                      <BarChart data={dashboardData.charts.monthlyTrends} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis 
                         dataKey="month" 
@@ -1037,7 +1413,7 @@ export default function CEODashboard() {
                       />
                       <YAxis 
                         yAxisId="left" 
-                        tickFormatter={(value) => formatNumber(value)}
+                          tickFormatter={(value) => formatNumber(value)}
                         stroke="hsl(var(--muted-foreground))"
                         fontSize={12}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
@@ -1050,15 +1426,50 @@ export default function CEODashboard() {
                         fontSize={12}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
                       />
-                      <Tooltip content={<CustomTooltip />} />
+                        <Tooltip content={<CustomTooltip />} />
+                        <Legend />
+                        <Bar yAxisId="left" dataKey="revenue" fill="hsl(var(--chart-1))" name="Revenue" radius={[4, 4, 0, 0]} />
+                        <Bar yAxisId="left" dataKey="profit" fill="hsl(var(--chart-2))" name="Profit" radius={[4, 4, 0, 0]} />
+                        <Bar yAxisId="left" dataKey="adCost" fill="hsl(var(--chart-3))" name="Ad Cost" radius={[4, 4, 0, 0]} />
+                        <Bar yAxisId="right" dataKey="tacos" fill="hsl(var(--chart-4))" name="TACOS" radius={[4, 4, 0, 0]} />
+                        <Bar yAxisId="right" dataKey="roas" fill="hsl(var(--chart-5))" name="ROAS" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={320}>
+                      <LineChart data={dashboardData.charts.monthlyTrends} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                        <XAxis 
+                          dataKey="month" 
+                          stroke="hsl(var(--muted-foreground))"
+                          fontSize={12}
+                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        />
+                        <YAxis 
+                          yAxisId="left" 
+                          tickFormatter={(value) => formatNumber(value)}
+                          stroke="hsl(var(--muted-foreground))"
+                          fontSize={12}
+                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        />
+                        <YAxis 
+                          yAxisId="right" 
+                          orientation="right" 
+                          tickFormatter={(value) => `${value}%`}
+                          stroke="hsl(var(--muted-foreground))"
+                          fontSize={12}
+                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        />
+                        <Tooltip content={<CustomTooltip />} />
                       <Legend />
-                      <Line yAxisId="left" type="monotone" dataKey="revenue" stroke="hsl(var(--chart-1))" strokeWidth={4} name="Revenue" dot={{ fill: 'hsl(var(--chart-1))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
-                      <Line yAxisId="left" type="monotone" dataKey="profit" stroke="hsl(var(--chart-2))" strokeWidth={4} name="Profit" dot={{ fill: 'hsl(var(--chart-2))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
-                      <Line yAxisId="left" type="monotone" dataKey="adCost" stroke="hsl(var(--chart-3))" strokeWidth={4} name="Ad Cost" dot={{ fill: 'hsl(var(--chart-3))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
-                      <Line yAxisId="right" type="monotone" dataKey="tacos" stroke="hsl(var(--chart-4))" strokeWidth={3} name="TACOS" dot={{ fill: 'hsl(var(--chart-4))', strokeWidth: 2, r: 5 }} activeDot={{ r: 7, strokeWidth: 2 }} />
-                      <Line yAxisId="right" type="monotone" dataKey="roas" stroke="hsl(var(--chart-5))" strokeWidth={3} name="ROAS" dot={{ fill: 'hsl(var(--chart-5))', strokeWidth: 2, r: 5 }} activeDot={{ r: 7, strokeWidth: 2 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="revenue" stroke="hsl(var(--chart-1))" strokeWidth={4} name="Revenue" dot={{ fill: 'hsl(var(--chart-1))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="profit" stroke="hsl(var(--chart-2))" strokeWidth={4} name="Profit" dot={{ fill: 'hsl(var(--chart-2))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="adCost" stroke="hsl(var(--chart-3))" strokeWidth={4} name="Ad Cost" dot={{ fill: 'hsl(var(--chart-3))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
+                        <Line yAxisId="right" type="monotone" dataKey="tacos" stroke="hsl(var(--chart-4))" strokeWidth={3} name="TACOS" dot={{ fill: 'hsl(var(--chart-4))', strokeWidth: 2, r: 5 }} activeDot={{ r: 7, strokeWidth: 2 }} />
+                        <Line yAxisId="right" type="monotone" dataKey="roas" stroke="hsl(var(--chart-5))" strokeWidth={3} name="ROAS" dot={{ fill: 'hsl(var(--chart-5))', strokeWidth: 2, r: 5 }} activeDot={{ r: 7, strokeWidth: 2 }} />
                     </LineChart>
                   </ResponsiveContainer>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1106,13 +1517,17 @@ export default function CEODashboard() {
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={dashboardData?.charts?.weekdaySales || []} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                    <BarChart data={dashboardData?.charts?.weekdaySales || []} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis 
                         dataKey="day"
                         stroke="hsl(var(--muted-foreground))"
                         fontSize={12}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        interval={0}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
                       />
                       <YAxis 
                         tickFormatter={(value) => formatNumber(value)}
@@ -1132,6 +1547,44 @@ export default function CEODashboard() {
                       <Bar dataKey="units" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
+                  
+                  {/* Weekday Summary Stats */}
+                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {dashboardData?.charts?.weekdaySales && (
+                      <>
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-primary">
+                            {formatNumber(Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Peak Day</div>
+                          <div className="text-xs font-medium">
+                            {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
+                          </div>
+                        </div>
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-secondary">
+                            {formatNumber(Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Lowest Day</div>
+                          <div className="text-xs font-medium">
+                            {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
+                          </div>
+                        </div>
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-chart-3">
+                            {formatNumber(Math.round(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0) / dashboardData.charts.weekdaySales.length))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Daily Average</div>
+                        </div>
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-chart-4">
+                            {formatNumber(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Weekly Total</div>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
@@ -1152,9 +1605,9 @@ export default function CEODashboard() {
                       </TableHeader>
                       <TableBody>
                         {dashboardData?.topStates?.map((state: any, index: number) => (
-                          <TableRow key={state.state} className="hover:bg-muted/30 transition-colors">
+                          <TableRow key={state.state || index} className="hover:bg-muted/30 transition-colors">
                             <TableCell className="font-medium">#{index + 1}</TableCell>
-                            <TableCell className="font-medium">{state.state}</TableCell>
+                            <TableCell className="font-medium">{state.state || '-'}</TableCell>
                             <TableCell className="text-right font-semibold">{formatNumber(state.units)}</TableCell>
                           </TableRow>
                         ))}
@@ -1182,9 +1635,10 @@ export default function CEODashboard() {
                   )
                 },
                 { key: 'revenue', label: 'Revenue', className: 'text-right' },
+                { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
                 { key: 'profit', label: 'Profit', className: 'text-right' },
                 { key: 'units', label: 'Units', render: (value: number) => formatNumber(value), className: 'text-right' },
-                { key: 'acos', label: 'ACoS', render: (value: number) => `${value}%`, className: 'text-right' }
+                { key: 'acos', label: 'ACoS', render: (value: number) => `${formatNumber(value)}%`, className: 'text-right' }
               ]}
               itemsPerPage={10}
             />
