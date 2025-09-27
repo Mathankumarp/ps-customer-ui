@@ -597,15 +597,11 @@ export const dashboardApi = {
       // Make actual API call to backend
       const response = await api.get('/api/order_5day_dashboard', { params: apiParams });
       
-      console.log('✅ API: Order 5 Days data received from backend');
-      console.log('📊 Response structure:', JSON.stringify(response.data, null, 2));
-      
       // Handle triple nested response structure from backend
       // response.data.data.data contains the actual data
       const responseData = response.data.data?.data || response.data.data || response.data;
       const message = response.data.data?.message || response.data.message || 'Order 5-day data fetched successfully';
       
-      console.log('📊 Processed response data:', JSON.stringify(responseData, null, 2));
       
       return {
         ...responseData,
@@ -613,11 +609,7 @@ export const dashboardApi = {
         message: message
       };
     } catch (error) {
-      console.error('❌ API: Failed to fetch Order 5 Days data from backend:', error);
-      console.log('🔄 API: Error details:', error.response?.data || error.message);
       
-      // Fallback to mock data if backend is unavailable
-      console.log('🔄 API: Falling back to mock data');
       await new Promise(resolve => setTimeout(resolve, 800));
       
       return {
@@ -1004,6 +996,67 @@ export const dashboardApi = {
         isLiveData: false,
         message: 'Using offline data - Live API unavailable'
       };
+    }
+  },
+
+  // CEO Dashboard APIs
+  getCEODashboardFilters: async (currency?: string) => {
+    try {
+      console.log('📊 API: Fetching CEO Dashboard filters');
+      
+      // Build query parameters if currency is provided
+      const queryParams = new URLSearchParams();
+      if (currency) {
+        queryParams.append('currency', currency);
+      }
+      
+      const response = await retryRequest(() => 
+        api.get(`/api/ceo_dashboard_filters?${queryParams.toString()}`)
+      );
+      
+      // Extract filterOptions from the nested response structure
+      const filterOptions = response.data.data?.filterOptions || response.data.filterOptions;
+      
+      return { 
+        ...response.data,
+        data: filterOptions, // Put filterOptions directly under data
+        isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
+    } catch (error) {
+      console.error('Error fetching CEO dashboard filters:', error);
+      throw error;
+    }
+  },
+
+  getCEODashboardData: async (filters?: any) => {
+    try {
+      console.log('📊 API: Fetching CEO Dashboard data');
+      
+      // Build query parameters if filters are provided
+      const queryParams = new URLSearchParams();
+      if (filters) {
+        Object.entries(filters).forEach(([key, value]) => {
+          if (value && value !== 'All Types' && value !== 'All Categories' && value !== 'All Sub Categories' && value !== 'All Classes' && value !== 'All Sub Classes' && value !== 'All SKUs') {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+      
+      const response = await retryRequest(() => 
+        api.get(`/api/ceo_dashboard_data?${queryParams.toString()}`)
+      );
+      
+      return { 
+        ...response.data, 
+        isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
+    } catch (error) {
+      console.error('Error fetching CEO dashboard data:', error);
+      throw error;
     }
   },
 

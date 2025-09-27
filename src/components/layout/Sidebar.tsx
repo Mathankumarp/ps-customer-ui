@@ -1,4 +1,4 @@
-import { Home, BarChart3, Package, Settings, ChevronUp, ChevronDown, Brain, Smartphone, TrendingUp, Target } from "lucide-react";
+import { Home, BarChart3, Package, Layers3, ChevronUp, ChevronDown, Brain, Smartphone, TrendingUp, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -25,6 +25,12 @@ const sidebarItems = [
     label: 'Momentum Dashboard',
     icon: BarChart3,
     route: '/dashboard'
+  },
+  {
+    id: 'ceo-dashboard',
+    label: 'CEO Dashboard',
+    icon: Layers3,
+    route: '/ceo-dashboard'
   },
   {
     id: 'ad-analytics',

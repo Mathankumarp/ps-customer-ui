@@ -92,22 +92,27 @@ export function WeeklyMetricCard({ metric, icon, variant = 'revenue' }: WeeklyMe
           {/* Week-wise data in vertical layout */}
           <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border/50">
             <div className="space-y-2">
-              <div className="text-center">
-                <div className="text-xs text-muted-foreground mb-1">Projected</div>
-                <div className="text-sm font-semibold text-foreground">
-                  {metric.projected?.value || 'N/A'}
-                </div>
-              </div>
+              {/* Only show Projected and Target for Revenue and Units Sold */}
+              {(metric.title === "Revenue" || metric.title === "Units Sold") && (
+                <>
+                  <div className="text-center">
+                    <div className="text-xs text-muted-foreground mb-1">Projected</div>
+                    <div className="text-sm font-semibold text-foreground">
+                      {metric.projected?.value || '-'}
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-xs text-muted-foreground mb-1">Target</div>
+                    <div className="text-sm font-semibold text-orange-500">
+                      {metric.target?.value || ''}
+                    </div>
+                  </div>
+                </>
+              )}
               <div className="text-center">
                 <div className="text-xs text-muted-foreground mb-1">Last Week</div>
                 <div className="text-sm font-semibold text-foreground">
                   {metric.last.value}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-xs text-muted-foreground mb-1">Target</div>
-                <div className="text-sm font-semibold text-orange-500">
-                  {metric.target?.value || 'N/A'}
                 </div>
               </div>
             </div>
@@ -117,13 +122,13 @@ export function WeeklyMetricCard({ metric, icon, variant = 'revenue' }: WeeklyMe
               <div className="text-center">
                 <div className="text-xs text-muted-foreground mb-1">2 Weeks Ago</div>
                 <div className="text-sm font-semibold text-foreground">
-                  {metric.twoWeeksAgo?.value || 'N/A'}
+                  {metric.twoWeeksAgo?.value || ''}
                 </div>
               </div>
               <div className="text-center">
                 <div className="text-xs text-muted-foreground mb-1">3 Weeks Ago</div>
                 <div className="text-sm font-semibold text-foreground">
-                  {metric.threeWeeksAgo?.value || 'N/A'}
+                  {metric.threeWeeksAgo?.value || ''}
                 </div>
               </div>
             </div>
@@ -259,7 +264,7 @@ export function WeeklyPerformanceTable({ data, title }: WeeklyPerformanceTablePr
                         product.badgeColor === 'gray' && "bg-muted text-muted-foreground"
                       )}
                     >
-                      {product.badge || 'N/A'}
+                      {product.badge || ''}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -278,7 +283,7 @@ export function WeeklyPerformanceTable({ data, title }: WeeklyPerformanceTablePr
                     <div className="grid grid-cols-5 gap-2 text-xs">
                       <div className="font-medium text-muted-foreground">Units Sold</div>
                       <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right pr-2">
-                        {product.currentUnits || unitsSold || 'N/A'}
+                        {product.currentUnits || unitsSold || ''}
                       </div>
                       <div className="text-right pr-2">{product.lastUnits || Math.floor(unitsSold * 0.85)}</div>
                       <div className="text-right pr-2">{product.twoWeeksAgoUnits || Math.floor(unitsSold * 0.70)}</div>
@@ -289,9 +294,9 @@ export function WeeklyPerformanceTable({ data, title }: WeeklyPerformanceTablePr
                     <div className="grid grid-cols-5 gap-2 text-xs">
                       <div className="font-medium text-muted-foreground">Ad Spend</div>
                       <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right pr-2">
-                        {product.currentAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold).toLocaleString()}` : 'N/A')}
+                        {product.currentAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold).toLocaleString()}` : '')}
                       </div>
-                      <div className="text-right pr-2">{product.lastAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.85).toLocaleString()}` : 'N/A')}</div>
+                      <div className="text-right pr-2">{product.lastAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.85).toLocaleString()}` : '')}</div>
                       <div className="text-right pr-2">{product.twoWeeksAgoAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.70).toLocaleString()}` : 'N/A')}</div>
                       <div className="text-right pr-2">{product.threeWeeksAgoAdSpend || (adCostPerUnit > 0 ? `${(adCostPerUnit * unitsSold * 0.60).toLocaleString()}` : 'N/A')}</div>
                     </div>
@@ -300,22 +305,22 @@ export function WeeklyPerformanceTable({ data, title }: WeeklyPerformanceTablePr
                     <div className="grid grid-cols-5 gap-2 text-xs">
                       <div className="font-medium text-muted-foreground">TACOS</div>
                       <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right pr-2">
-                        {product.currentTacos || (tacos > 0 ? `${tacos.toFixed(2)}%` : 'N/A')}
+                        {product.currentTacos || (tacos > 0 ? `${tacos.toFixed(2)}%` : '')}
                       </div>
-                      <div className="text-right pr-2">{product.lastTacos || (tacos > 0 ? `${(tacos * 1.15).toFixed(2)}%` : 'N/A')}</div>
-                      <div className="text-right pr-2">{product.twoWeeksAgoTacos || (tacos > 0 ? `${(tacos * 1.30).toFixed(2)}%` : 'N/A')}</div>
-                      <div className="text-right pr-2">{product.threeWeeksAgoTacos || (tacos > 0 ? `${(tacos * 1.45).toFixed(2)}%` : 'N/A')}</div>
+                      <div className="text-right pr-2">{product.lastTacos || (tacos > 0 ? `${(tacos * 1.15).toFixed(2)}%` : '')}</div>
+                      <div className="text-right pr-2">{product.twoWeeksAgoTacos || (tacos > 0 ? `${(tacos * 1.30).toFixed(2)}%` : '')}</div>
+                      <div className="text-right pr-2">{product.threeWeeksAgoTacos || (tacos > 0 ? `${(tacos * 1.45).toFixed(2)}%` : '')}</div>
                     </div>
                     
                     {/* ROAS */}
                     <div className="grid grid-cols-5 gap-2 text-xs">
                       <div className="font-medium text-muted-foreground">ROAS</div>
                       <div className="font-semibold text-foreground bg-profit-blue/5 px-2 py-1 rounded text-right pr-2">
-                        {product.currentRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${safeRoas(revenue, adCostPerUnit, unitsSold).toFixed(2)}x` : 'N/A')}
+                        {product.currentRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${safeRoas(revenue, adCostPerUnit, unitsSold).toFixed(2)}x` : '')}
                       </div>
-                      <div className="text-right pr-2">{product.lastRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${(safeRoas(revenue, adCostPerUnit, unitsSold) * 0.85).toFixed(2)}x` : 'N/A')}</div>
-                      <div className="text-right pr-2">{product.twoWeeksAgoRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${(safeRoas(revenue, adCostPerUnit, unitsSold) * 0.70).toFixed(2)}x` : 'N/A')}</div>
-                      <div className="text-right pr-2">{product.threeWeeksAgoRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${(safeRoas(revenue, adCostPerUnit, unitsSold) * 0.60).toFixed(2)}x` : 'N/A')}</div>
+                      <div className="text-right pr-2">{product.lastRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${(safeRoas(revenue, adCostPerUnit, unitsSold) * 0.85).toFixed(2)}x` : '')}</div>
+                      <div className="text-right pr-2">{product.twoWeeksAgoRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${(safeRoas(revenue, adCostPerUnit, unitsSold) * 0.70).toFixed(2)}x` : '')}</div>
+                      <div className="text-right pr-2">{product.threeWeeksAgoRoas || (revenue > 0 && adCostPerUnit > 0 && unitsSold > 0 ? `${(safeRoas(revenue, adCostPerUnit, unitsSold) * 0.60).toFixed(2)}x` : '')}</div>
                     </div>
                   </div>
                 </CardContent>
