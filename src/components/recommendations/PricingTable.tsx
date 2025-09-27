@@ -234,7 +234,7 @@ export function PricingTable({
 
                         {/* ASIN with Copy */}
                         <div className="flex items-center gap-2 group">
-                          <div className="text-xs text-muted-foreground">{recommendation.asin || 'N/A'}</div>
+                          <div className="text-xs text-muted-foreground">{recommendation.asin || ''}</div>
                           {recommendation.asin && (
                             <>
                               <button

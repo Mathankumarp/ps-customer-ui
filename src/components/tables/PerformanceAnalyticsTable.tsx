@@ -63,9 +63,9 @@ export function PerformanceAnalyticsTable({
   const renderCLPWithTrend = (current: number, last: number, projected: number, isCurrency: boolean = false) => {
     const trend = calculateTrend(current, last);
     const isPositive = trend > 0;
-    const formattedCurrent = isCurrency ? formatCurrency(current) : formatNumber(current);
-    const formattedLast = isCurrency ? formatCurrency(last) : formatNumber(last);
-    const formattedProjected = isCurrency ? formatCurrency(projected) : formatNumber(projected);
+    const formattedCurrent = isCurrency ? current : formatNumber(current);
+    const formattedLast = isCurrency ? last : formatNumber(last);
+    const formattedProjected = isCurrency ? projected : formatNumber(projected);
     
     return (
       <div className="flex flex-col items-center gap-1">
@@ -144,12 +144,34 @@ export function PerformanceAnalyticsTable({
                   )}
                 </th>
                 <th className="text-center py-3 px-2 text-sm font-semibold text-muted-foreground">
-                  Units Sold
+                  {sortConfig && onSort ? (
+                    <SortableHeader
+                      sortKey="unitsSold"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
+                      Units Sold
+                    </SortableHeader>
+                  ) : (
+                    "Units Sold"
+                  )}
                 </th>
                 <th className="text-center py-3 px-2 text-sm font-semibold text-muted-foreground">
-                  Revenue
+                  {sortConfig && onSort ? (
+                    <SortableHeader
+                      sortKey="revenue"
+                      currentSortKey={sortConfig.key}
+                      sortDirection={sortConfig.direction}
+                      onSort={onSort}
+                    >
+                      Revenue
+                    </SortableHeader>
+                  ) : (
+                    "Revenue"
+                  )}
                 </th>
-                <th className="text-center py-3 px-2 text-sm font-semibold text-muted-foreground">
+                <th className="text-right py-3 px-2 text-sm font-semibold text-muted-foreground">
                   {sortConfig && onSort ? (
                     <SortableHeader
                       sortKey="avgUnitPrice"
@@ -199,9 +221,9 @@ export function PerformanceAnalyticsTable({
                   </td>
                   
                   {/* Avg Unit Price */}
-                  <td className="py-4 px-2 text-center">
+                  <td className="py-4 px-2 text-right">
                     <span className="font-medium text-foreground">
-                      {formatCurrency(row.avgUnitPrice)}
+                      {formatNumber(row.avgUnitPrice)}
                     </span>
                   </td>
                   
