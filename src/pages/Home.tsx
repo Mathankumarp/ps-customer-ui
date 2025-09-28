@@ -153,7 +153,7 @@ export function Home() {
                 >
                   <CardContent className="p-4">
                     <div className="flex items-start gap-4 mb-4">
-                      <div className={cn("p-3 rounded-xl bg-gradient-to-r text-white group-hover:scale-110 transition-transform duration-300 flex items-center justify-center", action.color)}>
+                      <div className={cn("p-3 rounded-xl bg-gradient-to-r text-white group-hover:scale-110 transition-transform duration-300 flex items-center justify-center", action.color || action.gradient)}>
                         <div className="h-6 w-6">
                           {action.icon}
                         </div>

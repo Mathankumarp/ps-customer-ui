@@ -23,35 +23,42 @@ export function SortableHeader({
 
   const getSortIcon = () => {
     if (!isActive) {
-      return <ChevronsUpDown className="h-3 w-3 text-muted-foreground/50" />;
+      return <ChevronsUpDown className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />;
     }
 
     if (sortDirection === 'asc') {
-      return <ChevronUp className="h-3 w-3 text-primary" />;
+      return <ChevronUp className="h-3 w-3 text-primary flex-shrink-0" />;
     } else if (sortDirection === 'desc') {
-      return <ChevronDown className="h-3 w-3 text-primary" />;
+      return <ChevronDown className="h-3 w-3 text-primary flex-shrink-0" />;
     }
 
-    return <ChevronsUpDown className="h-3 w-3 text-muted-foreground/50" />;
+    return <ChevronsUpDown className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />;
   };
 
+  // Determine if this is a right-aligned column
+  const isRightAligned = className?.includes('text-right');
+  
   return (
     <th
       className={cn(
-        "px-4 py-3 text-left text-sm font-medium text-muted-foreground cursor-pointer hover:bg-muted/50 transition-colors select-none group",
+        "h-12 px-4 align-middle font-medium text-muted-foreground cursor-pointer hover:bg-muted/50 transition-colors select-none group [&:has([role=checkbox])]:pr-0",
+        isRightAligned ? "text-right" : "text-left",
         isActive && "bg-muted/30",
         className
       )}
       onClick={() => onSort(sortKey)}
     >
-      <div className="flex items-center gap-2 justify-between">
+      <div className={cn(
+        "flex items-center gap-2",
+        isRightAligned ? "justify-end" : "justify-between"
+      )}>
         <span className={cn(
           "transition-colors",
           isActive && "text-foreground font-semibold"
         )}>
           {children}
         </span>
-        <div className="opacity-60 group-hover:opacity-100 transition-opacity">
+        <div className="opacity-60 group-hover:opacity-100 transition-opacity w-3 flex justify-center">
           {getSortIcon()}
         </div>
       </div>
