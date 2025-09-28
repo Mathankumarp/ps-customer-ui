@@ -8,7 +8,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ComposedChart, LabelList } from 'recharts';
-import { TrendingUp, TrendingDown, DollarSign, Package, Target, Zap, Search, X, Check, ChevronsUpDown, RefreshCw, Download, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, CalendarIcon } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, Target, Zap, Search, X, Check, ChevronsUpDown, RefreshCw, Download, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, CalendarIcon, ChevronUp } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { SortableHeader } from '@/components/ui/sortable-header';
@@ -50,7 +50,7 @@ interface SortableTableProps {
 
 function SortableTable({ title, description, data, columns, itemsPerPage = 10 }: SortableTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
-  const { sortedData, sortConfig, handleSort } = useSorting(data);
+  const { sortedData, sortConfig, handleSort } = useSorting(data, '', null);
 
   // Calculate pagination
   const totalItems = sortedData.length;
@@ -61,6 +61,18 @@ function SortableTable({ title, description, data, columns, itemsPerPage = 10 }:
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    
+    // Auto-scroll to table when pagination changes (only for user interaction)
+    setTimeout(() => {
+      const tableElement = document.querySelector(`[data-table-title="${title}"]`);
+      if (tableElement) {
+        tableElement.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start',
+          inline: 'nearest'
+        });
+      }
+    }, 100);
   };
 
   // Reset to first page when data changes
@@ -69,14 +81,14 @@ function SortableTable({ title, description, data, columns, itemsPerPage = 10 }:
   }, [data]);
 
   return (
-    <Card className="col-span-full">
+    <Card className="col-span-full" data-table-title={title}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto rounded-lg border border-border">
-          <Table>
+          <Table className="table-fixed w-full">
             <TableHeader>
               <TableRow className="bg-muted/50">
                 {columns.map((column) => (
@@ -86,7 +98,7 @@ function SortableTable({ title, description, data, columns, itemsPerPage = 10 }:
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className={column.className}
+                    className={`${column.className} break-words`}
                   >
                     {column.label}
                   </SortableHeader>
@@ -97,7 +109,7 @@ function SortableTable({ title, description, data, columns, itemsPerPage = 10 }:
               {paginatedData.map((item, index) => (
                 <TableRow key={startIndex + index} className="hover:bg-muted/30 transition-colors">
                   {columns.map((column) => (
-                    <TableCell key={column.key} className={column.className}>
+                    <TableCell key={column.key} className={`${column.className} break-words overflow-hidden`}>
                       {column.render ? column.render(item[column.key], item) : item[column.key]}
                     </TableCell>
                   ))}
@@ -302,6 +314,8 @@ export default function CEODashboard() {
 
   // Load data on component mount
   useEffect(() => {
+    // Ensure page starts at top
+    window.scrollTo(0, 0);
     loadDashboardCurrencies();
   }, []);
 
@@ -769,72 +783,72 @@ export default function CEODashboard() {
 
   // Column definitions for different tables
   const skuColumns = [
-    { key: 'sku', label: 'SKU', className: 'font-medium' },
+    { key: 'sku', label: 'SKU', className: 'font-medium w-32' },
     // { key: 'asin', label: 'ASIN', className: 'font-medium' },
-    { key: 'revenue', label: 'Revenue', className: 'text-right' },
-    { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
-    { key: 'profit', label: 'Profit', className: 'text-right' },
-    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
-    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
-    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
+    { key: 'revenue', label: 'Revenue', className: 'text-right w-24' },
+    { key: 'adCost', label: 'Ad Cost', className: 'text-right w-24' },
+    { key: 'profit', label: 'Profit', className: 'text-right w-24' },
+    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right w-20' },
+    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right w-28' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right w-16' },
+    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right w-16' },
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right w-16' }
   ];
 
   const categoryColumns = [
-    { key: 'category', label: 'Category', className: 'font-medium' },
-    { key: 'revenue', label: 'Revenue', className: 'text-right' },
-    { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
-    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right' },
-    { key: 'cogs', label: 'COGS', className: 'text-right' },
-    { key: 'profit', label: 'Profit', className: 'text-right' },
-    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
-    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
-    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
+    { key: 'category', label: 'Category', className: 'font-medium w-40' },
+    { key: 'revenue', label: 'Revenue', className: 'text-right w-24' },
+    { key: 'adCost', label: 'Ad Cost', className: 'text-right w-24' },
+    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right w-20' },
+    { key: 'cogs', label: 'COGS', className: 'text-right w-20' },
+    { key: 'profit', label: 'Profit', className: 'text-right w-24' },
+    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right w-20' },
+    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right w-28' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right w-16' },
+    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right w-16' },
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right w-16' }
   ];
 
   const subCategoryColumns = [
-    { key: 'subCategory', label: 'Sub Category', className: 'font-medium' },
-    { key: 'revenue', label: 'Revenue', className: 'text-right' },
-    { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
-    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right' },
-    { key: 'cogs', label: 'COGS', className: 'text-right' },
-    { key: 'profit', label: 'Profit', className: 'text-right' },
-    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
-    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
-    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
+    { key: 'subCategory', label: 'Sub Category', className: 'font-medium w-40' },
+    { key: 'revenue', label: 'Revenue', className: 'text-right w-24' },
+    { key: 'adCost', label: 'Ad Cost', className: 'text-right w-24' },
+    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right w-20' },
+    { key: 'cogs', label: 'COGS', className: 'text-right w-20' },
+    { key: 'profit', label: 'Profit', className: 'text-right w-24' },
+    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right w-20' },
+    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right w-28' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right w-16' },
+    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right w-16' },
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right w-16' }
   ];
 
   const classColumns = [
-    { key: 'class', label: 'Class', className: 'font-medium' },
-    { key: 'revenue', label: 'Revenue', className: 'text-right' },
-    { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
-    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right' },
-    { key: 'cogs', label: 'COGS', className: 'text-right' },
-    { key: 'profit', label: 'Profit', className: 'text-right' },
-    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
-    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
-    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
+    { key: 'class', label: 'Class', className: 'font-medium w-40' },
+    { key: 'revenue', label: 'Revenue', className: 'text-right w-24' },
+    { key: 'adCost', label: 'Ad Cost', className: 'text-right w-24' },
+    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right w-20' },
+    { key: 'cogs', label: 'COGS', className: 'text-right w-20' },
+    { key: 'profit', label: 'Profit', className: 'text-right w-24' },
+    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right w-20' },
+    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right w-28' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right w-16' },
+    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right w-16' },
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right w-16' }
   ];
 
   const subclassColumns = [
-    { key: 'subclass', label: 'Subclass', className: 'font-medium' },
-    { key: 'revenue', label: 'Revenue', className: 'text-right' },
-    { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
-    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right' },
-    { key: 'cogs', label: 'COGS', className: 'text-right' },
-    { key: 'profit', label: 'Profit', className: 'text-right' },
-    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right' },
-    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right' },
-    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right' },
-    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right' },
-    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right' }
+    { key: 'subclass', label: 'Subclass', className: 'font-medium w-40' },
+    { key: 'revenue', label: 'Revenue', className: 'text-right w-24' },
+    { key: 'adCost', label: 'Ad Cost', className: 'text-right w-24' },
+    { key: 'amazonFee', label: 'Amazon Fee', className: 'text-right w-20' },
+    { key: 'cogs', label: 'COGS', className: 'text-right w-20' },
+    { key: 'profit', label: 'Profit', className: 'text-right w-24' },
+    { key: 'unitsSold', label: 'Units Sold', render: (value: number) => formatNumber(value), className: 'text-right w-20' },
+    { key: 'avgSellingPrice', label: 'Avg Selling Price', className: 'text-right w-28' },
+    { key: 'acos', label: 'ACoS', render: (value: number) => `${value}`, className: 'text-right w-16' },
+    { key: 'roas', label: 'RoAS', render: (value: number) => `${formatDecimal(value)}x`, className: 'text-right w-16' },
+    { key: 'tacos', label: 'TACoS', render: (value: number) => `${value}`, className: 'text-right w-16' }
   ];
 
   return (
@@ -946,6 +960,15 @@ export default function CEODashboard() {
                 >
                   <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
                   {isRefreshing ? "Refreshing..." : "Refresh"}
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="h-10 bg-card/80 backdrop-blur-sm border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/20 transition-all duration-200"
+                >
+                  <ChevronUp className="h-4 w-4 mr-2" />
+                  Top
                 </Button>
                 {/* <Button 
                   variant="outline" 
@@ -1323,9 +1346,25 @@ export default function CEODashboard() {
                 ];
                 const iconColors = ['text-primary', 'text-profit-green', 'text-profit-blue', 'text-secondary', 'text-profit-purple', 'text-profit-orange', 'text-profit-green', 'text-profit-orange'];
                 
+                // Get icon based on metric title
+                const getMetricIcon = (title: string) => {
+                  const lowerTitle = title.toLowerCase();
+                  if (lowerTitle.includes('revenue')) return <DollarSign className="h-5 w-5" />;
+                  if (lowerTitle.includes('expense')) return <TrendingDown className="h-5 w-5" />;
+                  if (lowerTitle.includes('ad spend')) return <Target className="h-5 w-5" />;
+                  if (lowerTitle.includes('profit')) return <TrendingUp className="h-5 w-5" />;
+                  if (lowerTitle.includes('units sold')) return <Package className="h-5 w-5" />;
+                  if (lowerTitle.includes('acos')) return <BarChart3 className="h-5 w-5" />;
+                  if (lowerTitle.includes('roas')) return <Zap className="h-5 w-5" />;
+                  if (lowerTitle.includes('tacos')) return <ArrowUpDown className="h-5 w-5" />;
+                  return <BarChart3 className="h-5 w-5" />; // Default icon
+                };
+                
+                const metricIcon = getMetricIcon(metric.title);
+                
                 return (
                   <Card 
-                    key={metric.title} 
+                    key={`${metric.title}-${index}`} 
                     className="group relative overflow-hidden bg-gradient-to-br from-card via-card to-card/60 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-1"
                   >
                     <div className={cn("absolute inset-0 bg-gradient-to-br opacity-50 group-hover:opacity-70 transition-opacity duration-300", gradients[index % gradients.length])} />
@@ -1334,7 +1373,7 @@ export default function CEODashboard() {
                     <CardContent className="p-3 sm:p-4 relative z-10">
                       <div className="flex items-start justify-between mb-3">
                         <div className={cn("p-2 rounded-lg bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-sm border border-border/50 group-hover:scale-110 transition-transform duration-300", iconColors[index % iconColors.length])}>
-                          {metric.icon}
+                          {metricIcon}
                         </div>
                         {metric.change && (
                           <div className={cn(
@@ -1627,18 +1666,18 @@ export default function CEODashboard() {
                 { 
                   key: 'segment', 
                   label: 'Segment', 
-                  className: 'font-medium',
+                  className: 'font-medium w-24',
                   render: (value: string) => (
                     <Badge variant={value === 'Hero' ? 'default' : value === 'Potential' ? 'secondary' : 'outline'}>
                       {value}
                             </Badge>
                   )
                 },
-                { key: 'revenue', label: 'Revenue', className: 'text-right' },
-                { key: 'adCost', label: 'Ad Cost', className: 'text-right' },
-                { key: 'profit', label: 'Profit', className: 'text-right' },
-                { key: 'units', label: 'Units', render: (value: number) => formatNumber(value), className: 'text-right' },
-                { key: 'acos', label: 'ACoS', render: (value: number) => `${formatNumber(value)}%`, className: 'text-right' }
+                { key: 'revenue', label: 'Revenue', className: 'text-right w-24' },
+                { key: 'adCost', label: 'Ad Cost', className: 'text-right w-24' },
+                { key: 'profit', label: 'Profit', className: 'text-right w-24' },
+                { key: 'units', label: 'Units', render: (value: number) => formatNumber(value), className: 'text-right w-20' },
+                { key: 'acos', label: 'ACoS', render: (value: number) => `${formatNumber(value)}%`, className: 'text-right w-16' }
               ]}
               itemsPerPage={10}
             />

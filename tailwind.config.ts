@@ -87,6 +87,10 @@ export default {
 					DEFAULT: 'hsl(var(--profit-purple))',
 					foreground: 'hsl(var(--profit-purple-foreground))'
 				},
+				'profit-orange': {
+					DEFAULT: 'hsl(var(--profit-orange))',
+					foreground: 'hsl(var(--profit-orange-foreground))'
+				},
 				'profit-gold': {
 					DEFAULT: 'hsl(var(--profit-gold))',
 					foreground: 'hsl(var(--profit-gold-foreground))'
