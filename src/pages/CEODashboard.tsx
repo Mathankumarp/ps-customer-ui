@@ -7,10 +7,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ComposedChart, LabelList } from 'recharts';
-import { TrendingUp, TrendingDown, DollarSign, Package, Target, Zap, Search, X, Check, ChevronsUpDown, RefreshCw, Download, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, CalendarIcon, ChevronUp } from 'lucide-react';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { TrendingUp, TrendingDown, DollarSign, Package, Target, Zap, Search, X, Check, ChevronsUpDown, RefreshCw, BarChart3, ArrowUpDown, CalendarIcon,Download } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { FloatingActionButton } from '@/components/ui/FloatingActionButton';
 import { SortableHeader } from '@/components/ui/sortable-header';
 import { useSorting } from '@/hooks/useSorting';
 import { useToast } from "@/hooks/use-toast";
@@ -141,7 +142,7 @@ export default function CEODashboard() {
     purple: "bg-profit-purple/20 text-profit-purple border-profit-purple/30",
   };
 
-  const [selectedTimeframe, setSelectedTimeframe] = useState('last30days');
+  const [selectedTimeframe, setSelectedTimeframe] = useState('thismonth');
   const [productSegment, setProductSegment] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -177,6 +178,24 @@ export default function CEODashboard() {
     from: new Date(2024, 0, 1), // Jan 1, 2024
     to: new Date(), // Today
   });
+  const [customDate, setCustomDate] = useState<Date | undefined>(undefined);
+  const [dateRangeStart, setDateRangeStart] = useState<Date | undefined>(undefined);
+  const [dateRangeEnd, setDateRangeEnd] = useState<Date | undefined>(undefined);
+  const [tempDateRangeStart, setTempDateRangeStart] = useState<Date | undefined>(undefined);
+  const [tempDateRangeEnd, setTempDateRangeEnd] = useState<Date | undefined>(undefined);
+  const [dateRangeApplied, setDateRangeApplied] = useState(false);
+  
+  // Financial trends view state
+  const [trendsView, setTrendsView] = useState<'daily' | 'weekly'>('daily');
+  
+  // Units sold trends view state
+  const [unitsSoldView, setUnitsSoldView] = useState<'daily' | 'weekly'>('daily');
+  
+  // Chart resize trigger for smooth sidebar transitions
+  const [chartKey, setChartKey] = useState(0);
+  
+  // Date range apply trigger to force API calls on reapply
+  const [dateRangeApplyTrigger, setDateRangeApplyTrigger] = useState(0);
   
   // Popover states for smart filters
   const [productTypeOpen, setProductTypeOpen] = useState(false);
@@ -186,6 +205,7 @@ export default function CEODashboard() {
   const [subClassOpen, setSubClassOpen] = useState(false);
   const [skuOpen, setSkuOpen] = useState(false);
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
+  const [customDateOpen, setCustomDateOpen] = useState(false);
   
   // Filter options - only use API data, no mock fallback
   const currentFilterOptions = filterOptions || {
@@ -195,7 +215,7 @@ export default function CEODashboard() {
     classes: ['All Classes'],
     subClasses: ['All Sub Classes'],
     skus: ['All SKUs'],
-    timeframes: ['Last 7 Days', 'Last 30 Days', 'Last 4 Months', 'Quarter-to-Date', 'Year-to-Date']
+    timeframes: ['Last 7 Days', 'Last 30 Days', 'Quarter-to-Date', 'Custom']
   };
   
   const { toast } = useToast();
@@ -203,25 +223,20 @@ export default function CEODashboard() {
   // Load dashboard currencies
   const loadDashboardCurrencies = async () => {
     try {
-      console.log('🔄 Loading dashboard currencies...');
       const response = await dashboardApi.getDashboardCurrency();
-      console.log('📊 Currency API response:', response);
       
       if (response.currencies && response.currencies.length > 0) {
         setAvailableCurrencies(response.currencies);
         if (response.defaultCurrency) {
-          console.log('📊 Setting default currency:', response.defaultCurrency);
           setCurrency(response.defaultCurrency);
           setCurrencySelected(true);
         }
       } else {
-        console.log('📊 No currencies available');
         setAvailableCurrencies([]);
         setCurrency("");
         setCurrencySelected(false);
       }
     } catch (error) {
-      console.error('❌ Failed to load dashboard currencies:', error);
       setAvailableCurrencies([]);
       setCurrency("");
       setCurrencySelected(false);
@@ -247,8 +262,7 @@ export default function CEODashboard() {
           ...response.data,
           isLiveData: true
         });
-        console.log('✅ CEO Dashboard data loaded from API');
-        console.log('📊 Performance tables data:', {
+        console.log('Performance tables data:', {
           skuData: response.data.performanceTables?.skuData?.length || 0,
           categoryData: response.data.performanceTables?.categoryData?.length || 0,
           subCategoryData: response.data.performanceTables?.subCategoryData?.length || 0,
@@ -259,7 +273,6 @@ export default function CEODashboard() {
         throw new Error(response.message || 'Failed to fetch dashboard data');
       }
     } catch (error) {
-      console.error('❌ Error fetching dashboard data:', error);
       setApiError(true);
       
       // Show error toast and set dashboard data to null
@@ -277,11 +290,9 @@ export default function CEODashboard() {
   };
 
   const fetchFilterOptions = async () => {
-   console.log('🔄 Fetching filter options for currency:', currency);
    setIsLoadingFilters(true);
    try {
      const response = await dashboardApi.getCEODashboardFilters(currency?.toLowerCase());
-     console.log('📊 Filter options API response:', response);
      
      if (response.success && response.data) {
        const mappedFilterOptions = {
@@ -291,15 +302,13 @@ export default function CEODashboard() {
          classes: ['All Classes', ...(response.data.class || [])],
          subClasses: ['All Sub Classes', ...(response.data.subClass || [])],
          skus: ['All SKUs', ...(response.data.sku || [])],
-         timeframes: response.data.timeframe || ['Last 7 Days', 'Last 30 Days', 'Last 4 Months', 'Quarter-to-Date', 'Year-to-Date']
+         timeframes: [...(response.data.timeframe || ['Last 7 Days', 'Last 30 Days', 'Last 4 Months', 'Quarter-to-Date', 'Year-to-Date']), 'Custom']
        };
        setFilterOptions(mappedFilterOptions);
-       console.log('✅ CEO Dashboard filters loaded from API');
      } else {
        throw new Error(response.message || 'Failed to fetch filter options');
      }
    } catch (error) {
-     console.error('❌ Error fetching filter options:', error);
      toast({
        title: "Filter Options Unavailable",
        description: "Unable to load filter options. Please try again later.",
@@ -324,8 +333,6 @@ export default function CEODashboard() {
     if (currencySelected && currency) {
       // Check if this is the first time we're setting a currency or if currency changed
       if (lastCurrencyRef.current === '' || currency !== lastCurrencyRef.current) {
-        console.log('🔄 Currency set/changed, fetching filter options');
-        console.log('📊 Previous currency:', lastCurrencyRef.current, 'New currency:', currency);
         lastCurrencyRef.current = currency;
         fetchFilterOptions();
       } else {
@@ -353,34 +360,46 @@ export default function CEODashboard() {
         subClass,
         sku,
         timeframe: selectedTimeframe,
-        currency: currency
+        currency: currency,
+        ...(selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd && {
+          startDate: format(dateRangeStart, 'yyyy-MM-dd'),
+          endDate: format(dateRangeEnd, 'yyyy-MM-dd')
+        })
       };
-      
-      // Create a string representation of filters to compare (including currency)
+
+      if (selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd) {
+      }
+
       const filtersString = JSON.stringify(currentFilters);
+
+      const shouldMakeApiCall = isInitialLoad.current || filtersString !== lastFiltersRef.current;
+      const isCustomWithoutAppliedDateRange = selectedTimeframe === 'custom' && !dateRangeApplied;
       
-      // Only make API call if filters actually changed or it's the initial load
-      if (isInitialLoad.current || filtersString !== lastFiltersRef.current) {
-        console.log('🔄 Making API call - filters or currency changed or initial load');
-        console.log('📊 Current filters:', currentFilters);
-        console.log('📊 Previous filters string:', lastFiltersRef.current);
-        console.log('📊 New filters string:', filtersString);
+      if (shouldMakeApiCall && !isCustomWithoutAppliedDateRange) {
         lastFiltersRef.current = filtersString;
         isInitialLoad.current = false;
         fetchDashboardData(currentFilters);
       } else {
-        console.log('⏭️ Skipping API call - filters and currency unchanged');
-        console.log('📊 Filters string unchanged:', filtersString);
+        console.log('Skipping API call - filters and currency unchanged' + (isCustomWithoutAppliedDateRange ? ' (Custom selected without applied date range)' : ''));
       }
     } else {
-      console.log('⏭️ Conditions not met for dashboard data API call:', {
+      console.log('Conditions not met for dashboard data API call:', {
         isLoadingFilters,
         currencySelected,
         currency,
         hasFilterOptions: !!filterOptions
       });
     }
-  }, [productType, category, subCategory, classFilter, subClass, sku, selectedTimeframe, isLoadingFilters, currencySelected, currency, filterOptions]);
+  }, [productType, category, subCategory, classFilter, subClass, sku, selectedTimeframe, customDate, dateRangeApplied, dateRangeApplyTrigger, isLoadingFilters, currencySelected, currency, filterOptions]);
+
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setChartKey(prev => prev + 1);
+    }, 600); 
+    
+    return () => clearTimeout(timer);
+  }, [sidebarCollapsed]);
 
   // Handle currency change
   const handleCurrencyChange = (newCurrency: string) => {
@@ -519,8 +538,17 @@ export default function CEODashboard() {
         subClass,
         sku,
         timeframe: selectedTimeframe,
-        currency: currency // Include currency in filters
+        currency: currency,
+        ...(selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd && {
+          startDate: format(dateRangeStart, 'yyyy-MM-dd'),
+          endDate: format(dateRangeEnd, 'yyyy-MM-dd')
+        })
       };
+      
+      // Debug log for custom date range in refresh
+      if (selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd) {
+        console.log('Refresh: Custom timeframe selected with date range:', format(dateRangeStart, 'yyyy-MM-dd'), 'to', format(dateRangeEnd, 'yyyy-MM-dd'));
+      }
       
       // Reset refs to force API calls
       isInitialLoad.current = true;
@@ -558,11 +586,19 @@ export default function CEODashboard() {
     setSubClass("All Sub Classes");
     setSku("All SKUs");
     setSearchTerm("");
-    setSelectedTimeframe("last30days");
+    setSelectedTimeframe("thismonth");
     setCustomDateRange({
       from: new Date(2024, 0, 1),
       to: new Date(),
     });
+    setCustomDate(undefined);
+    setCustomDateOpen(false);
+    setDateRangeStart(undefined);
+    setDateRangeEnd(undefined);
+    setTempDateRangeStart(undefined);
+    setTempDateRangeEnd(undefined);
+    setDateRangeApplied(false);
+    setDateRangeOpen(false);
   };
 
 
@@ -580,54 +616,11 @@ export default function CEODashboard() {
       // Prepare comprehensive data for CSV export
       const exportData = [];
       
-      // Add metrics data
-      if (dashboardData.metrics) {
-        dashboardData.metrics.forEach((metric: any) => {
-          exportData.push({
-            Data_Type: 'Metrics',
-            Title: metric.title,
-            Current_Value: metric.current,
-            Previous_Value: metric.last,
-            Change_Percentage: metric.change,
-            Change_Direction: metric.changeType.arrow,
-            Change_Color: metric.changeType.arrowColor
-          });
-        });
-      }
-
-      // Add segment performance data
-      if (dashboardData.segmentPerformance) {
-        dashboardData.segmentPerformance.forEach((segment: any) => {
-          exportData.push({
-            Data_Type: 'Segment Performance',
-            Segment: segment.segment,
-            Revenue: segment.revenue,
-            Ad_Cost: segment.adCost,
-            Profit: segment.profit,
-            Units_Sold: segment.units,
-            ACoS: segment.acos,
-            RoAS: segment.roas,
-            TACoS: segment.tacos
-          });
-        });
-      }
-
-      // Add top states data
-      if (dashboardData.topStates) {
-        dashboardData.topStates.forEach((state: any) => {
-          exportData.push({
-            Data_Type: 'Top States',
-            State: state.state,
-            Units_Sold: state.units
-          });
-        });
-      }
 
       // Add SKU performance data
       if (dashboardData.performanceTables?.skuData) {
         dashboardData.performanceTables.skuData.forEach((sku: any) => {
           exportData.push({
-            Data_Type: 'SKU Performance',
             SKU: sku.sku,
             Revenue: sku.revenue,
             Ad_Cost: sku.adCost,
@@ -641,125 +634,7 @@ export default function CEODashboard() {
         });
       }
 
-      // Add category performance data
-      if (dashboardData.performanceTables?.categoryData) {
-        dashboardData.performanceTables.categoryData.forEach((category: any) => {
-          exportData.push({
-            Data_Type: 'Category Performance',
-            Category: category.category,
-            Revenue: category.revenue,
-            Ad_Cost: category.adCost,
-            Amazon_Fee: category.amazonFee,
-            COGS: category.cogs,
-            Profit: category.profit,
-            Units_Sold: category.unitsSold,
-            Avg_Selling_Price: category.avgSellingPrice,
-            ACoS: category.acos,
-            RoAS: category.roas,
-            TACoS: category.tacos
-          });
-        });
-      }
 
-      // Add sub-category performance data
-      if (dashboardData.performanceTables?.subCategoryData) {
-        dashboardData.performanceTables.subCategoryData.forEach((subCategory: any) => {
-          exportData.push({
-            Data_Type: 'Sub-Category Performance',
-            Sub_Category: subCategory.subCategory,
-            Revenue: subCategory.revenue,
-            Ad_Cost: subCategory.adCost,
-            Amazon_Fee: subCategory.amazonFee,
-            COGS: subCategory.cogs,
-            Profit: subCategory.profit,
-            Units_Sold: subCategory.unitsSold,
-            Avg_Selling_Price: subCategory.avgSellingPrice,
-            ACoS: subCategory.acos,
-            RoAS: subCategory.roas,
-            TACoS: subCategory.tacos
-          });
-        });
-      }
-
-      // Add class performance data
-      if (dashboardData.performanceTables?.classData) {
-        dashboardData.performanceTables.classData.forEach((classItem: any) => {
-          exportData.push({
-            Data_Type: 'Class Performance',
-            Class: classItem.class,
-            Revenue: classItem.revenue,
-            Ad_Cost: classItem.adCost,
-            Amazon_Fee: classItem.amazonFee,
-            COGS: classItem.cogs,
-            Profit: classItem.profit,
-            Units_Sold: classItem.unitsSold,
-            Avg_Selling_Price: classItem.avgSellingPrice,
-            ACoS: classItem.acos,
-            RoAS: classItem.roas,
-            TACoS: classItem.tacos
-          });
-        });
-      }
-
-      // Add subclass performance data
-      if (dashboardData.performanceTables?.subclassData) {
-        dashboardData.performanceTables.subclassData.forEach((subclass: any) => {
-          exportData.push({
-            Data_Type: 'Subclass Performance',
-            Subclass: subclass.subclass,
-            Revenue: subclass.revenue,
-            Ad_Cost: subclass.adCost,
-            Amazon_Fee: subclass.amazonFee,
-            COGS: subclass.cogs,
-            Profit: subclass.profit,
-            Units_Sold: subclass.unitsSold,
-            Avg_Selling_Price: subclass.avgSellingPrice,
-            ACoS: subclass.acos,
-            RoAS: subclass.roas,
-            TACoS: subclass.tacos
-          });
-        });
-      }
-
-      // Add monthly trends data
-      if (dashboardData.charts?.monthlyTrends) {
-        dashboardData.charts.monthlyTrends.forEach((trend: any) => {
-          exportData.push({
-            Data_Type: 'Monthly Trends',
-            Month: trend.month,
-            Revenue: trend.revenue,
-            Profit: trend.profit,
-            Ad_Cost: trend.adCost,
-            TACoS: trend.tacos,
-            RoAS: trend.roas
-          });
-        });
-      }
-
-      // Add units sold trends data
-      if (dashboardData.charts?.unitsSoldTrends) {
-        dashboardData.charts.unitsSoldTrends.forEach((trend: any) => {
-          exportData.push({
-            Data_Type: 'Units Sold Trends',
-            Month: trend.month,
-            Ad_Driven: trend.adDriven,
-            Deal_Driven: trend.dealDriven,
-            Organic: trend.organic,
-            Total_Units: (trend.adDriven || 0) + (trend.dealDriven || 0) + (trend.organic || 0)
-          });
-        });
-      }
-
-      // Add weekday sales data
-      if (dashboardData.charts?.weekdaySales) {
-        dashboardData.charts.weekdaySales.forEach((day: any) => {
-          exportData.push({
-            Data_Type: 'Weekday Sales',
-            Day: day.day,
-            Units_Sold: day.units
-          });
-        });
-      }
 
       if (exportData.length === 0) {
         toast({
@@ -770,12 +645,16 @@ export default function CEODashboard() {
         return;
       }
 
-      await exportToCSV(exportData, `CEO-Dashboard-Complete-${new Date().toISOString().split('T')[0]}.csv`);
+      await exportToCSV(exportData, `ceo-dashboard${new Date().toISOString().split('T')[0]}.csv`);
+      
+      toast({
+        title: "Export Successful",
+        description: `CSV data exported successfully (${exportData.length} records)`,
+      });
     } catch (error) {
-      console.error('Export CSV failed:', error);
       toast({
         title: "Export Failed",
-        description: "Failed to export CSV. Please try again.",
+        description: "Failed to export data. Please try again.",
         variant: "destructive",
       });
     }
@@ -876,7 +755,7 @@ export default function CEODashboard() {
       )}
 
       <main 
-        className={`pt-14 transition-all duration-300 ${
+        className={`pt-14 transition-all duration-500 ease-in-out ${
           sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
         }`}
       >
@@ -964,20 +843,12 @@ export default function CEODashboard() {
                 
                 <Button 
                   variant="outline" 
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="h-10 bg-card/80 backdrop-blur-sm border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/20 transition-all duration-200"
-                >
-                  <ChevronUp className="h-4 w-4 mr-2" />
-                  Top
-                </Button>
-                {/* <Button 
-                  variant="outline" 
                   onClick={handleExportCSV}
                   className="h-10 bg-card/80 backdrop-blur-sm border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/20 transition-all duration-200"
                 >
                   <Download className="h-4 w-4 mr-2" />
-                  Export Data
-                </Button> */}
+                  Export CSV
+                </Button>
               </div>
             </div>
 
@@ -1303,10 +1174,18 @@ export default function CEODashboard() {
                       <div className="w-1 h-3 sm:h-4 bg-primary rounded-full" />
                       Date Range
                     </label>
-                    <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
-                      <SelectTrigger className="h-10 sm:h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
-                        <SelectValue placeholder="Select date range" />
-                      </SelectTrigger>
+                    <div className="space-y-2">
+                      <Select value={selectedTimeframe} 
+                      onValueChange={(value) => {
+                        setSelectedTimeframe(value);
+                        // Reset date range applied state when changing away from custom
+                        if (value !== 'custom') {
+                          setDateRangeApplied(false);
+                        }
+                      }}>
+                        <SelectTrigger className="h-10 sm:h-12 bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg">
+                          <SelectValue placeholder="Select date range" />
+                        </SelectTrigger>
                       <SelectContent>
                         {currentFilterOptions.timeframes.map((timeframe) => (
                           <SelectItem key={timeframe} value={timeframe.toLowerCase().replace(/\s+/g, '').replace('-', '')}>
@@ -1314,8 +1193,149 @@ export default function CEODashboard() {
                           </SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                      </Select>
+                    </div>
                   </div>
+                      {/* Date Range appears when Custom is selected */}
+                      {selectedTimeframe === 'custom' && (
+                        <div className="group">
+                            <label className="text-xs sm:text-sm font-semibold text-muted-foreground mb-2 sm:mb-3 block flex items-center gap-2">
+                              <div className="w-1 h-3 sm:h-4 bg-primary rounded-full" />
+                              Custom Date Range 
+                            </label>
+                          <div className="space-y-2">
+                           <Popover open={dateRangeOpen}  onOpenChange={(open) => {
+                             setDateRangeOpen(open);
+                             if (open) {
+                               // Always start with no selection when opening
+                               setTempDateRangeStart(undefined);
+                               setTempDateRangeEnd(undefined);
+                             } else {
+                               // Clear temporary state when popover closes
+                               setTempDateRangeStart(undefined);
+                               setTempDateRangeEnd(undefined);
+                             }
+                           }}>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="h-10 sm:h-12 w-full justify-start bg-background/60 backdrop-blur-sm border-border/60 hover:border-primary/40 transition-all duration-200 group-hover:shadow-lg text-sm text-left"
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {dateRangeStart && dateRangeEnd ? (
+                                  `${format(dateRangeStart, "MMM dd")} - ${format(dateRangeEnd, "MMM dd")}${dateRangeApplied ? ' ✓' : ''}`
+                                ) : (
+                                  "Pick a date range"
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <div className="flex">
+                                <div className="relative">
+                                  <Calendar
+                                    mode="range"
+                                    selected={
+                                      (tempDateRangeStart && tempDateRangeEnd) ? {
+                                        from: tempDateRangeStart,
+                                        to: tempDateRangeEnd,
+                                      } : tempDateRangeStart ? {
+                                        from: tempDateRangeStart,
+                                        to: undefined,
+                                      } : undefined
+                                    }
+                                    classNames={{
+                                      day_today: "text-foreground"
+                                    }}
+                                  onSelect={(range) => {
+                                    // Handle range selection properly
+                                    if (range?.from && range?.to) {
+                                      // Complete range selected (both clicks done)
+                                      setTempDateRangeStart(range.from);
+                                      setTempDateRangeEnd(range.to);
+                                    } else if (range?.from && !range?.to) {
+                                      // Partial selection - first click sets 'from', second click sets 'to'
+                                      setTempDateRangeStart(range.from);
+                                      setTempDateRangeEnd(undefined);
+                                    } else if (!range) {
+                                      // Clear selection
+                                      setTempDateRangeStart(undefined);
+                                      setTempDateRangeEnd(undefined);
+                                    }
+                                  }}
+                                  className="p-3"
+                                />
+                                </div>
+                                <div className="flex flex-col justify-between p-3 border-l border-border">
+                                  <div>
+                                    <div className="flex items-center justify-between mb-2">
+                                      <div className="text-sm font-medium">Apply Date Range</div>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0 hover:bg-muted"
+                                        onClick={() => {
+                                          setTempDateRangeStart(undefined);
+                                          setTempDateRangeEnd(undefined);
+                                          setDateRangeStart(undefined);
+                                          setDateRangeEnd(undefined);
+                                          setDateRangeApplied(false);
+                                          setDateRangeOpen(false);
+                                        }}
+                                      >
+                                        <X className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                    <div className="text-xs text-muted-foreground mb-3">
+                                      Select the date range for filtering and click Apply
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        // Clear all date selections and close calendar
+                                        setTempDateRangeStart(undefined);
+                                        setTempDateRangeEnd(undefined);
+                                        setDateRangeStart(undefined);
+                                        setDateRangeEnd(undefined);
+                                        setDateRangeApplied(false);
+                                        setDateRangeOpen(false);
+                                      }}
+                                      className="h-8"
+                                    >
+                                      Cancel
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      onClick={() => {
+                                        // Only apply if we have valid temp dates
+                                        if (tempDateRangeStart && tempDateRangeEnd) {
+                                          setDateRangeStart(tempDateRangeStart);
+                                          setDateRangeEnd(tempDateRangeEnd);
+                                          setDateRangeApplied(true);
+                                          setDateRangeOpen(false);
+                                          // Clear temporary state
+                                          setTempDateRangeStart(undefined);
+                                          setTempDateRangeEnd(undefined);
+                                          // Trigger API call by incrementing the trigger
+                                          setDateRangeApplyTrigger(prev => prev + 1);
+                                        }
+                                      }}
+                                      disabled={!tempDateRangeStart || !tempDateRangeEnd}
+                                      className="h-8"
+                                    >
+                                      Apply
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            </PopoverContent>
+                         </Popover> 
+                       </div>
+                     </div>
+                   )}
+                 
                 </div>
               </CardContent>
             </Card>
@@ -1348,15 +1368,16 @@ export default function CEODashboard() {
                 
                 // Get icon based on metric title
                 const getMetricIcon = (title: string) => {
-                  const lowerTitle = title.toLowerCase();
+                  const lowerTitle = title.toLowerCase().replace(/[^a-z0-9\s]/g, ''); 
+                  
                   if (lowerTitle.includes('revenue')) return <DollarSign className="h-5 w-5" />;
                   if (lowerTitle.includes('expense')) return <TrendingDown className="h-5 w-5" />;
                   if (lowerTitle.includes('ad spend')) return <Target className="h-5 w-5" />;
                   if (lowerTitle.includes('profit')) return <TrendingUp className="h-5 w-5" />;
                   if (lowerTitle.includes('units sold')) return <Package className="h-5 w-5" />;
-                  if (lowerTitle.includes('acos')) return <BarChart3 className="h-5 w-5" />;
-                  if (lowerTitle.includes('roas')) return <Zap className="h-5 w-5" />;
-                  if (lowerTitle.includes('tacos')) return <ArrowUpDown className="h-5 w-5" />;
+                  if (lowerTitle.includes('acos') || lowerTitle.includes('advertising cost')) return <BarChart3 className="h-5 w-5" />;
+                  if (lowerTitle.includes('roas') || lowerTitle.includes('return on ad')) return <Zap className="h-5 w-5" />;
+                  if (lowerTitle.includes('tacos') || lowerTitle.includes('total advertising cost')) return <ArrowUpDown className="h-5 w-5" />;
                   return <BarChart3 className="h-5 w-5" />; // Default icon
                 };
                 
@@ -1423,38 +1444,84 @@ export default function CEODashboard() {
             </div>
 
             {/* Charts Section - Enhanced Responsive Grid */}
-            <div className="grid grid-cols-1 xl:grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 gap-6 transition-all duration-500 ease-in-out">
               <Card className="shadow-card">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-chart-1" />
-                    Monthly Financial Trends
-                  </CardTitle>
-                  <CardDescription>Revenue, profit, and ad cost trends over time</CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-chart-1" />
+                      <CardTitle>
+                        {trendsView === 'daily' ? 'Daily Financial Trends' : 'Weekly Financial Trends'}
+                      </CardTitle>
+                    </div>
+                    <Select value={trendsView} onValueChange={(value: 'daily' | 'weekly') => setTrendsView(value)}>
+                      <SelectTrigger className="w-32 h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="daily">Daily</SelectItem>
+                        <SelectItem value="weekly">Weekly</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <CardDescription>
+                    Revenue, profit, and ad cost trends by {trendsView === 'daily' ? 'day' : 'week'}
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {(!dashboardData?.charts?.monthlyTrends || dashboardData.charts.monthlyTrends.length === 0) ? (
-                    <div className="flex items-center justify-center h-[320px] text-muted-foreground">
-                      <div className="text-center">
-                        <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p className="text-sm">No monthly trend data available</p>
-                      </div>
-                    </div>
-                  ) : dashboardData.charts.monthlyTrends.length === 1 ? (
-                  <ResponsiveContainer width="100%" height={320}>
-                      <BarChart data={dashboardData.charts.monthlyTrends} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                  {(() => {
+                    const chartData = trendsView === 'weekly' 
+                      ? dashboardData?.charts?.weeklyTrends 
+                      : dashboardData?.charts?.monthlyTrends;
+                    
+                    if (!chartData || chartData.length === 0) {
+                      return (
+                        <div className="flex items-center justify-center h-[400px] text-muted-foreground">
+                          <div className="text-center">
+                            <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                            <p className="text-sm">No {trendsView} trend data available</p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    
+                    return chartData.length === 1 ? (
+                  <ResponsiveContainer key={chartKey} width="100%" height={400}>
+                      <BarChart data={chartData} margin={{ top: 20, right: 10, left: 10, bottom: 40 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis 
-                        dataKey="month" 
+                        dataKey={trendsView === 'weekly' ? 'week' : 'month'} 
                         stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
+                        fontSize={10}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        tickFormatter={(value) => {
+                          if (trendsView === 'weekly') {
+                            // Find the corresponding data item to get weekStart
+                            const dataItem = chartData.find(item => item.week === value);
+                            if (dataItem && dataItem.weekStart) {
+                              const date = new Date(dataItem.weekStart);
+                              return format(date, 'dd/MMM');
+                            }
+                            return value; 
+                          }
+                          const date = new Date(value);
+                          return format(date, 'dd/MMM');
+                        }}
+                        interval={chartData.length > 15 ? 'preserveStartEnd' : 0}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
                       />
                       <YAxis 
                         yAxisId="left" 
-                          tickFormatter={(value) => formatNumber(value)}
+                        tickFormatter={(value) => {
+                          if (value >= 1000) {
+                            return `${(value / 1000).toFixed(0)}k`;
+                          }
+                          return value.toString();
+                        }}
                         stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
+                        fontSize={11}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
                       />
                       <YAxis 
@@ -1462,7 +1529,7 @@ export default function CEODashboard() {
                         orientation="right" 
                         tickFormatter={(value) => `${value}%`}
                         stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
+                        fontSize={11}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
                       />
                         <Tooltip content={<CustomTooltip />} />
@@ -1475,20 +1542,43 @@ export default function CEODashboard() {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <ResponsiveContainer width="100%" height={320}>
-                      <LineChart data={dashboardData.charts.monthlyTrends} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                    <ResponsiveContainer key={chartKey} width="100%" height={400}>
+                      <LineChart data={chartData} margin={{ top: 20, right: 10, left: 10, bottom: 40 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                         <XAxis 
-                          dataKey="month" 
+                          dataKey={trendsView === 'weekly' ? 'week' : 'month'} 
                           stroke="hsl(var(--muted-foreground))"
-                          fontSize={12}
+                          fontSize={10}
                           tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                          tickFormatter={(value) => {
+                            if (trendsView === 'weekly') {
+                              // Find the corresponding data item to get weekStart
+                              const dataItem = chartData.find(item => item.week === value);
+                              if (dataItem && dataItem.weekStart) {
+                                const date = new Date(dataItem.weekStart);
+                                return format(date, 'dd/MMM');
+                              }
+                              return value; // Fallback to week label
+                            }
+                            // Format date for display as "dd/MMM"
+                            const date = new Date(value);
+                            return format(date, 'dd/MMM');
+                          }}
+                          interval={chartData.length > 15 ? 'preserveStartEnd' : 0}
+                          angle={-45}
+                          textAnchor="end"
+                          height={60}
                         />
                         <YAxis 
                           yAxisId="left" 
-                          tickFormatter={(value) => formatNumber(value)}
+                          tickFormatter={(value) => {
+                            if (value >= 1000) {
+                              return `${(value / 1000).toFixed(0)}k`;
+                            }
+                            return value.toString();
+                          }}
                           stroke="hsl(var(--muted-foreground))"
-                          fontSize={12}
+                          fontSize={11}
                           tick={{ fill: 'hsl(var(--muted-foreground))' }}
                         />
                         <YAxis 
@@ -1496,39 +1586,90 @@ export default function CEODashboard() {
                           orientation="right" 
                           tickFormatter={(value) => `${value}%`}
                           stroke="hsl(var(--muted-foreground))"
-                          fontSize={12}
+                          fontSize={11}
                           tick={{ fill: 'hsl(var(--muted-foreground))' }}
                         />
                         <Tooltip content={<CustomTooltip />} />
                       <Legend />
-                        <Line yAxisId="left" type="monotone" dataKey="revenue" stroke="hsl(var(--chart-1))" strokeWidth={4} name="Revenue" dot={{ fill: 'hsl(var(--chart-1))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
-                        <Line yAxisId="left" type="monotone" dataKey="profit" stroke="hsl(var(--chart-2))" strokeWidth={4} name="Profit" dot={{ fill: 'hsl(var(--chart-2))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
-                        <Line yAxisId="left" type="monotone" dataKey="adCost" stroke="hsl(var(--chart-3))" strokeWidth={4} name="Ad Cost" dot={{ fill: 'hsl(var(--chart-3))', strokeWidth: 2, r: 6 }} activeDot={{ r: 8, strokeWidth: 2 }} />
-                        <Line yAxisId="right" type="monotone" dataKey="tacos" stroke="hsl(var(--chart-4))" strokeWidth={3} name="TACOS" dot={{ fill: 'hsl(var(--chart-4))', strokeWidth: 2, r: 5 }} activeDot={{ r: 7, strokeWidth: 2 }} />
-                        <Line yAxisId="right" type="monotone" dataKey="roas" stroke="hsl(var(--chart-5))" strokeWidth={3} name="ROAS" dot={{ fill: 'hsl(var(--chart-5))', strokeWidth: 2, r: 5 }} activeDot={{ r: 7, strokeWidth: 2 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="revenue" stroke="hsl(var(--chart-1))" strokeWidth={3} name="Revenue" dot={{ fill: 'hsl(var(--chart-1))', strokeWidth: 1, r: 3 }} activeDot={{ r: 5, strokeWidth: 1 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="profit" stroke="hsl(var(--chart-2))" strokeWidth={3} name="Profit" dot={{ fill: 'hsl(var(--chart-2))', strokeWidth: 1, r: 3 }} activeDot={{ r: 5, strokeWidth: 1 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="adCost" stroke="hsl(var(--chart-3))" strokeWidth={3} name="Ad Cost" dot={{ fill: 'hsl(var(--chart-3))', strokeWidth: 1, r: 3 }} activeDot={{ r: 5, strokeWidth: 1 }} />
+                        <Line yAxisId="right" type="monotone" dataKey="tacos" stroke="hsl(var(--chart-4))" strokeWidth={2} name="TACOS" dot={{ fill: 'hsl(var(--chart-4))', strokeWidth: 1, r: 2 }} activeDot={{ r: 4, strokeWidth: 1 }} />
+                        <Line yAxisId="right" type="monotone" dataKey="roas" stroke="hsl(var(--chart-5))" strokeWidth={2} name="ROAS" dot={{ fill: 'hsl(var(--chart-5))', strokeWidth: 1, r: 2 }} activeDot={{ r: 4, strokeWidth: 1 }} />
                     </LineChart>
                   </ResponsiveContainer>
-                  )}
+                  );
+                  })()}
                 </CardContent>
               </Card>
 
               <Card className="shadow-card">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Package className="h-5 w-5 text-chart-2" />
-                    Units Sold by Channel
-                  </CardTitle>
-                  <CardDescription>Breakdown of units sold by acquisition channel</CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Package className="h-5 w-5 text-chart-2" />
+                      <CardTitle>
+                        {unitsSoldView === 'daily' ? 'Daily Units Sold by Channel' : 'Weekly Units Sold by Channel'}
+                      </CardTitle>
+                    </div>
+                    <Select value={unitsSoldView} onValueChange={(value: 'daily' | 'weekly') => setUnitsSoldView(value)}>
+                      <SelectTrigger className="w-32 h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="daily">Daily</SelectItem>
+                        <SelectItem value="weekly">Weekly</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <CardDescription>
+                    {unitsSoldView === 'daily' ? 'Daily' : 'Weekly'} breakdown of units sold via different channels
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={320}>
-                    <BarChart data={dashboardData?.charts?.unitsSoldTrends || []} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                  {(() => {
+                    const unitsSoldData = unitsSoldView === 'weekly' 
+                      ? dashboardData?.charts?.weeklyUnitsSoldTrends 
+                      : dashboardData?.charts?.unitsSoldTrends;
+                    
+                    if (!unitsSoldData || unitsSoldData.length === 0) {
+                      return (
+                        <div className="flex items-center justify-center h-[320px] text-muted-foreground">
+                          <div className="text-center">
+                            <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                            <p className="text-sm">No {unitsSoldView} units sold data available</p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    
+                    return (
+                  <ResponsiveContainer key={chartKey} width="100%" height={320}>
+                    <BarChart data={unitsSoldData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis 
-                        dataKey="month"
+                        dataKey={unitsSoldView === 'weekly' ? 'week' : 'month'}
                         stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
+                        fontSize={10}
                         tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        tickFormatter={(value) => {
+                          if (unitsSoldView === 'weekly') {
+                            // Find the corresponding data item to get weekStart
+                            const dataItem = unitsSoldData.find(item => item.week === value);
+                            if (dataItem && dataItem.weekStart) {
+                              const date = new Date(dataItem.weekStart);
+                              return format(date, 'dd/MMM');
+                            }
+                            return value;
+                          }
+                          // Format date for display as "dd/MMM"
+                          const date = new Date(value);
+                          return format(date, 'dd/MMM');
+                        }}
+                        interval={unitsSoldData.length > 15 ? 'preserveStartEnd' : 0}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
                       />
                       <YAxis 
                         tickFormatter={(value) => formatNumber(value)}
@@ -1543,6 +1684,8 @@ export default function CEODashboard() {
                       <Bar dataKey="organic" stackId="a" fill="hsl(var(--chart-3))" name="Organic" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
+                    );
+                  })()}
                 </CardContent>
               </Card>
             </div>
@@ -1555,104 +1698,122 @@ export default function CEODashboard() {
                   <CardDescription>Units sold for each day of the week</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={dashboardData?.charts?.weekdaySales || []} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
-                      <XAxis 
-                        dataKey="day"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
-                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                        interval={0}
-                        angle={-45}
-                        textAnchor="end"
-                        height={60}
-                      />
-                      <YAxis 
-                        tickFormatter={(value) => formatNumber(value)}
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
-                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                      />
-                      <Tooltip 
-                        contentStyle={{
-                          backgroundColor: 'hsl(var(--popover))',
-                          border: '1px solid hsl(var(--border))',
-                          borderRadius: '8px',
-                          boxShadow: 'var(--shadow-card)'
-                        }}
-                        formatter={(value: number) => [formatNumber(value), 'Units']} 
-                      />
-                      <Bar dataKey="units" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  {(!dashboardData?.charts?.weekdaySales || dashboardData.charts.weekdaySales.length === 0) ? (
+                    <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                      <div className="text-center">
+                        <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p className="text-sm">No weekday sales data available</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={dashboardData.charts.weekdaySales} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                        <XAxis 
+                          dataKey="day"
+                          stroke="hsl(var(--muted-foreground))"
+                          fontSize={12}
+                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                          interval={0}
+                          angle={-45}
+                          textAnchor="end"
+                          height={60}
+                        />
+                        <YAxis 
+                          tickFormatter={(value) => formatNumber(value)}
+                          stroke="hsl(var(--muted-foreground))"
+                          fontSize={12}
+                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            backgroundColor: 'hsl(var(--popover))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: '8px',
+                            boxShadow: 'var(--shadow-card)'
+                          }}
+                          formatter={(value: number) => [formatNumber(value), 'Units']} 
+                        />
+                        <Bar dataKey="units" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
                   
                   {/* Weekday Summary Stats */}
-                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {dashboardData?.charts?.weekdaySales && (
-                      <>
-                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                          <div className="text-xl font-bold text-primary">
-                            {formatNumber(Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
-                          </div>
-                          <div className="text-xs text-muted-foreground">Peak Day</div>
-                          <div className="text-xs font-medium">
-                            {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
-                          </div>
+                  {dashboardData?.charts?.weekdaySales && dashboardData.charts.weekdaySales.length > 0 && (
+                    <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                        <div className="text-xl font-bold text-primary">
+                          {formatNumber(Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
                         </div>
-                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                          <div className="text-xl font-bold text-secondary">
-                            {formatNumber(Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
-                          </div>
-                          <div className="text-xs text-muted-foreground">Lowest Day</div>
-                          <div className="text-xs font-medium">
-                            {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
-                          </div>
+                        <div className="text-xs text-muted-foreground">Peak Day</div>
+                        <div className="text-xs font-medium">
+                          {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
                         </div>
-                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                          <div className="text-xl font-bold text-chart-3">
-                            {formatNumber(Math.round(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0) / dashboardData.charts.weekdaySales.length))}
-                          </div>
-                          <div className="text-xs text-muted-foreground">Daily Average</div>
+                      </div>
+                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                        <div className="text-xl font-bold text-secondary">
+                          {formatNumber(Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
                         </div>
-                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                          <div className="text-xl font-bold text-chart-4">
-                            {formatNumber(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0))}
-                          </div>
-                          <div className="text-xs text-muted-foreground">Weekly Total</div>
+                        <div className="text-xs text-muted-foreground">Lowest Day</div>
+                        <div className="text-xs font-medium">
+                          {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
                         </div>
-                      </>
-                    )}
-                  </div>
+                      </div>
+                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                        <div className="text-xl font-bold text-chart-3">
+                          {formatNumber(Math.round(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0) / dashboardData.charts.weekdaySales.length))}
+                        </div>
+                        <div className="text-xs text-muted-foreground">Daily Average</div>
+                      </div>
+                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                        <div className="text-xl font-bold text-chart-4">
+                          {formatNumber(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0))}
+                        </div>
+                        <div className="text-xs text-muted-foreground">Weekly Total</div>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
               <Card className="shadow-card">
                 <CardHeader>
-                  <CardTitle>Top 10 States by Sales</CardTitle>
+                  <CardTitle>By Sales City</CardTitle>
                   <CardDescription>Units sold by geographic location</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/50">
-                          <TableHead className="w-16">Rank</TableHead>
-                          <TableHead>State</TableHead>
-                          <TableHead className="text-right">Units Sold</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {dashboardData?.topStates?.map((state: any, index: number) => (
-                          <TableRow key={state.state || index} className="hover:bg-muted/30 transition-colors">
-                            <TableCell className="font-medium">#{index + 1}</TableCell>
-                            <TableCell className="font-medium">{state.state || '-'}</TableCell>
-                            <TableCell className="text-right font-semibold">{formatNumber(state.units)}</TableCell>
+                  {(!dashboardData?.topStates || dashboardData.topStates.length === 0) ? (
+                    <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                      <div className="text-center">
+                        <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p className="text-sm">No sales city data available</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <div className="max-h-[400px] overflow-y-auto">
+                        <Table>
+                        <TableHeader>
+                          <TableRow className="bg-muted/50">
+                            <TableHead className="w-16">Rank</TableHead>
+                            <TableHead>State</TableHead>
+                            <TableHead className="text-right">Units Sold</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                        </TableHeader>
+                        <TableBody>
+                          {dashboardData.topStates.map((state: any, index: number) => (
+                            <TableRow key={state.state || index} className="hover:bg-muted/30 transition-colors">
+                              <TableCell className="font-medium">#{index + 1}</TableCell>
+                              <TableCell className="font-medium">{state.state || '-'}</TableCell>
+                              <TableCell className="text-right font-semibold">{formatNumber(state.units)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -1744,6 +1905,139 @@ export default function CEODashboard() {
           </div>
         </div>
       </main>
+
+      {/* Floating Action Button with Active Filters Popover */}
+      {(
+        productType !== "All Types" || 
+        category !== "All Categories" || 
+        subCategory !== "All Sub Categories" || 
+        classFilter !== "All Classes" || 
+        subClass !== "All Sub Classes" || 
+        sku !== "All SKUs" || 
+        selectedTimeframe !== 'last30days'
+      ) && (
+        <div className="fixed right-4 bottom-32 z-50">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                size="lg"
+                className="h-14 w-14 rounded-full shadow-2xl transition-all duration-300 hover:scale-110 bg-profit-yellow/70 hover:bg-profit-yellow/90 text-[#1A2B3C] border-2 border-profit-yellow/20 hover:border-profit-yellow/40 ring-2 ring-profit-yellow/40 ring-offset-2 ring-offset-background"
+                title="View Active Filters"
+              >
+                <Search className="h-6 w-6" />
+                <div className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 rounded-full animate-pulse" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-4" align="end" side="top">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-primary/20 border border-primary/30">
+                    <Search className="h-4 w-4 text-primary" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-foreground">Active Filters</h3>
+                  <span className="text-xs text-muted-foreground">- click to remove</span>
+                </div>
+                <div className="flex flex-wrap gap-2 max-h-60 overflow-y-auto">
+                  {productType !== "All Types" && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => setProductType("All Types")}
+                    >
+                      Product Type: {productType}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {category !== "All Categories" && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => setCategory("All Categories")}
+                    >
+                      Category: {category}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {subCategory !== "All Sub Categories" && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => setSubCategory("All Sub Categories")}
+                    >
+                      Sub Category: {subCategory}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {classFilter !== "All Classes" && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => setClassFilter("All Classes")}
+                    >
+                      Class: {classFilter}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {subClass !== "All Sub Classes" && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => setSubClass("All Sub Classes")}
+                    >
+                      Sub Class: {subClass}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {sku !== "All SKUs" && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => setSku("All SKUs")}
+                    >
+                      SKU: {sku}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {selectedTimeframe !== 'last30days' && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => {
+                        setSelectedTimeframe('last30days');
+                        setDateRangeApplied(false);
+                      }}
+                    >
+                      Timeframe: {selectedTimeframe === 'custom' ? 'Custom' : selectedTimeframe}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                  
+                  {selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd && (
+                    <Badge 
+                      variant="secondary" 
+                      className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
+                      onClick={() => {
+                        setDateRangeStart(undefined);
+                        setDateRangeEnd(undefined);
+                        setDateRangeApplied(false);
+                      }}
+                    >
+                      Date Range: {dateRangeStart && dateRangeEnd ? `${format(dateRangeStart, "MMM dd")} - ${format(dateRangeEnd, "MMM dd")}` : 'Custom'}
+                      <X className="h-3 w-3 ml-1" />
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
     </div>
   );
 }
