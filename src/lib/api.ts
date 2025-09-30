@@ -1060,6 +1060,131 @@ export const dashboardApi = {
     }
   },
 
+  // Product Ranking APIs
+  getRankingData: async (params?: {
+    date_range?: 'weekly' | 'daily' | 'today';
+    date_filter?: string;
+    main_category?: string;
+    sub_category?: string;
+  }) => {
+    try {
+      console.log('Fetching ranking data with params:', params);
+      
+      const queryParams = new URLSearchParams();
+      if (params?.date_range) queryParams.append('date_range', params.date_range);
+      if (params?.date_filter) queryParams.append('date_filter', params.date_filter);
+      if (params?.main_category) queryParams.append('main_category', params.main_category);
+      if (params?.sub_category) queryParams.append('sub_category', params.sub_category);
+
+      const response = await retryRequest(() => 
+        api.get(`/api/ranking-data?${queryParams.toString()}`)
+      );
+      
+      return { 
+        ...response.data, 
+        isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
+    } catch (error) {
+      console.error('Error fetching ranking data:', error);
+      
+      if (shouldUseMockData(error as any)) {
+        console.log('Using mock data for ranking');
+        
+        // Generate mock ranking data
+        const mockRankingData = [
+          {
+            sku: "BEU19C-P-RG",
+            asin: "B0CH6SNYFS",
+            main_category: "Baby Products",
+            sub_category: "Blankets",
+            main_category_rank_current_week: 464,
+            main_category_rank_last_week: 81242,
+            main_category_rank_2_weeks_ago: 80778,
+            main_category_rank_3_weeks_ago: "-",
+            main_cat_trend_arrow: "down",
+            main_cat_trend_value: 2338,
+            sub_category_rank_current_week: 23,
+            sub_category_rank_last_week: 2288,
+            sub_category_rank_2_weeks_ago: 2265,
+            sub_category_rank_3_weeks_ago: "-",
+            sub_cat_trend_arrow: "down",
+            sub_cat_trend_value: 5
+          },
+          {
+            sku: "BR-BEA07C-S-SM",
+            asin: "B0DJMP9QWD",
+            main_category: "Clothing & Accessories",
+            sub_category: "Baby Boys' Robes",
+            main_category_rank_current_week: 32383,
+            main_category_rank_last_week: 237216,
+            main_category_rank_2_weeks_ago: 204833,
+            main_category_rank_3_weeks_ago: "-",
+            main_cat_trend_arrow: "down",
+            main_cat_trend_value: 2,
+            sub_category_rank_current_week: 3,
+            sub_category_rank_last_week: 3,
+            sub_category_rank_2_weeks_ago: "-",
+            sub_category_rank_3_weeks_ago: "-",
+            sub_cat_trend_arrow: "stable",
+            sub_cat_trend_value: 0
+          },
+          {
+            sku: "BR-BEA07F-S-MD",
+            asin: "B0DJMP9QWE",
+            main_category: "Clothing & Accessories",
+            sub_category: "Baby Girls' Leggings",
+            main_category_rank_current_week: 46728,
+            main_category_rank_last_week: 314561,
+            main_category_rank_2_weeks_ago: 298234,
+            main_category_rank_3_weeks_ago: "-",
+            main_cat_trend_arrow: "down",
+            main_cat_trend_value: 3,
+            sub_category_rank_current_week: 10,
+            sub_category_rank_last_week: 34,
+            sub_category_rank_2_weeks_ago: 24,
+            sub_category_rank_3_weeks_ago: "-",
+            sub_cat_trend_arrow: "down",
+            sub_cat_trend_value: 2
+          }
+        ];
+        
+        return {
+          success: true,
+          message: "Ranking data retrieved successfully",
+          data: {
+            ranking_data: mockRankingData,
+            filters: {
+              main_categories: ["Baby Products", "Clothing & Accessories", "Toys & Games"],
+              sub_categories: ["Blankets", "Baby Boys' Robes", "Baby Girls' Leggings", "Balance Boards", "Teethers"]
+            },
+            date_info: {
+              date_range: params?.date_range || "weekly",
+              reference_date: "2025-09-24",
+              columns: [
+                { date: "2025-09-24", display: "Tuesday, 30/09/2025", label: "Current Week" },
+                { date: "2025-09-17", display: "Tuesday, 23/09/2025", label: "Last Week" },
+                { date: "2025-09-10", display: "Tuesday, 16/09/2025", label: "2 Weeks Ago" },
+                { date: "2025-09-03", display: "Tuesday, 09/09/2025", label: "3 Weeks Ago" }
+              ]
+            },
+            metadata: {
+              total_columns: 16,
+              total_records: mockRankingData.length,
+              org_code: "CUSTOMER",
+              main_category_filter: "-",
+              sub_category_filter: "-"
+            }
+          },
+          isLiveData: false
+        };
+      }
+      
+      throw error;
+    }
+  },
+
   getOrderSummaryData: async (filters?: any) => {
     try {
       console.log('📊 API: Fetching Order Summary data');

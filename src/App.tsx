@@ -13,6 +13,7 @@ import ProductCatalog from "./pages/ProductCatalog";
 import { AdAnalytics } from "./pages/AdAnalytics";
 import { SalesTarget } from "./pages/SalesTarget";
 import { ConnectedApps } from "./pages/ConnectedApps";
+import ProductRanking from "./pages/ProductRanking";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuthStore } from "./store/auth";
 import { checkAuthToken } from "./lib/api";
@@ -102,6 +103,14 @@ const App = () => {
               element={
                 <ProtectedRoute>
                   <ProductCatalog />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/product-ranking" 
+              element={
+                <ProtectedRoute>
+                  <ProductRanking />
                 </ProtectedRoute>
               } 
             />
