@@ -1,4 +1,4 @@
-import { Home, BarChart3, Package, Layers3, ChevronUp, ChevronDown, Brain, Smartphone, TrendingUp, Target } from "lucide-react";
+import { Home, BarChart3, Package, Layers3, ChevronUp, ChevronDown, Brain, Smartphone, TrendingUp, Target, BarChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -61,6 +61,12 @@ const sidebarItems = [
     label: 'Recommendations',
     icon: Brain,
     route: '/recommendations'
+  },
+  {
+    id: 'product-ranking',
+    label: 'Product Ranking',
+    icon: BarChart,
+    route: '/product-ranking'
   },
   // {
   //   id: 'order-5days',
