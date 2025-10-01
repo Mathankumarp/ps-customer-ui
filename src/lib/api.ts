@@ -8,7 +8,7 @@ import { isTokenExpired } from '@/lib/tokenUtils';
 
 // API Configuration - easily changeable for different environments
 const API_CONFIG = {
-  BASE_URL: 'https://ml-engine.profitstory.ai/',
+  BASE_URL: 'http://127.0.0.1:5000/',
   TIMEOUT: 100000,
   RETRY_ATTEMPTS: 2,
   RETRY_DELAY: 1000,
@@ -1013,13 +1013,12 @@ export const dashboardApi = {
       const response = await retryRequest(() => 
         api.get(`/api/ceo_dashboard_filters?${queryParams.toString()}`)
       );
-      
-      // Extract filterOptions from the nested response structure
+
       const filterOptions = response.data.data?.filterOptions || response.data.filterOptions;
       
       return { 
         ...response.data,
-        data: filterOptions, // Put filterOptions directly under data
+        data: filterOptions,
         isLiveData: true,
         success: response.data.success,
         message: response.data.message
@@ -1032,9 +1031,6 @@ export const dashboardApi = {
 
   getCEODashboardData: async (filters?: any) => {
     try {
-      console.log('📊 API: Fetching CEO Dashboard data');
-      
-      // Build query parameters if filters are provided
       const queryParams = new URLSearchParams();
       if (filters) {
         Object.entries(filters).forEach(([key, value]) => {
@@ -1062,7 +1058,6 @@ export const dashboardApi = {
 
   getOrderSummaryData: async (filters?: any) => {
     try {
-      console.log('📊 API: Fetching Order Summary data');
       
       // Prepare API request parameters
       const apiParams = {
@@ -1073,8 +1068,6 @@ export const dashboardApi = {
         includePerformanceTables: true
       };
       
-      // Mock API call - in production, replace with actual API endpoint
-      // const response = await api.get('/api/order_summary', { params: apiParams });
       await new Promise(resolve => setTimeout(resolve, 800));
       
       return {

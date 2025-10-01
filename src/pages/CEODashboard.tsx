@@ -188,6 +188,9 @@ export default function CEODashboard() {
   // Financial trends view state
   const [trendsView, setTrendsView] = useState<'daily' | 'weekly'>('daily');
   
+  // Financial trends display mode state
+  const [trendsDisplayMode, setTrendsDisplayMode] = useState<'trends' | 'table'>('trends');
+  
   // Units sold trends view state
   const [unitsSoldView, setUnitsSoldView] = useState<'daily' | 'weekly'>('daily');
   
@@ -215,7 +218,7 @@ export default function CEODashboard() {
     classes: ['All Classes'],
     subClasses: ['All Sub Classes'],
     skus: ['All SKUs'],
-    timeframes: ['Last 7 Days', 'Last 30 Days', 'Quarter-to-Date', 'Custom']
+    timeframes: ['Last 7 Days', 'Last 30 Days', 'Last 3 Months', 'Custom']
   };
   
   const { toast } = useToast();
@@ -302,7 +305,7 @@ export default function CEODashboard() {
          classes: ['All Classes', ...(response.data.class || [])],
          subClasses: ['All Sub Classes', ...(response.data.subClass || [])],
          skus: ['All SKUs', ...(response.data.sku || [])],
-         timeframes: [...(response.data.timeframe || ['Last 7 Days', 'Last 30 Days', 'Last 4 Months', 'Quarter-to-Date', 'Year-to-Date']), 'Custom']
+         timeframes: [...(response.data.timeframe || ['Last 7 Days', 'Last 30 Days', 'Last 3 Months', 'Last 4 Months', 'Year-to-Date']), 'Custom']
        };
        setFilterOptions(mappedFilterOptions);
      } else {
@@ -366,12 +369,12 @@ export default function CEODashboard() {
           endDate: format(dateRangeEnd, 'yyyy-MM-dd')
         })
       };
-
+      
       if (selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd) {
       }
-
+      
       const filtersString = JSON.stringify(currentFilters);
-
+      
       const shouldMakeApiCall = isInitialLoad.current || filtersString !== lastFiltersRef.current;
       const isCustomWithoutAppliedDateRange = selectedTimeframe === 'custom' && !dateRangeApplied;
       
@@ -1412,7 +1415,7 @@ export default function CEODashboard() {
                       </div>
                       
                       <div className="space-y-3">
-                        <h3 className="text-xs font-semibold text-muted-foreground tracking-wide">
+                        <h3 className="text-sm md:text-base font-bold text-muted-foreground tracking-wide">
                           {metric.title}
                         </h3>
                         <div className="space-y-2">
@@ -1449,23 +1452,48 @@ export default function CEODashboard() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <TrendingUp className="h-5 w-5 text-chart-1" />
+                    <TrendingUp className="h-5 w-5 text-chart-1" />
                       <CardTitle>
                         {trendsView === 'daily' ? 'Daily Financial Trends' : 'Weekly Financial Trends'}
-                      </CardTitle>
+                  </CardTitle>
                     </div>
-                    <Select value={trendsView} onValueChange={(value: 'daily' | 'weekly') => setTrendsView(value)}>
-                      <SelectTrigger className="w-32 h-8">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="daily">Daily</SelectItem>
-                        <SelectItem value="weekly">Weekly</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-2">
+                      <div className="flex bg-muted rounded-lg p-1">
+                        <Button
+                          variant={trendsDisplayMode === 'trends' ? 'default' : 'ghost'}
+                          size="sm"
+                          onClick={() => setTrendsDisplayMode('trends')}
+                          className="h-7 px-3 text-xs"
+                        >
+                          Trends
+                        </Button>
+                        <Button
+                          variant={trendsDisplayMode === 'table' ? 'default' : 'ghost'}
+                          size="sm"
+                          onClick={() => setTrendsDisplayMode('table')}
+                          className="h-7 px-3 text-xs"
+                        >
+                          Table
+                        </Button>
+                      </div>
+                      {trendsDisplayMode === 'trends' && (
+                        <Select value={trendsView} onValueChange={(value: 'daily' | 'weekly') => setTrendsView(value)}>
+                          <SelectTrigger className="w-32 h-8">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="daily">Daily</SelectItem>
+                            <SelectItem value="weekly">Weekly</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
                   </div>
                   <CardDescription>
-                    Revenue, profit, and ad cost trends by {trendsView === 'daily' ? 'day' : 'week'}
+                    {trendsDisplayMode === 'trends' 
+                      ? `Revenue, profit, and ad cost trends by ${trendsView === 'daily' ? 'day' : 'week'}`
+                      : `Financial data in table format by ${trendsView === 'daily' ? 'day' : 'week'}`
+                    }
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -1477,9 +1505,108 @@ export default function CEODashboard() {
                     if (!chartData || chartData.length === 0) {
                       return (
                         <div className="flex items-center justify-center h-[400px] text-muted-foreground">
-                          <div className="text-center">
-                            <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <div className="text-center">
+                        <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
                             <p className="text-sm">No {trendsView} trend data available</p>
+                      </div>
+                    </div>
+                      );
+                    }
+
+                    // Table view
+                    if (trendsDisplayMode === 'table') {
+                      const monthlyData = dashboardData?.charts?.monthlyTableData || [];
+                      
+                      const metrics = [
+                        { key: 'revenue', label: 'Revenue', formatter: (value: any) => value || '-' },
+                        { key: 'unitsSold', label: 'Units Sold', formatter: (value: any) => value ? formatNumber(value) : '-' },
+                        { key: 'adCost', label: 'Ad Cost', formatter: (value: any) => value || '-' },
+                        { key: 'tacos', label: 'TACOS', formatter: (value: any) => value ? `${value}%` : '-' },
+                        { key: 'acos', label: 'ACOS', formatter: (value: any) => value ? `${value}%` : '-' },
+                        { key: 'roas', label: 'ROAS', formatter: (value: any) => value ? `${value}x` : '-' },
+                        { key: 'unitsReturned', label: 'Units Returned', formatter: (value: any) => value ? formatNumber(value) : '-' },
+                        { key: 'adRevenue', label: 'Ad Revenue', formatter: (value: any) => value || '-' },
+                        { key: 'avgSellingPrice', label: 'Avg Selling Price', formatter: (value: any) => value || '-' }
+                      ];
+
+                      if (monthlyData.length === 0) {
+                        return (
+                          <div className="flex items-center justify-center h-[400px] text-muted-foreground">
+                            <div className="text-center">
+                              <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                              <p className="text-sm">No monthly table data available</p>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      // Dynamic value getter that preserves original backend formatting
+                      const getValue = (item: any, metricKey: string) => {
+                        return item[metricKey];
+                      };
+
+                      // Single month layout (same table design as multiple months)
+                      if (monthlyData.length === 1) {
+                        const singleMonth = monthlyData[0];
+                        
+                        return (
+                          <div className="overflow-x-auto">
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="bg-muted/50">
+                                  <TableHead className="font-semibold w-40">Metric</TableHead>
+                                  <TableHead className="text-right font-semibold min-w-24">
+                                    {singleMonth.monthLabel || singleMonth.month}
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {metrics.map((metric) => (
+                                  <TableRow key={metric.key} className="hover:bg-muted/30 transition-colors">
+                                    <TableCell className="font-medium bg-muted/30">{metric.label}</TableCell>
+                                    <TableCell className="text-right">
+                                      {metric.formatter(getValue(singleMonth, metric.key))}
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        );
+                      }
+
+                      // Multiple months layout
+                      return (
+                        <div className="overflow-x-auto">
+                          <div className="min-w-full">
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="bg-muted/50">
+                                  <TableHead className="font-semibold w-40 sticky left-0 bg-muted/50 z-10 border-r border-border/50">
+                                    Metric
+                                  </TableHead>
+                                  {monthlyData.map((item: any, index: number) => (
+                                    <TableHead key={index} className="text-center font-semibold min-w-32 whitespace-nowrap">
+                                      {item.monthLabel || item.month}
+                                    </TableHead>
+                                  ))}
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {metrics.map((metric) => (
+                                  <TableRow key={metric.key} className="hover:bg-muted/30 transition-colors">
+                                    <TableCell className="font-medium bg-muted/30 sticky left-0 z-10 border-r border-border/50 whitespace-nowrap">
+                                      {metric.label}
+                                    </TableCell>
+                                    {monthlyData.map((item: any, index: number) => (
+                                      <TableCell key={index} className="text-center whitespace-nowrap">
+                                        {metric.formatter(getValue(item, metric.key))}
+                                      </TableCell>
+                                    ))}
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
                           </div>
                         </div>
                       );
@@ -1607,10 +1734,10 @@ export default function CEODashboard() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Package className="h-5 w-5 text-chart-2" />
+                    <Package className="h-5 w-5 text-chart-2" />
                       <CardTitle>
                         {unitsSoldView === 'daily' ? 'Daily Units Sold by Channel' : 'Weekly Units Sold by Channel'}
-                      </CardTitle>
+                  </CardTitle>
                     </div>
                     <Select value={unitsSoldView} onValueChange={(value: 'daily' | 'weekly') => setUnitsSoldView(value)}>
                       <SelectTrigger className="w-32 h-8">
@@ -1706,73 +1833,73 @@ export default function CEODashboard() {
                       </div>
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height={300}>
+                  <ResponsiveContainer width="100%" height={300}>
                       <BarChart data={dashboardData.charts.weekdaySales} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
-                        <XAxis 
-                          dataKey="day"
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={12}
-                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                          interval={0}
-                          angle={-45}
-                          textAnchor="end"
-                          height={60}
-                        />
-                        <YAxis 
-                          tickFormatter={(value) => formatNumber(value)}
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={12}
-                          tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                        />
-                        <Tooltip 
-                          contentStyle={{
-                            backgroundColor: 'hsl(var(--popover))',
-                            border: '1px solid hsl(var(--border))',
-                            borderRadius: '8px',
-                            boxShadow: 'var(--shadow-card)'
-                          }}
-                          formatter={(value: number) => [formatNumber(value), 'Units']} 
-                        />
-                        <Bar dataKey="units" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                      <XAxis 
+                        dataKey="day"
+                        stroke="hsl(var(--muted-foreground))"
+                        fontSize={12}
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        interval={0}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
+                      />
+                      <YAxis 
+                        tickFormatter={(value) => formatNumber(value)}
+                        stroke="hsl(var(--muted-foreground))"
+                        fontSize={12}
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      />
+                      <Tooltip 
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--popover))',
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px',
+                          boxShadow: 'var(--shadow-card)'
+                        }}
+                        formatter={(value: number) => [formatNumber(value), 'Units']} 
+                      />
+                      <Bar dataKey="units" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                   )}
                   
                   {/* Weekday Summary Stats */}
                   {dashboardData?.charts?.weekdaySales && dashboardData.charts.weekdaySales.length > 0 && (
-                    <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                        <div className="text-xl font-bold text-primary">
-                          {formatNumber(Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
+                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-primary">
+                            {formatNumber(Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Peak Day</div>
+                          <div className="text-xs font-medium">
+                            {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
+                          </div>
                         </div>
-                        <div className="text-xs text-muted-foreground">Peak Day</div>
-                        <div className="text-xs font-medium">
-                          {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.max(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-secondary">
+                            {formatNumber(Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Lowest Day</div>
+                          <div className="text-xs font-medium">
+                            {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                        <div className="text-xl font-bold text-secondary">
-                          {formatNumber(Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))}
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-chart-3">
+                            {formatNumber(Math.round(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0) / dashboardData.charts.weekdaySales.length))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Daily Average</div>
                         </div>
-                        <div className="text-xs text-muted-foreground">Lowest Day</div>
-                        <div className="text-xs font-medium">
-                          {dashboardData.charts.weekdaySales.find((d: any) => d.units === Math.min(...dashboardData.charts.weekdaySales.map((d: any) => d.units || 0)))?.day || '-'}
+                        <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="text-xl font-bold text-chart-4">
+                            {formatNumber(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0))}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Weekly Total</div>
                         </div>
-                      </div>
-                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                        <div className="text-xl font-bold text-chart-3">
-                          {formatNumber(Math.round(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0) / dashboardData.charts.weekdaySales.length))}
-                        </div>
-                        <div className="text-xs text-muted-foreground">Daily Average</div>
-                      </div>
-                      <div className="text-center p-3 bg-muted/30 rounded-lg border border-border/50">
-                        <div className="text-xl font-bold text-chart-4">
-                          {formatNumber(dashboardData.charts.weekdaySales.reduce((sum: number, d: any) => sum + (d.units || 0), 0))}
-                        </div>
-                        <div className="text-xs text-muted-foreground">Weekly Total</div>
-                      </div>
-                    </div>
+                  </div>
                   )}
                 </CardContent>
               </Card>
@@ -1791,28 +1918,28 @@ export default function CEODashboard() {
                       </div>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <div className="max-h-[400px] overflow-y-auto">
-                        <Table>
-                        <TableHeader>
-                          <TableRow className="bg-muted/50">
-                            <TableHead className="w-16">Rank</TableHead>
-                            <TableHead>State</TableHead>
-                            <TableHead className="text-right">Units Sold</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
+                  <div className="overflow-x-auto">
+                    <div className="max-h-[400px] overflow-y-auto">
+                      <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/50">
+                          <TableHead className="w-16">Rank</TableHead>
+                          <TableHead>State</TableHead>
+                          <TableHead className="text-right">Units Sold</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                           {dashboardData.topStates.map((state: any, index: number) => (
-                            <TableRow key={state.state || index} className="hover:bg-muted/30 transition-colors">
-                              <TableCell className="font-medium">#{index + 1}</TableCell>
-                              <TableCell className="font-medium">{state.state || '-'}</TableCell>
-                              <TableCell className="text-right font-semibold">{formatNumber(state.units)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                        </Table>
-                      </div>
+                          <TableRow key={state.state || index} className="hover:bg-muted/30 transition-colors">
+                            <TableCell className="font-medium">#{index + 1}</TableCell>
+                            <TableCell className="font-medium">{state.state || '-'}</TableCell>
+                            <TableCell className="text-right font-semibold">{formatNumber(state.units)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                      </Table>
                     </div>
+                  </div>
                   )}
                 </CardContent>
               </Card>
@@ -1914,7 +2041,7 @@ export default function CEODashboard() {
         classFilter !== "All Classes" || 
         subClass !== "All Sub Classes" || 
         sku !== "All SKUs" || 
-        selectedTimeframe !== 'last30days'
+        selectedTimeframe !== 'thismonth'
       ) && (
         <div className="fixed right-4 bottom-32 z-50">
           <Popover>
@@ -2004,12 +2131,12 @@ export default function CEODashboard() {
                     </Badge>
                   )}
                   
-                  {selectedTimeframe !== 'last30days' && (
+                  {selectedTimeframe !== 'thismonth' && (
                     <Badge 
                       variant="secondary" 
                       className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground transition-colors px-2 py-1 text-xs font-medium"
                       onClick={() => {
-                        setSelectedTimeframe('last30days');
+                        setSelectedTimeframe('thismonth');
                         setDateRangeApplied(false);
                       }}
                     >

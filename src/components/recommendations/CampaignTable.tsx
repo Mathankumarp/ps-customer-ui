@@ -23,7 +23,7 @@ interface CampaignTableProps {
   onPageChange?: (page: number) => void;
 }
 
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 10;
 
 export function CampaignTable({ 
   data, 
@@ -40,14 +40,27 @@ export function CampaignTable({
   const [copiedAsin, setCopiedAsin] = useState<string | null>(null);
   const { sortedData, sortConfig, handleSort } = useSorting(data, 'sku');
 
+  // Group recommendations by SKU
+  const groupedBySku = sortedData.reduce((acc, recommendation) => {
+    const sku = recommendation.sku;
+    if (!acc[sku]) {
+      acc[sku] = [];
+    }
+    acc[sku].push(recommendation);
+    return acc;
+  }, {} as Record<string, CampaignRecommendation[]>);
+
+  // Convert grouped data to array for pagination
+  const groupedArray = Object.entries(groupedBySku);
+
   // Use external pagination if provided, otherwise use internal pagination
   const currentPage = externalCurrentPage || 1;
-  const totalPages = externalTotalPages || Math.ceil(sortedData.length / ITEMS_PER_PAGE);
+  const totalPages = externalTotalPages || Math.ceil(groupedArray.length / ITEMS_PER_PAGE);
   
-  // Calculate pagination
+  // Calculate pagination on grouped data
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedData = sortedData.slice(startIndex, endIndex);
+  const paginatedData = groupedArray.slice(startIndex, endIndex);
 
   // Handle page change
   const handlePageChange = (page: number) => {
@@ -162,7 +175,7 @@ export function CampaignTable({
         {/* Pagination at top */}
         <CardContent className="pt-0">
           <Pagination
-            total={totalItems || sortedData.length}
+            total={totalItems || groupedArray.length}
             current={currentPage}
             itemsPerPage={ITEMS_PER_PAGE}
             onPageChange={handlePageChange}
@@ -236,116 +249,133 @@ export function CampaignTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedData.map((recommendation) => (
-                  <TableRow key={recommendation.id} className="hover:bg-muted/50">
-                    <TableCell>
-                      <div className="space-y-1">
-                        {/* SKU with Copy */}
-                        <div className="flex items-center gap-2 group">
-                          <div className="font-bold text-sm">{recommendation.sku}</div>
-                          {recommendation.sku && (
-                            <>
-                              <button
-                                onClick={() => handleSkuCopy(recommendation.sku)}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
-                                title="Copy SKU to clipboard"
-                              >
-                                <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
-                              </button>
-                              {copiedSku === recommendation.sku && (
-                                <span className="text-xs text-green-600 font-medium">Copied!</span>
-                              )}
-                            </>
-                          )}
-                        </div>
+                {paginatedData.map(([sku, recommendations]) => {
+                  const firstRec = recommendations[0];
+                  return (
+                    <TableRow key={sku} className="hover:bg-muted/50">
+                      {/* Product Info - Shows once per SKU */}
+                      <TableCell className="align-top">
+                        <div className="space-y-1">
+                          {/* SKU with Copy */}
+                          <div className="flex items-center gap-2 group">
+                            <div className="font-bold text-sm">{sku}</div>
+                            <button
+                              onClick={() => handleSkuCopy(sku)}
+                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                              title="Copy SKU to clipboard"
+                            >
+                              <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                            </button>
+                            {copiedSku === sku && (
+                              <span className="text-xs text-green-600 font-medium">Copied!</span>
+                            )}
+                          </div>
 
-                        {/* ASIN with Copy */}
-                        <div className="flex items-center gap-2 group">
-                          <div className="text-xs text-muted-foreground">{recommendation.asin || 'N/A'}</div>
-                          {recommendation.asin && (
-                            <>
-                              <button
-                                onClick={() => handleAsinCopy(recommendation.asin)}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
-                                title="Copy ASIN to clipboard"
-                              >
-                                <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
-                              </button>
-                              {copiedAsin === recommendation.asin && (
-                                <span className="text-xs text-green-600 font-medium">Copied!</span>
-                              )}
-                            </>
-                          )}
+                          {/* ASIN with Copy */}
+                          <div className="flex items-center gap-2 group">
+                            <div className="text-xs text-muted-foreground">{firstRec.asin || ''}</div>
+                            {firstRec.asin && (
+                              <>
+                                <button
+                                  onClick={() => handleAsinCopy(firstRec.asin)}
+                                  className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                                  title="Copy ASIN to clipboard"
+                                >
+                                  <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                                </button>
+                                {copiedAsin === firstRec.asin && (
+                                  <span className="text-xs text-green-600 font-medium">Copied!</span>
+                                )}
+                              </>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="font-medium text-sm">{recommendation.campaigns.campaignName}</div>
-                        <div className="text-xs text-muted-foreground">ID: {recommendation.campaigns.campaignId}</div>
-                        <div className="text-xs text-muted-foreground">Ad Group: {recommendation.campaigns.adGroup}</div>
-                      </div>
-                    </TableCell>
-                    
-                    <TableCell>
-                      <div className="space-y-2 text-xs">
-                        <div>
-                          <div>Spend: <span className="font-medium">{recommendation.adspendRevenue.adspend.toLocaleString()}</span></div>
-                          <div>Revenue: <span className="font-medium">{recommendation.adspendRevenue.adRevenue.toLocaleString()}</span></div>
-                          <div>Units Sold Ad: <span className="font-medium">{recommendation.adspendRevenue.unitsSoldAd}</span></div>
-                          <div>Overall Units: <span className="font-medium">{recommendation.adspendRevenue.overAllUnits}</span></div>
+                      </TableCell>
+                      
+                      {/* Campaign Details - Multiple rows per campaign */}
+                      <TableCell className="align-top">
+                        <div className="space-y-3">
+                          {recommendations.map((rec, idx) => (
+                            <div key={rec.id} className={cn("space-y-1", idx > 0 && "pt-3 border-t")}>
+                              <div className="font-medium text-sm">{rec.campaigns.campaignName}</div>
+                              <div className="text-xs text-muted-foreground">ID: {rec.campaigns.campaignId}</div>
+                              <div className="text-xs text-muted-foreground">Ad Group: {rec.campaigns.adGroup}</div>
+                            </div>
+                          ))}
                         </div>
-                      </div>
-                    </TableCell>
-                    
-                    <TableCell>
-                      <div className="space-y-1 text-xs">
-                        <div>ACOS: <span className="font-medium">{recommendation.days7Metrics.acos}%</span></div>
-                        <div>TACOS: <span className="font-medium">{recommendation.days7Metrics.tacos}%</span></div>
-                        <div>ROAS: <span className="font-medium">{recommendation.days7Metrics.roas}x</span></div>
-                      </div>
-                    </TableCell>
-                    
-                    <TableCell>
-                      <div className="space-y-1 text-xs">
-                        <div>perDayVelocity: <span className="font-medium">{recommendation.inventoryStatus.velocity}</span></div>
-                        <div>Available: <span className="font-medium">{recommendation.inventoryStatus.available}</span></div>
-                        <div>Days of Supply: <span className="font-medium">{recommendation.inventoryStatus.daysOfSupply}</span></div>
-                      </div>
-                    </TableCell>
-                    
-                    <TableCell className="max-w-xs">
-                      <p className="text-xs text-muted-foreground truncate">{recommendation.recommendation}</p>
-                    </TableCell>
-                    
-                    <TableCell>
-                      <Badge className={cn("text-xs", getPriorityColor(recommendation.priority.urgencyLevel))}>
-                        {recommendation.priority.urgencyLevel}
-                      </Badge>
-                    </TableCell>
-                    
-                    <TableCell>
-                      <div className="flex items-center gap-2">
+                      </TableCell>
+                      
+                      {/* Ad Spend/Revenue - Multiple rows per campaign */}
+                      <TableCell className="align-top">
+                        <div className="space-y-3">
+                          {recommendations.map((rec, idx) => (
+                            <div key={rec.id} className={cn("space-y-0.5 text-xs", idx > 0 && "pt-3 border-t")}>
+                              <div>Spend: <span className="font-medium">{rec.adspendRevenue.adspend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+                              <div>Revenue: <span className="font-medium">{rec.adspendRevenue.adRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+                              <div>Units Sold Ad: <span className="font-medium">{rec.adspendRevenue.unitsSoldAd}</span></div>
+                              <div>Overall Units: <span className="font-medium">{rec.adspendRevenue.overAllUnits}</span></div>
+                            </div>
+                          ))}
+                        </div>
+                      </TableCell>
+                      
+                      {/* Campaign Metrics - Multiple rows per campaign */}
+                      <TableCell className="align-top">
+                        <div className="space-y-3">
+                          {recommendations.map((rec, idx) => (
+                            <div key={rec.id} className={cn("space-y-0.5 text-xs", idx > 0 && "pt-3 border-t")}>
+                              <div>ACOS: <span className="font-medium">{rec.days7Metrics.acos}%</span></div>
+                              <div>TACOS: <span className="font-medium">{rec.days7Metrics.tacos}%</span></div>
+                              <div>ROAS: <span className="font-medium">{rec.days7Metrics.roas}x</span></div>
+                            </div>
+                          ))}
+                        </div>
+                      </TableCell>
+                      
+                      {/* Inventory Status - Shows once per SKU */}
+                      <TableCell className="align-top">
+                        <div className="space-y-0.5 text-xs">
+                          <div>perDayVelocity: <span className="font-medium">{firstRec.inventoryStatus.velocity}</span></div>
+                          <div>Available: <span className="font-medium">{firstRec.inventoryStatus.available}</span></div>
+                          <div>Days of Supply: <span className="font-medium">{firstRec.inventoryStatus.daysOfSupply}</span></div>
+                        </div>
+                      </TableCell>
+                      
+                      {/* Recommendation - Shows once per SKU */}
+                      <TableCell className="max-w-xs align-top">
+                        <p className="text-xs text-muted-foreground line-clamp-3">
+                          {firstRec.recommendation}
+                        </p>
+                      </TableCell>
+                      
+                      {/* Priority - Shows once per SKU */}
+                      <TableCell className="align-top">
+                        <Badge className={cn("text-xs", getPriorityColor(firstRec.priority.urgencyLevel))}>
+                          {firstRec.priority.urgencyLevel}
+                        </Badge>
+                      </TableCell>
+                      
+                      {/* Actions - Shows once per SKU */}
+                      <TableCell className="align-top">
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => onMarkAsImplemented(recommendation.id)}
+                          onClick={() => onMarkAsImplemented(firstRec.id)}
                           className={cn(
                             "h-8 text-xs",
-                            recommendation.isImplemented ? "text-green-600 hover:text-green-700" : ""
+                            firstRec.isImplemented ? "text-green-600 hover:text-green-700" : ""
                           )}
                         >
-                          {recommendation.isImplemented ? (
+                          {firstRec.isImplemented ? (
                             <CheckCircle2 className="h-3 w-3" />
                           ) : (
                             <Circle className="h-3 w-3" />
                           )}
                         </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -354,7 +384,7 @@ export function CampaignTable({
         {/* Pagination at bottom */}
         <CardContent className="pt-0">
           <Pagination
-            total={totalItems || sortedData.length}
+            total={totalItems || groupedArray.length}
             current={currentPage}
             itemsPerPage={ITEMS_PER_PAGE}
             onPageChange={handlePageChange}
