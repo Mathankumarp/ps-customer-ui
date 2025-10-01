@@ -1056,6 +1056,63 @@ export const dashboardApi = {
     }
   },
 
+  // Product Ranking APIs
+  getRankingData: async (params?: {
+    date_range?: 'weekly' | 'daily' | 'today';
+    date_filter?: string;
+    main_category?: string;
+    sub_category?: string;
+  }) => {
+    try {
+      console.log('Fetching ranking data with params:', params);
+      
+      const queryParams = new URLSearchParams();
+      if (params?.date_range) queryParams.append('date_range', params.date_range);
+      if (params?.date_filter) queryParams.append('date_filter', params.date_filter);
+      if (params?.main_category) queryParams.append('main_category', params.main_category);
+      if (params?.sub_category) queryParams.append('sub_category', params.sub_category);
+
+      const response = await retryRequest(() => 
+        api.get(`/api/ranking-data?${queryParams.toString()}`)
+      );
+      
+      return { 
+        ...response.data, 
+        isLiveData: true,
+        success: response.data.success,
+        message: response.data.message
+      };
+    } catch (error) {
+      console.error('Error fetching ranking data:', error);
+      
+      // Return empty data structure instead of mock data
+      return {
+        success: false,
+        message: "No ranking data available",
+        data: {
+          ranking_data: [],
+          filters: {
+            main_categories: [],
+            sub_categories: []
+          },
+          date_info: {
+            date_range: params?.date_range || "weekly",
+            reference_date: new Date().toISOString().split('T')[0],
+            columns: []
+          },
+          metadata: {
+            total_columns: 0,
+            total_records: 0,
+            org_code: "CUSTOMER",
+            main_category_filter: "-",
+            sub_category_filter: "-"
+          }
+        },
+        isLiveData: false
+      };
+    }
+  },
+
   getOrderSummaryData: async (filters?: any) => {
     try {
       

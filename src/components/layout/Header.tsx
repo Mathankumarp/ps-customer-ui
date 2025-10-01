@@ -86,7 +86,7 @@ export function Header({ onMenuClick, isCollapsed = false, onToggleCollapse }: H
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+              <Button variant="ghost" className="relative h-8 w-8 rounded-full hover:bg-muted dark:hover:bg-white/10 dark:hover:text-white">
                 <Avatar className="h-8 w-8">
                   <AvatarFallback>
                     {user?.email?.charAt(0).toUpperCase() || 'U'}
