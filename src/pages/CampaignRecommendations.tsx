@@ -42,7 +42,6 @@ export function CampaignRecommendations() {
         console.warn('📊 Campaign recommendations loaded with offline data - Live API unavailable');
       }
     } catch (error) {
-      console.error('Failed to load campaign recommendations:', error);
       toast({
         title: "Error",
         description: "Failed to load campaign recommendations. Please try again.",
