@@ -28,7 +28,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor to handle auth errors and token validation
 api.interceptors.response.use(
   (response) => response,
   (error) => {

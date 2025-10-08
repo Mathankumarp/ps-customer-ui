@@ -9,7 +9,7 @@ import { CampaignTable } from "@/components/recommendations/CampaignTable";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { campaignRecommendationsApi } from "@/lib/recommendationsApi";
+import { campaignRecommendationsApi, markRecommendationAsImplemented } from "@/lib/recommendationsApi";
 import { CampaignRecommendationData, RecommendationFilters as FilterTypes } from "@/types/recommendations";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Target } from "lucide-react";
@@ -26,6 +26,7 @@ export function CampaignRecommendations() {
     priority: [],
     sku: []
   });
+  const [currentPage, setCurrentPage] = useState(1);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export function CampaignRecommendations() {
       setData(result);
       
       if (!result.isLiveData) {
-        console.warn('📊 Campaign recommendations loaded with offline data - Live API unavailable');
+        console.warn('Campaign recommendations loaded with offline data - Live API unavailable');
       }
     } catch (error) {
       toast({
@@ -54,7 +55,12 @@ export function CampaignRecommendations() {
 
   const handleFiltersChange = async (newFilters: FilterTypes) => {
     setFilters(newFilters);
+    setCurrentPage(1); // Reset to first page when filters change
     await loadCampaignData(newFilters);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handleMarkAsImplemented = async (itemId: string) => {
@@ -65,11 +71,8 @@ export function CampaignRecommendations() {
         console.error('Item not found:', itemId);
         return;
       }
-
-      console.log('Toggling campaign recommendation status:', itemId, 'from', currentItem.isImplemented, 'to', !currentItem.isImplemented);
-      
       // Call the API with current status
-      await campaignRecommendationsApi.markAsImplemented(itemId, currentItem.isImplemented);
+      await markRecommendationAsImplemented(itemId, currentItem.isImplemented, 'Campaigns');
       
       // Update local state
       if (data) {
@@ -103,32 +106,53 @@ export function CampaignRecommendations() {
       return;
     }
 
-    // Create CSV content - using correct properties from CampaignRecommendation type
-    const headers = ['SKU', 'ASIN', 'Recommendation', 'Priority', 'Campaign Name', 'Campaign ID', 'Ad Group', 'Ad Spend', 'Ad Revenue', 'Units Sold Ad', 'Overall Units', 'ACOS', 'TACOS', 'ROAS', 'Velocity', 'Available', 'Days of Supply', 'Status'];
+    // Group recommendations by SKU to match table structure
+    const groupedBySku = data.recommendations.reduce((acc, recommendation) => {
+      const sku = recommendation.sku;
+      if (!acc[sku]) {
+        acc[sku] = [];
+      }
+      acc[sku].push(recommendation);
+      return acc;
+    }, {} as Record<string, typeof data.recommendations>);
+
+    // Create CSV content with proper structure
+    const headers = [
+      'SKU', 'ASIN', 'Recommendation', 'Priority', 'Status',
+      'Campaign Name', 'Campaign ID', 'Ad Group', 
+      'Ad Spend', 'Ad Revenue', 'Units Sold Ad', 'Overall Units',
+      'ACOS', 'TACOS', 'ROAS',
+      'Velocity', 'Available', 'Days of Supply'
+    ];
     
-    const csvContent = [
-      headers.join(','),
-      ...data.recommendations.map(item => [
-        item.sku,
-        item.asin,
-        `"${item.recommendation}"`,
-        item.priority.urgencyLevel,
-        item.campaigns.campaignName,
-        item.campaigns.campaignId,
-        item.campaigns.adGroup,
-        item.adspendRevenue.adspend,
-        item.adspendRevenue.adRevenue,
-        item.adspendRevenue.unitsSoldAd,
-        item.adspendRevenue.overAllUnits,
-        item.days7Metrics.acos,
-        item.days7Metrics.tacos,
-        item.days7Metrics.roas,
-        item.inventoryStatus.velocity,
-        item.inventoryStatus.available,
-        item.inventoryStatus.daysOfSupply,
-        item.isImplemented ? 'Implemented' : 'Not Implemented'
-      ].join(','))
-    ].join('\n');
+    const csvRows: string[] = [headers.join(',')];
+    
+    // Export each campaign as a separate row (no grouping)
+    data.recommendations.forEach((rec) => {
+      const row = [
+        rec.sku,
+        rec.asin || 'Unknown',
+        `"${rec.recommendation}"`,
+        rec.priority.urgencyLevel,
+        rec.isImplemented ? 'Implemented' : 'Not Implemented',
+        `"${rec.campaigns.campaignName}"`, 
+        rec.campaigns.campaignId,
+        `"${rec.campaigns.adGroup}"`, 
+        rec.adspendRevenue.adspend,
+        rec.adspendRevenue.adRevenue,
+        rec.adspendRevenue.unitsSoldAd,
+        rec.adspendRevenue.overAllUnits,
+        rec.days30Metrics.acos,
+        rec.days30Metrics.tacos,
+        rec.days30Metrics.roas,
+        rec.inventoryStatus.velocity,
+        rec.inventoryStatus.available,
+        rec.inventoryStatus.daysOfSupply
+      ];
+      csvRows.push(row.join(','));
+    });
+
+    const csvContent = csvRows.join('\n');
 
     // Download CSV
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -195,7 +219,7 @@ export function CampaignRecommendations() {
                 <div className="min-w-0">
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Campaign Recommendations</h1>
                   <p className="text-muted-foreground text-sm sm:text-base">
-                    AI-driven campaign optimization and bid management insights
+                    Campaign optimization and bid management insights
                   </p>
                 </div>
               </div>
@@ -237,8 +261,7 @@ export function CampaignRecommendations() {
             onFiltersChange={handleFiltersChange}
             filterOptions={data?.filterOptions}
             isLoading={isLoading}
-            type="campaign"
-          />
+            type="campaign"/>
 
           {data && (
             <RecommendationMetrics metrics={data.metrics} />
@@ -248,8 +271,9 @@ export function CampaignRecommendations() {
             data={data?.recommendations || []}
             isLoading={isLoading}
             onMarkAsImplemented={handleMarkAsImplemented}
-          /> */}
-         
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+          />       */}
         </div>
       </main>
     </div>

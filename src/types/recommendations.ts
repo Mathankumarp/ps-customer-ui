@@ -16,7 +16,7 @@ export interface CampaignRecommendation {
     unitsSoldAd:number;
     overAllUnits:number;
   };
-  days7Metrics: {
+  days30Metrics: {
     acos: number;
     tacos: number;
     roas: number;

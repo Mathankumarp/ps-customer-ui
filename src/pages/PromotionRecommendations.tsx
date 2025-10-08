@@ -9,7 +9,7 @@ import { PromotionTable } from "@/components/recommendations/PromotionTable";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { promotionRecommendationsApi } from "@/lib/recommendationsApi";
+import { promotionRecommendationsApi, markRecommendationAsImplemented } from "@/lib/recommendationsApi";
 import { PromotionRecommendationData, RecommendationFilters as FilterTypes } from "@/types/recommendations";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Megaphone } from "lucide-react";
@@ -60,8 +60,17 @@ export function PromotionRecommendations() {
 
   const handleMarkAsImplemented = async (itemId: string) => {
     try {
-      console.log('Marking promotion recommendation as implemented:', itemId);
+      // Find the current item to get its current status
+      const currentItem = data?.recommendations.find(item => item.id === itemId);
+      if (!currentItem) {
+        console.error('Item not found:', itemId);
+        return;
+      }
       
+      // Call the API with current status
+      await markRecommendationAsImplemented(itemId, currentItem.isImplemented, 'Promotion');
+      
+      // Update local state
       if (data) {
         const updatedItems = data.recommendations.map(item => 
           item.id === itemId ? { ...item, isImplemented: !item.isImplemented } : item

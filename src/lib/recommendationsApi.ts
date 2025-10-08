@@ -4,6 +4,7 @@ import {
   PricingRecommendationData,
   RecommendationFilters 
 } from '@/types/recommendations';
+import { InventoryData, InventoryFilters } from '@/types/inventory';
 import api from '@/lib/api';
 
 // Utility function to check if we should use mock data
@@ -29,10 +30,24 @@ const retryRequest = async (fn: () => Promise<any>, retries: number = 2): Promis
   }
 };
 
+// Common API function for marking recommendations as implemented
+export const markRecommendationAsImplemented = async (recommendationId: string, currentStatus: boolean, actionType: string): Promise<void> => {
+  try {
+    await retryRequest(() => 
+      api.post(`/api/recommendation/${recommendationId}/implement`, {
+        action_type: actionType,
+        implemented: !currentStatus
+      })
+    );
+  } catch (error) {
+    console.error(`Failed to mark ${actionType.toLowerCase()} recommendation as implemented:`, error);
+    throw error;
+  }
+};
+
 // Campaign Recommendations API
 export const campaignRecommendationsApi = {
   async getCampaignRecommendations(filters?: RecommendationFilters): Promise<CampaignRecommendationData> {
-    try {
       // Build query parameters for filters
       const queryParams = new URLSearchParams({ action_type: 'Campaigns' });
       if (filters?.category && filters.category.length > 0) {
@@ -57,100 +72,8 @@ export const campaignRecommendationsApi = {
         filterOptions: data.filterOptions,
         isLiveData: true,
       };
-      
-    } catch (error) {
-      console.warn('Failed to fetch campaign recommendations from API, using mock data:', error);
-      
-      // Return mock data when API fails
-      return {
-        recommendations: [
-          {
-            id: 'camp-1',
-            sku: 'SKU-001',
-            asin: 'B07XYZ123',
-            recommendation: 'Increase bid by 15% for top keywords',
-            priority: { urgencyLevel: 'High', urgencyColor: '#ef4444' },
-            campaigns: {
-              campaignName: 'Holiday Sale Campaign',
-              campaignId: 'CAMP-12345',
-              adGroup: 'AdGroup-001'
-            },
-            adspendRevenue: {
-              adspend: 1250.00,
-              adRevenue: 3750.00,
-              unitsSoldAd: 150,
-              overAllUnits: 450
-            },
-            days7Metrics: {
-              acos: 33.3,
-              tacos: 28.5,
-              roas: 3.0
-            },
-            inventoryStatus: {
-              velocity: 25,
-              available: 200,
-              daysOfSupply: 8
-            },
-            isImplemented: false
-          },
-          {
-            id: 'camp-2',
-            sku: 'SKU-002',
-            asin: 'B07ABC456',
-            recommendation: 'Add negative keywords to reduce wasteful spend',
-            priority: { urgencyLevel: 'Medium', urgencyColor: '#f59e0b' },
-            campaigns: {
-              campaignName: 'Brand Defense Campaign',
-              campaignId: 'CAMP-67890',
-              adGroup: 'AdGroup-002'
-            },
-            adspendRevenue: {
-              adspend: 850.00,
-              adRevenue: 2125.00,
-              unitsSoldAd: 85,
-              overAllUnits: 320
-            },
-            days7Metrics: {
-              acos: 40.0,
-              tacos: 35.2,
-              roas: 2.5
-            },
-            inventoryStatus: {
-              velocity: 18,
-              available: 150,
-              daysOfSupply: 8
-            },
-            isImplemented: true
-          }
-        ],
-        metrics: {
-          totalRecommendations: { value: 24, change: 12 },
-          viewed: { value: 18, change: 8 },
-          highPriority: { value: 6, change: 3 }
-        },
-        filterOptions: {
-          categories: ['Electronics', 'Home & Garden', 'Sports'],
-          priorities: ['High', 'Medium', 'Low'],
-          skus: ['SKU-001', 'SKU-002', 'SKU-003', 'SKU-004']
-        },
-        isLiveData: false
-      };
-    }
   },
 
-  async markAsImplemented(recommendationId: string, currentStatus: boolean): Promise<void> {
-    try {
-      await retryRequest(() => 
-        api.post(`/api/campaign_recommendation/${recommendationId}/implement`, {
-          action_type: 'Campaign_Recommendations',
-          implemented: !currentStatus
-        })
-      );
-    } catch (error) {
-      console.error('Failed to mark campaign recommendation as implemented:', error);
-      throw error;
-    }
-  }
 };
 
 // Promotion Recommendations API
@@ -248,19 +171,6 @@ export const promotionRecommendationsApi = {
     }
   },
 
-  async markAsImplemented(recommendationId: string): Promise<void> {
-    try {
-      await retryRequest(() => 
-        api.post(`/api/promotion_recommendation/${recommendationId}/implement`, {
-          action_type: 'Promotion_Recommendations',
-          implemented: true
-        })
-      );
-    } catch (error) {
-      console.error('Failed to mark promotion recommendation as implemented:', error);
-      throw error;
-    }
-  }
 };
 
 // Pricing Recommendations API - Updated to use real backend API
@@ -299,17 +209,69 @@ export const pricingRecommendationsApi = {
     }
   },
 
-  async markAsImplemented(recommendationId: string, currentStatus: boolean): Promise<void> {
-    try {
-      await retryRequest(() => 
-        api.post(`/api/pricing_recommendation/${recommendationId}/implement`, {
-          action_type: 'Pricing',
-          implemented: !currentStatus
-        })
+};
+
+// Inventory Recommendations API
+export const inventoryRecommendationsApi = {
+  async getInventoryRecommendations(filters?: InventoryFilters): Promise<InventoryData> {
+    try {      
+      // Build query parameters for filters
+      const queryParams = new URLSearchParams({ action_type: 'Inventory' });
+      if (filters?.category && filters.category.length > 0) {
+        queryParams.append('category', filters.category.join(','));
+      }
+      if (filters?.priority && filters.priority.length > 0) {
+        queryParams.append('priority', filters.priority.join(','));
+      }
+      if (filters?.sku && filters.sku.length > 0) {
+        queryParams.append('sku', filters.sku.join(','));
+      }
+
+      // Call the real backend API
+      const response = await retryRequest(() => 
+        api.get(`/api/inventory_recommendation?${queryParams.toString()}`)
       );
+      
+      const { data } = response.data;
+      
+      // Handle case where backend returns empty array directly
+      if (Array.isArray(data)) {
+        return {
+          recommendations: data,
+          metrics: {
+            totalRecommendations: { value: 0, change: 0 },
+            viewed: { value: 0, change: 0 },
+            highPriority: { value: 0, change: 0 }
+          },
+          filterOptions: {
+            categories: [],
+            priorities: [],
+            skus: []
+          },
+          isLiveData: true,
+        };
+      }
+      
+      // Return the response data with isLiveData flag
+      return {
+        recommendations: data.recommendations || [],
+        metrics: data.metrics || {
+          totalRecommendations: { value: 0, change: 0 },
+          viewed: { value: 0, change: 0 },
+          highPriority: { value: 0, change: 0 }
+        },
+        filterOptions: data.filterOptions || {
+          categories: [],
+          priorities: [],
+          skus: []
+        },
+        isLiveData: true,
+      };
+      
     } catch (error) {
-      console.error('Failed to mark pricing recommendation as implemented:', error);
+      console.error('Failed to fetch inventory recommendations from API:', error);
       throw error;
     }
-  } 
+  },
+
 };

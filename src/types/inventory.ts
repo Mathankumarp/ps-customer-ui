@@ -29,13 +29,7 @@ export interface InventoryRecommendation {
     toShip:number;
     daysOfSupply:number;
   };
-  metrics: {
-    adSpend: number;
-    adRevenue: number;
-  };
   isImplemented: boolean;
-  campaignId?: string;
-  campaignName?: string;
 }
 
 export interface InventoryMetrics {

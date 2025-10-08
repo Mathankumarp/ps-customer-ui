@@ -159,7 +159,7 @@ export function RecommendationFilters({
                     }
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start">
+                <PopoverContent className="w-80 p-0" align="start" side="bottom" sideOffset={4}>
                   <Command>
                     <CommandInput placeholder="Search SKU..." />
                     <CommandList>
