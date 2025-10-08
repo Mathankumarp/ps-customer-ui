@@ -292,10 +292,16 @@ export default function CEODashboard() {
     }
   };
 
-  const fetchFilterOptions = async () => {
+  const fetchFilterOptions = async (filters?: any) => {
    setIsLoadingFilters(true);
    try {
-     const response = await dashboardApi.getCEODashboardFilters(currency?.toLowerCase());
+     // Build filter parameters for the API call
+     const filterParams = {
+       currency: currency?.toLowerCase(),
+       ...filters
+     };
+     
+     const response = await dashboardApi.getCEODashboardFilters(filterParams);
      
      if (response.success && response.data) {
        const mappedFilterOptions = {
@@ -337,12 +343,22 @@ export default function CEODashboard() {
       // Check if this is the first time we're setting a currency or if currency changed
       if (lastCurrencyRef.current === '' || currency !== lastCurrencyRef.current) {
         lastCurrencyRef.current = currency;
-        fetchFilterOptions();
+        
+        // Build current filters to send with filter options request
+        const currentFilters = {
+          timeframe: selectedTimeframe,
+          ...(selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd && {
+            startDate: format(dateRangeStart, 'yyyy-MM-dd'),
+            endDate: format(dateRangeEnd, 'yyyy-MM-dd')
+          })
+        };
+        
+        fetchFilterOptions(currentFilters);
       } else {
         console.log('⏭️ Currency unchanged, skipping filter options fetch');
       }
     }
-  }, [currencySelected, currency]);
+  }, [currencySelected, currency, selectedTimeframe, dateRangeApplied, dateRangeStart, dateRangeEnd]);
 
   // Fetch dashboard data when filters change (only after initial load)
   useEffect(() => {
@@ -561,7 +577,13 @@ export default function CEODashboard() {
       // Refresh in sequence: currency -> filters -> dashboard data
       await loadDashboardCurrencies();
       if (currency) {
-        await fetchFilterOptions();
+        await fetchFilterOptions({
+          timeframe: selectedTimeframe,
+          ...(selectedTimeframe === 'custom' && dateRangeApplied && dateRangeStart && dateRangeEnd && {
+            startDate: format(dateRangeStart, 'yyyy-MM-dd'),
+            endDate: format(dateRangeEnd, 'yyyy-MM-dd')
+          })
+        });
         await fetchDashboardData(currentFilters);
       }
       

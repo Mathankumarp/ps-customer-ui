@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download, RefreshCw } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { RecommendationFilters } from "@/components/recommendations/RecommendationFilters";
@@ -9,7 +9,7 @@ import { InventoryTable } from "@/components/inventory/InventoryTable";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { inventoryApi } from "@/lib/inventoryApi";
+import { inventoryRecommendationsApi, markRecommendationAsImplemented } from "@/lib/recommendationsApi";
 import { InventoryData, InventoryFilters as FilterTypes } from "@/types/inventory";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Package } from "lucide-react";
@@ -21,6 +21,7 @@ export function InventoryRecommendations() {
   const [activeTab, setActiveTab] = useState('inventory-recommendations');
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<InventoryData | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState<FilterTypes>({
     category: [],
     priority: [],
@@ -36,7 +37,7 @@ export function InventoryRecommendations() {
   const loadInventoryData = async (appliedFilters?: FilterTypes) => {
     setIsLoading(true);
     try {
-      const result = await inventoryApi.getInventoryData(appliedFilters || filters);
+      const result = await inventoryRecommendationsApi.getInventoryRecommendations(appliedFilters || filters);
       setData(result);
       
       if (!result.isLiveData) {
@@ -44,6 +45,7 @@ export function InventoryRecommendations() {
       }
     } catch (error) {
       console.error('Failed to load inventory data:', error);
+      setData(null); // Clear data on error since no mock fallback
       toast({
         title: "Error",
         description: "Failed to load inventory data. Please try again.",
@@ -56,28 +58,35 @@ export function InventoryRecommendations() {
 
   const handleFiltersChange = async (newFilters: FilterTypes) => {
     setFilters(newFilters);
+    setCurrentPage(1); // Reset to page 1 when filters change
     await loadInventoryData(newFilters);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handleMarkAsImplemented = async (itemId: string) => {
     try {
-      // In a real app, this would call an API to update the item status
-      console.log('Marking item as implemented:', itemId);
-      
-      // Update local data optimistically
-      if (data) {
-        const updatedItems = data.recommendations.map(item => 
-          item.id === itemId ? { ...item, isImplemented: !item.isImplemented } : item
-        );
-        setData({ ...data, recommendations: updatedItems });
+      // Find the current item to get its current status
+      const currentItem = data?.recommendations.find(item => item.id === itemId);
+      if (!currentItem) {
+        console.error('Item not found:', itemId);
+        return;
       }
+      
+      // Call the API with current status
+      await markRecommendationAsImplemented(itemId, currentItem.isImplemented, 'Inventory');
+      
+      // Refetch data to get updated changes from backend
+      await loadInventoryData(filters);
       
       toast({
         title: "Status Updated",
-        description: "Recommendation status has been updated successfully.",
+        description: "Inventory recommendation status has been updated successfully.",
       });
     } catch (error) {
-      console.error('Failed to update item status:', error);
+      console.error('Failed to update inventory recommendation status:', error);
       toast({
         title: "Error",
         description: "Failed to update status. Please try again.",
@@ -97,13 +106,13 @@ export function InventoryRecommendations() {
     }
 
     // Create CSV content - using correct properties from InventoryRecommendation type
-    const headers = ['SKU', 'ASIN', 'Category', 'Description', 'Priority', 'Last 30 Days Units', 'Last 30 Days Sales Velocity', 'Last 7 Days Units', 'Last 7 Days Sales Velocity', 'Last 1 Day Units', 'Last 1 Day Sales Velocity', 'Min Inventory', 'Max Inventory', 'Available', 'Inbound', 'To Ship', 'Days of Supply', 'Ad Spend', 'Ad Revenue', 'Campaign ID', 'Campaign Name', 'Status'];
+    const headers = ['SKU', 'ASIN', 'Category', 'Description', 'Priority', 'Last 30 Days Units', 'Last 30 Days Sales Velocity', 'Last 7 Days Units', 'Last 7 Days Sales Velocity', 'Last 1 Day Units', 'Last 1 Day Sales Velocity', 'Min Inventory', 'Max Inventory', 'Available', 'Inbound', 'To Ship', 'Days of Supply', 'Status'];
     
     const csvContent = [
       headers.join(','),
       ...data.recommendations.map(item => [
         item.sku,
-        item.asin,
+        item.asin || 'Unknown', 
         item.category,
         `"${item.description}"`,
         item.priority.urgencyLevel,
@@ -119,10 +128,6 @@ export function InventoryRecommendations() {
         item.inventoryStatus.inbound,
         item.inventoryStatus.toShip,
         item.inventoryStatus.daysOfSupply,
-        item.metrics.adSpend,
-        item.metrics.adRevenue,
-        item.campaignId || 'N/A',
-        item.campaignName || 'N/A',
         item.isImplemented ? 'Implemented' : 'Not Implemented'
       ].join(','))
     ].join('\n');
@@ -142,6 +147,10 @@ export function InventoryRecommendations() {
       title: "Export Successful",
       description: "Inventory recommendations have been exported successfully.",
     });
+  };
+
+  const handleRefresh = async () => {
+    await loadInventoryData();
   };
 
   return (
@@ -176,21 +185,44 @@ export function InventoryRecommendations() {
         <div className="p-4 sm:p-6 space-y-6">
           {/* Header */}
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate('/recommendations')}
-                className="shrink-0"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
-              <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Inventory Recommendations</h1>
-                <p className="text-muted-foreground text-sm sm:text-base">
-                  inventory management and restock recommendations
-                </p>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/recommendations')}
+                  className="shrink-0"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back
+                </Button>
+                <div className="min-w-0">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Inventory Recommendations</h1>
+                  <p className="text-muted-foreground text-sm sm:text-base">
+                    Inventory management and restock recommendations
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExport}
+                  disabled={!data?.recommendations || data.recommendations.length === 0}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRefresh}
+                  disabled={isLoading}
+                >
+                  <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </Button>
               </div>
             </div>
             
@@ -205,7 +237,7 @@ export function InventoryRecommendations() {
           </div>
 
           {/* Metrics */}
-          {data && (
+          {data && data.metrics && (
             <RecommendationMetrics metrics={data.metrics} />
           )}
 
@@ -214,6 +246,8 @@ export function InventoryRecommendations() {
             data={data?.recommendations || []}
             isLoading={isLoading}
             onMarkAsImplemented={handleMarkAsImplemented}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
           />
         </div>
       </main>
