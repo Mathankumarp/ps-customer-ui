@@ -1000,14 +1000,19 @@ export const dashboardApi = {
   },
 
   // CEO Dashboard APIs
-  getCEODashboardFilters: async (currency?: string) => {
+  getCEODashboardFilters: async (filters?: any) => {
     try {
-      console.log('📊 API: Fetching CEO Dashboard filters');
+      console.log('📊 API: Fetching CEO Dashboard filters', filters);
       
-      // Build query parameters if currency is provided
+      // Build query parameters from filters object
       const queryParams = new URLSearchParams();
-      if (currency) {
-        queryParams.append('currency', currency);
+      
+      if (filters) {
+        Object.entries(filters).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== '') {
+            queryParams.append(key, String(value));
+          }
+        });
       }
       
       const response = await retryRequest(() => 
