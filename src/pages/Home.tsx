@@ -61,7 +61,7 @@ const quickActions = [
   },
   {
     title: "Recommendations",
-    description: "AI-powered recommendations hub for all your optimization needs",
+    description: "Recommendations hub for all your optimization needs",
     route: "/recommendations",
     icon: <Brain className="h-5 w-5" />,
     gradient: "from-indigo-500 to-purple-600",
@@ -134,32 +134,32 @@ export function Home() {
           </div>
 
           {/* Quick Access Navigation */}
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {quickActions.map((action, index) => (
                 <Card 
                   key={action.title} 
                   className="group cursor-pointer overflow-hidden bg-gradient-to-br from-card to-card/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1" 
                   onClick={() => navigate(action.route)}
                 >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-4 mb-4">
-                      <div className={cn("p-3 rounded-xl bg-gradient-to-r text-white group-hover:scale-110 transition-transform duration-300 flex items-center justify-center", action.color || action.gradient)}>
-                        <div className="h-6 w-6">
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-4 mb-6">
+                      <div className={cn("p-4 rounded-xl bg-gradient-to-r text-white group-hover:scale-110 transition-transform duration-300 flex items-center justify-center", action.color || action.gradient)}>
+                        <div className="h-7 w-7">
                           {action.icon}
                         </div>
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors duration-200">
+                        <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors duration-200">
                           {action.title}
                         </h3>
-                        <p className="text-muted-foreground leading-relaxed text-sm">
+                        <p className="text-muted-foreground leading-relaxed text-base">
                           {action.description}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-end pt-3 border-t border-border/50">
+                    <div className="flex items-center justify-end pt-4 border-t border-border/50">
                       <Button variant="ghost" size="sm" className="group-hover:bg-primary/10 group-hover:text-primary transition-all duration-200">
                         View Dashboard
                         <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />

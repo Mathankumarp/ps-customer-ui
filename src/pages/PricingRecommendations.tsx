@@ -9,7 +9,7 @@ import { PricingTable } from "@/components/recommendations/PricingTable";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { pricingRecommendationsApi } from "@/lib/recommendationsApi";
+import { pricingRecommendationsApi, markRecommendationAsImplemented } from "@/lib/recommendationsApi";
 import { PricingRecommendationData, RecommendationFilters as FilterTypes } from "@/types/recommendations";
 
 export function PricingRecommendations() {
@@ -74,11 +74,9 @@ export function PricingRecommendations() {
         console.error('Item not found:', itemId);
         return;
       }
-
-      console.log('Toggling pricing recommendation status:', itemId, 'from', currentItem.isImplemented, 'to', !currentItem.isImplemented);
       
       // Call the API with current status
-      await pricingRecommendationsApi.markAsImplemented(itemId, currentItem.isImplemented);
+      await markRecommendationAsImplemented(itemId, currentItem.isImplemented, 'Pricing');
       
       // Update local state
       if (data) {
@@ -119,7 +117,7 @@ export function PricingRecommendations() {
       headers.join(','),
       ...data.recommendations.map(item => [
         item.sku,
-        item.asin,
+        item.asin || 'Unknown',
         `"${item.recommendation}"`,
         item.priority.urgencyLevel,
         item.unitsRevenue.last30Days.units,

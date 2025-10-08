@@ -6,29 +6,14 @@ import { Card } from '@/components/ui/card';
 import { Brain, Layers3, Sparkles, Zap } from 'lucide-react';
 
 const recommendationCards = [
+  
   {
-    title: "Campaign Recommendations",
-    description: "Campaign optimization and bid management insights",
-    route: "/campaign-recommendations",
-    icon: <Brain className="h-8 w-8" />,
-    gradient: "from-indigo-500 to-purple-600",
-    category: "Campaigns"
-  },
-  // {
-  //   title: "Inventory Recommendations",
-  //   description: "Inventory management and restock recommendations", 
-  //   route: "/inventory-recommendations",
-  //   icon: <Layers3 className="h-8 w-8" />,
-  //   gradient: "from-teal-500 to-green-600",
-  //   category: "Management"
-  // },
-  {
-    title: "Promotion Recommendations",
-    description: "Smart promotion strategies and deal optimization",
-    route: "/promotion-recommendations",
-    icon: <Sparkles className="h-8 w-8" />,
-    gradient: "from-pink-500 to-rose-600", 
-    category: "Promotion"
+    title: "Inventory Recommendations",
+    description: "Inventory management and restock recommendations", 
+    route: "/inventory-recommendations",
+    icon: <Layers3 className="h-8 w-8" />,
+    gradient: "from-teal-500 to-green-600",
+    category: "Management"
   },
   {
     title: "Pricing Recommendations",
@@ -37,6 +22,22 @@ const recommendationCards = [
     icon: <Zap className="h-8 w-8" />,
     gradient: "from-yellow-500 to-orange-600",
     category: "Pricing"
+  },
+  {
+    title: "Campaign Recommendations",
+    description: "Campaign optimization and bid management insights",
+    route: "/campaign-recommendations",
+    icon: <Brain className="h-8 w-8" />,
+    gradient: "from-indigo-500 to-purple-600",
+    category: "Campaigns"
+  },
+  {
+    title: "Promotion Recommendations",
+    description: "Smart promotion strategies and deal optimization",
+    route: "/promotion-recommendations",
+    icon: <Sparkles className="h-8 w-8" />,
+    gradient: "from-pink-500 to-rose-600", 
+    category: "Promotion"
   }
 ];
 

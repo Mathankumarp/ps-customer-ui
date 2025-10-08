@@ -36,7 +36,7 @@ interface InventoryTableProps {
   onPageChange?: (page: number) => void;
 }
 
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 10;
 
 export function InventoryTable({ 
   data = [], 
@@ -147,7 +147,7 @@ export function InventoryTable({
         <CardContent className="p-12 text-center">
           <div className="text-muted-foreground">
             <Eye className="mx-auto h-12 w-12 mb-4" />
-            <h3 className="text-lg font-medium mb-2">No recommendations found</h3>
+            <h3 className="text-lg font-medium mb-2">No recommendations found for inventory</h3>
             <p>No inventory recommendations match your current filters.</p>
           </div>
         </CardContent>
@@ -174,7 +174,7 @@ export function InventoryTable({
               <TableHeader className="sticky top-0 z-10 bg-card border-b">
                 <TableRow className="hover:bg-transparent">
                   <TableHead 
-                    className="cursor-pointer"
+                    className="cursor-pointer px-2"
                     onClick={() => handleSort('sku')}
                   >
                     <div className="flex items-center gap-1">
@@ -182,20 +182,52 @@ export function InventoryTable({
                       {getSortIcon('sku')}
                     </div>
                   </TableHead>
-                  <TableHead className="min-w-[300px]">Description</TableHead>
-                  <TableHead className="min-w-[120px]">Velocity Units</TableHead>
-                  <TableHead className="min-w-[120px]">Inventory Status</TableHead>
-                  <TableHead className="min-w-[100px]">Recommendation</TableHead>
                   <TableHead 
-                    className="cursor-pointer select-none"
-                    onClick={() => handleSort('priority')}
+                    className="min-w-[120px] cursor-pointer px-2"
+                    onClick={() => handleSort('velocityUnits.last30Days.units')}
                   >
                     <div className="flex items-center gap-1">
-                      Priority
-                      {getSortIcon('priority')}
+                      Velocity Units
+                      {getSortIcon('velocityUnits.last30Days.units')}
                     </div>
                   </TableHead>
-                  <TableHead className="min-w-[120px]">Mark as Implement</TableHead>
+                  <TableHead 
+                    className="min-w-[120px] cursor-pointer px-2"
+                    onClick={() => handleSort('inventoryStatus.available')}
+                  >
+                    <div className="flex items-center gap-1">
+                      Inventory Status
+                      {getSortIcon('inventoryStatus.available')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="min-w-[100px] cursor-pointer px-2 text-center"
+                    onClick={() => handleSort('inventoryRecommendaton.min')}
+                  >
+                    <div className="flex items-center justify-center gap-1">
+                      Recommendation
+                      {getSortIcon('inventoryRecommendaton.min')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="min-w-[200px] cursor-pointer px-2"
+                    onClick={() => handleSort('description')}
+                  >
+                    <div className="flex items-center gap-1">
+                      Description
+                      {getSortIcon('description')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer select-none px-2 text-center"
+                    onClick={() => handleSort('priority.urgencyLevel')}
+                  >
+                    <div className="flex items-center justify-center gap-1">
+                      Priority
+                      {getSortIcon('priority.urgencyLevel')}
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[120px] px-2 text-center">Mark as Implement</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -204,7 +236,7 @@ export function InventoryTable({
                     key={item.id}
                     className="hover:bg-muted/50"
                   >
-                    <TableCell>
+                    <TableCell className="px-2">
                       <div className="space-y-1">
                         {/* SKU with Copy */}
                         <div className="flex items-center gap-2 group">
@@ -222,61 +254,71 @@ export function InventoryTable({
                         </div>
 
                         {/* ASIN with Copy */}
-                        <div className="flex items-center gap-2 group">
-                          <div className="text-xs text-muted-foreground">{item.asin}</div>
-                          <button
-                            onClick={() => handleAsinCopy(item.asin)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
-                            title="Copy ASIN to clipboard"
-                          >
-                            <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
-                          </button>
-                          {copiedAsin === item.asin && (
-                            <span className="text-xs text-green-600 font-medium">Copied!</span>
-                          )}
-                        </div>
-                        
-                        <Badge variant="outline" className="text-xs">
-                          {item.category}
-                        </Badge>
+                        {item.asin && (
+                          <div className="flex items-center gap-2 group">
+                            <div className="text-xs text-muted-foreground">{item.asin}</div>
+                            <button
+                              onClick={() => handleAsinCopy(item.asin)}
+                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                              title="Copy ASIN to clipboard"
+                            >
+                              <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                            </button>
+                            {copiedAsin === item.asin && (
+                              <span className="text-xs text-green-600 font-medium">Copied!</span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="text-sm leading-relaxed max-w-[280px]">
+                    <TableCell className="px-2">
+                      <div className="space-y-2 text-xs">
+                        <div>
+                          <div className="font-medium">last30 days</div>
+                          <div>units: {item.velocityUnits.last30Days.units}</div>
+                          <div>sales velocity: {item.velocityUnits.last30Days.salesVelocity}</div>
+                        </div>
+                        <div>
+                          <div className="font-medium">last7 days</div>
+                          <div>units: {item.velocityUnits.last7Days.units}</div>
+                          <div>sales velocity: {item.velocityUnits.last7Days.salesVelocity}</div>
+                        </div>
+                        <div>
+                          <div className="font-medium">last1 day</div>
+                          <div>units: {item.velocityUnits.last1Days.units}</div>
+                          <div>sales velocity: {item.velocityUnits.last1Days.salesVelocity}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-2">
+                      <div className="space-y-1 text-xs">
+                        <div>available:{item.inventoryStatus.available}</div>
+                        <div>inbound:{item.inventoryStatus.inbound}</div>
+                        <div>to ship:{item.inventoryStatus.toShip}</div>
+                        <div>days of supply:{item.inventoryStatus.daysOfSupply}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-2 text-center">
+                      <div className="space-y-1 text-xs">
+                        <div><strong>Min:</strong> {item.inventoryRecommendaton.min}</div>
+                        <div><strong>Max:</strong> {item.inventoryRecommendaton.max}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-2">
+                      <div className="text-sm leading-relaxed max-w-[200px]">
                         {item.description.length > 120 
                           ? `${item.description.substring(0, 120)}...` 
                           : item.description
                         }
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="space-y-1 text-xs">
-                        <div><strong>Last 30 Days:</strong> {item.velocityUnits.last30Days.units} units</div>
-                        <div><strong>Last 7 Days:</strong> {item.velocityUnits.last7Days.units} units</div>
-                        <div><strong>Last 1 Day:</strong> {item.velocityUnits.last1Days.units} units</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1 text-xs">
-                        <div>available:{item.inventoryStatus.available}</div>
-                        <div>inbound:{item.inventoryStatus.inbound}</div>
-                        <div className="text-muted-foreground">to ship:{item.inventoryStatus.toShip}</div>
-                        <div className="text-muted-foreground">days of supply:{item.inventoryStatus.daysOfSupply}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1 text-xs">
-                        <div><strong>Min:</strong> {item.inventoryRecommendaton.min}</div>
-                        <div><strong>Max:</strong> {item.inventoryRecommendaton.max}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
+                    <TableCell className="px-2 text-center">
                       <Badge className={cn("text-xs", getPriorityColor(item.priority.urgencyLevel))}>
                         {item.priority.urgencyLevel}
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
+                    <TableCell className="px-2 text-center">
+                      <div className="flex items-center justify-center gap-2">
                         <Button
                           size="sm"
                           variant="ghost"
