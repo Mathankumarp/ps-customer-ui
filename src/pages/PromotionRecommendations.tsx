@@ -26,6 +26,7 @@ export function PromotionRecommendations() {
     priority: [],
     sku: []
   });
+  const [currentPage, setCurrentPage] = useState(1);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export function PromotionRecommendations() {
       setData(result);
       
       if (!result.isLiveData) {
-        console.warn('🎯 Promotion recommendations loaded with offline data - Live API unavailable');
+        console.warn('Promotion recommendations loaded with offline data - Live API unavailable');
       }
     } catch (error) {
       console.error('Failed to load promotion recommendations:', error);
@@ -55,7 +56,12 @@ export function PromotionRecommendations() {
 
   const handleFiltersChange = async (newFilters: FilterTypes) => {
     setFilters(newFilters);
+    setCurrentPage(1); // Reset to page 1 when filters change
     await loadPromotionData(newFilters);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handleMarkAsImplemented = async (itemId: string) => {
@@ -217,16 +223,7 @@ export function PromotionRecommendations() {
             </div>
           </div>
 
-          {/* Show Coming Soon instead of existing content */}
-          <ComingSoon
-            title="Promotion Recommendations"
-            description="promotion strategies and deal optimization insights are coming soon!"
-            icon={<Megaphone className="h-16 w-16 text-primary" />}
-          />
-
-          {/* Keep existing code commented out for future use */}
-          
-          {/* <RecommendationFilters 
+          <RecommendationFilters 
             filters={filters}
             onFiltersChange={handleFiltersChange}
             filterOptions={data?.filterOptions}
@@ -242,7 +239,9 @@ export function PromotionRecommendations() {
             data={data?.recommendations || []}
             isLoading={isLoading}
             onMarkAsImplemented={handleMarkAsImplemented}
-          /> */}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+          />
          
         </div>
       </main>

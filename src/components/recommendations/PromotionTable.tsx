@@ -23,7 +23,7 @@ interface PromotionTableProps {
   onPageChange?: (page: number) => void;
 }
 
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 10;
 
 export function PromotionTable({ 
   data, 
@@ -172,7 +172,7 @@ export function PromotionTable({
                     Product Info
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="unitsRevenue" 
+                    sortKey="unitsRevenue.last30Days.units" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -180,7 +180,7 @@ export function PromotionTable({
                     Sales / Revenue
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="promotionSales" 
+                    sortKey="promotionSales.last30Days.units" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -188,7 +188,7 @@ export function PromotionTable({
                     Promotion Sales
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="inventoryStatus" 
+                    sortKey="inventoryStatus.available" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -204,7 +204,7 @@ export function PromotionTable({
                     Recommendation
                   </SortableHeader>
                   <SortableHeader 
-                    sortKey="priority" 
+                    sortKey="priority.urgencyLevel" 
                     currentSortKey={sortConfig.key} 
                     sortDirection={sortConfig.direction} 
                     onSort={handleSort}
@@ -254,14 +254,14 @@ export function PromotionTable({
                     <TableCell>
                       <div className="space-y-2 text-xs">
                         <div>
-                          <span className="text-muted-foreground">Last 30 days</span>
+                          <span className="font-semibold text-foreground">Last 30 days</span>
                           <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last30Days.units}</span></div>
-                          <div>Revenue: <span className="font-medium">${recommendation.unitsRevenue.last30Days.revenue.toLocaleString()}</span></div>
+                          <div>Revenue: <span className="font-medium">{recommendation.unitsRevenue.last30Days.revenue.toLocaleString()}</span></div>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">Last 7 days</span>
+                          <span className="font-semibold text-foreground">Last 7 days</span>
                           <div>Units: <span className="font-medium">{recommendation.unitsRevenue.last7Days.units}</span></div>
-                          <div>Revenue: <span className="font-medium">${recommendation.unitsRevenue.last7Days.revenue.toLocaleString()}</span></div>
+                          <div>Revenue: <span className="font-medium">{recommendation.unitsRevenue.last7Days.revenue.toLocaleString()}</span></div>
                         </div>
                       </div>
                     </TableCell>
@@ -269,28 +269,28 @@ export function PromotionTable({
                     <TableCell>
                       <div className="space-y-2 text-xs">
                         <div>
-                          <span className="text-muted-foreground">Last 30 days</span>
+                          <span className="font-semibold text-foreground">Last 30 days</span>
                           <div>Units: <span className="font-medium">{recommendation.promotionSales.last30Days.units}</span></div>
-                          <div>Revenue: <span className="font-medium">${recommendation.promotionSales.last30Days.revenue.toLocaleString()}</span></div>
+                          <div>Revenue: <span className="font-medium">{recommendation.promotionSales.last30Days.revenue.toLocaleString()}</span></div>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">Last 7 days</span>
+                          <span className="font-semibold text-foreground">Last 7 days</span>
                           <div>Units: <span className="font-medium">{recommendation.promotionSales.last7Days.units}</span></div>
-                          <div>Revenue: <span className="font-medium">${recommendation.promotionSales.last7Days.revenue.toLocaleString()}</span></div>
+                          <div>Revenue: <span className="font-medium">{recommendation.promotionSales.last7Days.revenue.toLocaleString()}</span></div>
                         </div>
                       </div>
                     </TableCell>
                     
                     <TableCell>
                       <div className="space-y-1 text-xs">
-                        <div>Inbound: <span className="font-medium">{recommendation.inventoryStatus.inbound}</span></div>
                         <div>Available: <span className="font-medium">{recommendation.inventoryStatus.available}</span></div>
+                        <div>Inbound: <span className="font-medium">{recommendation.inventoryStatus.inbound}</span></div>
                         <div>Days of Supply: <span className="font-medium">{recommendation.inventoryStatus.daysOfSupply}</span></div>
                       </div>
                     </TableCell>
                     
                     <TableCell className="max-w-xs">
-                      <p className="text-xs text-muted-foreground truncate">{recommendation.recommendation}</p>
+                      <p className="text-xs line-clamp-3">{recommendation.recommendation}</p>
                     </TableCell>
                     
                     <TableCell>
