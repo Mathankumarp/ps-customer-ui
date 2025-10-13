@@ -81,7 +81,7 @@ export const promotionRecommendationsApi = {
   async getPromotionRecommendations(filters?: RecommendationFilters): Promise<PromotionRecommendationData> {
     try {
       // Build query parameters for filters
-      const queryParams = new URLSearchParams({ action_type: 'Promotion_Recommendations' });
+      const queryParams = new URLSearchParams({ action_type: 'Promotion' });
       if (filters?.category && filters.category.length > 0) {
         queryParams.append('category', filters.category.join(','));
       }

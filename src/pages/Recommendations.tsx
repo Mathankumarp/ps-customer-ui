@@ -24,20 +24,20 @@ const recommendationCards = [
     category: "Pricing"
   },
   {
-    title: "Campaign Recommendations",
-    description: "Campaign optimization and bid management insights",
-    route: "/campaign-recommendations",
-    icon: <Brain className="h-8 w-8" />,
-    gradient: "from-indigo-500 to-purple-600",
-    category: "Campaigns"
-  },
-  {
     title: "Promotion Recommendations",
     description: "Smart promotion strategies and deal optimization",
     route: "/promotion-recommendations",
     icon: <Sparkles className="h-8 w-8" />,
     gradient: "from-pink-500 to-rose-600", 
     category: "Promotion"
+  },
+  {
+    title: "Campaign Recommendations",
+    description: "Campaign optimization and bid management insights",
+    route: "/campaign-recommendations",
+    icon: <Brain className="h-8 w-8" />,
+    gradient: "from-indigo-500 to-purple-600",
+    category: "Campaigns"
   }
 ];
 
