@@ -292,10 +292,10 @@ export function InventoryTable({
                     </TableCell>
                     <TableCell className="px-2">
                       <div className="space-y-1 text-xs">
-                        <div>available:{item.inventoryStatus.available}</div>
-                        <div>inbound:{item.inventoryStatus.inbound}</div>
-                        <div>to ship:{item.inventoryStatus.toShip}</div>
-                        <div>days of supply:{item.inventoryStatus.daysOfSupply}</div>
+                        <div>Available:{item.inventoryStatus.available}</div>
+                        <div>Inbound:{item.inventoryStatus.inbound}</div>
+                        <div>To ship:{item.inventoryStatus.toShip}</div>
+                        <div>Days of supply:{item.inventoryStatus.daysOfSupply}</div>
                       </div>
                     </TableCell>
                     <TableCell className="px-2 text-center">

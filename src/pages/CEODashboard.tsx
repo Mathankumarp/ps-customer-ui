@@ -1928,7 +1928,7 @@ export default function CEODashboard() {
 
               <Card className="shadow-card">
                 <CardHeader>
-                  <CardTitle>By Sales City</CardTitle>
+                  <CardTitle>By Sales State</CardTitle>
                   <CardDescription>Units sold by geographic location</CardDescription>
                 </CardHeader>
                 <CardContent>
