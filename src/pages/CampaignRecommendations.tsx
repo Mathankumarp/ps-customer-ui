@@ -248,15 +248,15 @@ export function CampaignRecommendations() {
           </div>
 
           {/* Show Coming Soon instead of existing content */}
-          <ComingSoon
+          {/* <ComingSoon
             title="Campaign Recommendations"
             description="Campaign optimization and bid management insights are coming soon!"
             icon={<Target className="h-16 w-16 text-primary" />}
-          />
+          /> */}
 
           {/* Keep existing code commented out for future use */}
           
-          {/* <RecommendationFilters 
+          <RecommendationFilters 
             filters={filters}
             onFiltersChange={handleFiltersChange}
             filterOptions={data?.filterOptions}
@@ -273,7 +273,7 @@ export function CampaignRecommendations() {
             onMarkAsImplemented={handleMarkAsImplemented}
             currentPage={currentPage}
             onPageChange={handlePageChange}
-          />       */}
+          />      
         </div>
       </main>
     </div>
