@@ -457,23 +457,23 @@ export function EnhancedPerformanceTable({
                     {type === 'sku' && (
                       <TableCell className="font-medium text-center" style={{ width: '112px', minWidth: '112px' }}>
                         <div className="flex flex-col gap-1 items-center">
-                          <div className="flex items-center gap-2 group">
+                          <div className="flex items-center gap-2 group w-full">
                             <span 
-                              className="font-bold cursor-pointer hover:text-primary transition-colors select-none"
+                              className="font-bold cursor-pointer hover:text-primary transition-colors select-none truncate max-w-[80px]"
                               onClick={() => handleSkuClick((item as SKUPerformanceData).sku)}
-                              title="Double click to search for this SKU"
+                              title={`${(item as SKUPerformanceData).sku} -Double Click to search`}
                             >
                               {(item as SKUPerformanceData).sku}
                             </span>
                             <button
                               onClick={() => handleSkuCopy((item as SKUPerformanceData).sku)}
-                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded"
+                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-muted rounded flex-shrink-0"
                               title="Copy SKU to clipboard"
                             >
                               <Copy className="h-3 w-3 text-muted-foreground hover:text-primary" />
                             </button>
                             {copiedSku === (item as SKUPerformanceData).sku && (
-                              <span className="text-xs text-green-600 font-medium">Copied!</span>
+                              <span className="text-xs text-green-600 font-medium flex-shrink-0">Copied!</span>
                             )}
                           </div>
                           {item.badge && (
@@ -486,13 +486,33 @@ export function EnhancedPerformanceTable({
                         </div>
                       </TableCell>
                     )}
-                     {type === 'sku' && <TableCell className="text-center" style={{ width: '80px', minWidth: '80px' }}>{item.category}</TableCell>}
-                     {type === 'sku' && <TableCell className="text-center" style={{ width: '112px', minWidth: '112px' }}>{item.subCategory}</TableCell>}
-                     {type === 'sku' && <TableCell className="text-center" style={{ width: '80px', minWidth: '80px' }}>{item.class}</TableCell>}
+                     {type === 'sku' && (
+                       <TableCell className="text-center" style={{ width: '80px', minWidth: '80px' }}>
+                         <span className="truncate block max-w-[60px]" title={item.category}>
+                           {item.category}
+                         </span>
+                       </TableCell>
+                     )}
+                     {type === 'sku' && (
+                       <TableCell className="text-center" style={{ width: '112px', minWidth: '112px' }}>
+                         <span className="truncate block max-w-[90px]" title={item.subCategory}>
+                           {item.subCategory}
+                         </span>
+                       </TableCell>
+                     )}
+                     {type === 'sku' && (
+                       <TableCell className="text-center" style={{ width: '80px', minWidth: '80px' }}>
+                         <span className="truncate block max-w-[60px]" title={item.class}>
+                           {item.class}
+                         </span>
+                       </TableCell>
+                     )}
                      {type === 'category' && (
                        <TableCell className="font-medium text-center" style={{ width: '128px', minWidth: '128px' }}>
                          <div className="flex flex-col gap-1 items-center">
-                           <span className="font-bold text-foreground">{item.category}</span>
+                           <span className="font-bold text-foreground truncate max-w-[100px]" title={item.category}>
+                             {item.category}
+                           </span>
                            {item.tacos_badge && (
                              <Badge 
                                className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
@@ -506,7 +526,9 @@ export function EnhancedPerformanceTable({
                      {type === 'subcategory' && (
                        <TableCell className="font-medium text-center" style={{ width: '128px', minWidth: '128px' }}>
                          <div className="flex flex-col gap-1 items-center">
-                           <span className="font-bold text-foreground">{item.subCategory}</span>
+                           <span className="font-bold text-foreground truncate max-w-[100px]" title={item.subCategory}>
+                             {item.subCategory}
+                           </span>
                            {item.tacos_badge && (
                              <Badge 
                                className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
@@ -520,7 +542,9 @@ export function EnhancedPerformanceTable({
                      {type === 'class' && (
                        <TableCell className="font-medium text-center" style={{ width: '96px', minWidth: '96px' }}>
                          <div className="flex flex-col gap-1 items-center">
-                           <span className="font-bold text-foreground">{item.class}</span>
+                           <span className="font-bold text-foreground truncate max-w-[70px]" title={item.class}>
+                             {item.class}
+                           </span>
                            {item.tacos_badge && (
                              <Badge 
                                className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
@@ -534,7 +558,9 @@ export function EnhancedPerformanceTable({
                      {type === 'subclass' && (
                        <TableCell className="font-medium text-center" style={{ width: '96px', minWidth: '96px' }}>
                          <div className="flex flex-col gap-1 items-center">
-                           <span className="font-bold text-foreground">{item.subClass || item.class}</span>
+                           <span className="font-bold text-foreground truncate max-w-[70px]" title={item.subClass || item.class}>
+                             {item.subClass || item.class}
+                           </span>
                            {item.tacos_badge && (
                              <Badge 
                                className={`text-xs w-fit ${getBadgeVariant(item.tacos_badge_color || getColorByTACOS(item.tacos.current))}`}
