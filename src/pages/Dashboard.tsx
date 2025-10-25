@@ -875,8 +875,8 @@ export function Dashboard() {
         filters={{
           sku: pendingFilters.search ? [pendingFilters.search] : undefined,
           dateRange: pendingFilters.dateRange ? {
-            from: pendingFilters.dateRange.from.toISOString().split('T')[0],
-            to: pendingFilters.dateRange.to?.toISOString().split('T')[0] || pendingFilters.dateRange.from.toISOString().split('T')[0]
+            from: format(pendingFilters.dateRange.from, "yyyy-MM-dd"),
+            to: pendingFilters.dateRange.to ? format(pendingFilters.dateRange.to, "yyyy-MM-dd") : format(pendingFilters.dateRange.from, "yyyy-MM-dd")
           } : undefined,
           categories: pendingFilters.categories.length > 0 ? pendingFilters.categories : undefined,
           subCategories: pendingFilters.subCategories.length > 0 ? pendingFilters.subCategories : undefined,
