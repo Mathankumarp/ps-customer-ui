@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import { Login } from "./pages/Login";
+import Signup from "./pages/Signup";
 import { Home } from "./pages/Home";
 import { Dashboard } from "./pages/Dashboard";
 import CEODashboard from "./pages/CEODashboard";
@@ -79,6 +80,16 @@ const App = () => {
                   <Navigate to="/home" replace />
                 ) : (
                   <Login />
+                )
+              } 
+            />
+            <Route 
+              path="/signup" 
+              element={
+                isAuthenticated ? (
+                  <Navigate to="/home" replace />
+                ) : (
+                  <Signup />
                 )
               } 
             />

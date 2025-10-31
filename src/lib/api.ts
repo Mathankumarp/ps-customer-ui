@@ -142,6 +142,40 @@ export const authApi = {
       throw error;
     }
   },
+  signup: async (payload: { name: string; email: string; password: string; organization_name: string; }) => {
+    try {
+      console.log('Making signup API call to:', `${API_CONFIG.BASE_URL}/api/auth/register`);
+      const response = await retryRequest(() => api.post('/api/auth/register', payload));
+
+      // Handle new response format:
+      // { success: true, user_id: 123, org_code: "COMPANY_CODE", message: "Signup successful" }
+      const body = response.data || {};
+
+      if (!body.success) {
+        console.error('Signup was not successful:', body);
+        throw new Error(body.message || 'Signup failed');
+      }
+
+      return {
+        success: true,
+        user_id: body.user_id,
+        org_code: body.org_code,
+        message: body.message || 'Signup successful',
+      };
+    } catch (error: any) {
+      console.error('Signup API failed:', error);
+      if (shouldUseMockData(error)) {
+        console.log('Using fallback mock data for signup');
+        return {
+          success: true,
+          user_id: Date.now(),
+          org_code: payload.organization_name,
+          message: 'Signup successful',
+        };
+      }
+      throw error;
+    }
+  },
 };
 
 export const dashboardApi = {
