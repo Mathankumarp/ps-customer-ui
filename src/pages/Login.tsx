@@ -129,6 +129,15 @@ export function Login() {
             </Button>
           </form>
           
+          <div className="mt-4 text-center text-sm text-muted-foreground">
+            <p>
+              <a href="/reset-password" className="text-primary hover:underline">Forgot password?</a>
+            </p>
+            <p>
+              Don’t have an account? <a href="/signup" className="text-primary hover:underline">Sign Up</a>
+            </p>
+          </div>
+          
           <div className="mt-6 text-center text-sm text-muted-foreground">
             <p>Demo credentials:</p>
             <p className="font-mono text-xs">admin@profitstory.com / password</p>
