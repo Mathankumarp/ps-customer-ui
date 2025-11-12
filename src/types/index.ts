@@ -102,6 +102,11 @@ export interface ChartDataPoint {
   promotionCost?: number;
 }
 
+export interface DashboardChartSeries {
+  weekly: ChartDataPoint[];
+  daily: ChartDataPoint[];
+}
+
 export interface DashboardData {
   metrics: MetricCard[];
   productPerformance: ProductPerformance[];
@@ -110,7 +115,7 @@ export interface DashboardData {
   classPerformance: CategoryPerformance[];
   issues: Issue[];
   tacosBuckets: TacosBucket[];
-  chartData: ChartDataPoint[];
+  chartData: DashboardChartSeries;
   // Performance data arrays for EnhancedPerformanceTable
   skuPerformance?: any[];
   categoryPerformanceData?: any[];
