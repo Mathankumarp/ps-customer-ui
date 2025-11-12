@@ -27,6 +27,7 @@ import { PricingRecommendations } from "./pages/PricingRecommendations";
 import { Order5Days } from "./pages/Order5Days";
 import { OrderSummary } from "./pages/OrderSummary";
 import { useTokenValidation } from "./hooks/useTokenValidation";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -204,6 +205,10 @@ const App = () => {
                   <OrderSummary />
                 </ProtectedRoute>
               } 
+            />
+            <Route 
+              path="/reset-password" 
+              element={<ResetPassword />} 
             />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

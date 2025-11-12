@@ -32,21 +32,30 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      console.log('Received 401 response, token may be expired');
+      // Don't auto-logout for password reset endpoints - these return 401 for invalid codes
+      const url = error.config?.url || '';
+      const isPasswordResetEndpoint = url.includes('request-password-reset') || 
+                                      url.includes('verify-reset-code') || 
+                                      url.includes('reset-password');
       
-      // Check if we have a token and if it's expired
-      const token = Cookies.get('auth_token');
-      if (token && isTokenExpired(token)) {
-        console.log('Token is expired, logging out');
-      } else {
-        console.log('Token validation failed on server');
+      if (!isPasswordResetEndpoint) {
+        console.log('Received 401 response, token may be expired');
+        
+        // Check if we have a token and if it's expired
+        const token = Cookies.get('auth_token');
+        if (token && isTokenExpired(token)) {
+          console.log('Token is expired, logging out');
+        } else {
+          console.log('Token validation failed on server');
+        }
+        
+        // Clear auth state and redirect to login only for authenticated endpoints
+        useAuthStore.getState().logout();
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
       }
-      
-      // Clear auth state and redirect to login
-      useAuthStore.getState().logout();
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      // For password reset endpoints, just reject the error (don't redirect)
     }
     return Promise.reject(error);
   }
@@ -173,6 +182,40 @@ export const authApi = {
           message: 'Signup successful',
         };
       }
+      throw error;
+    }
+  },
+  requestPasswordReset: async (email: string) => {
+    try {
+      const response = await retryRequest(() => api.post('/api/auth/request-password-reset', { email }));
+      return {
+        success: !!response.data?.success,
+        message: response.data?.message || 'If the email exists, a code has been sent',
+      };
+    } catch (error) {
+      throw error;
+    }
+  },
+  verifyResetCode: async (params: { email: string; code: string }) => {
+    try {
+      const response = await retryRequest(() => api.post('/api/auth/verify-reset-code', params));
+      return {
+        success: !!response.data?.success,
+        token: response.data?.token as string,
+        message: response.data?.message,
+      };
+    } catch (error) {
+      throw error;
+    }
+  },
+  resetPassword: async (params: { token: string; password: string }) => {
+    try {
+      const response = await retryRequest(() => api.post('/api/auth/reset-password', params));
+      return {
+        success: !!response.data?.success,
+        message: response.data?.message || 'Password reset successful',
+      };
+    } catch (error) {
       throw error;
     }
   },
